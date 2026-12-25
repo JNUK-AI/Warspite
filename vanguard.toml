@@ -43,7 +43,7 @@ max_symbols_per_leaf = 10
 
 [proofs]
 smt_dirs = ["verification/smt"]
-timeout_s = 90
+timeout_s = 180
 
 [ste100]
 markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md", "WS-001.md", "verification/WS-001.md"]

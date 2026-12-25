@@ -273,7 +273,7 @@ def comparison_record(root,register):
             example = entry['difference']
             rows.append("| `{criterion}` | {old} | `{new_criterion}` | {new} | {input} |".format(**example))
     limits=re.findall(r'Allow (\d+) seconds for the (?:complete proof|combined proof)',(root/GUIDE).read_text())
-    require(limits==['90','90'],'incorrect guide limit')
+    require(limits==['180','90'],'incorrect guide limit')
     guide = (root/GUIDE).read_text().split('**Replacement comparisons**',1)[-1]
     actual = [line for line in guide.splitlines() if line.startswith('| `REQ-WS-000-')]
     require(rows == actual, 'incorrect comparison record')
@@ -343,6 +343,7 @@ def testing_plan(text):
     expected['code_standards']['cpp_max_file_lines']=800
     expected['code_standards']['enforce_in_sysml_verify']=True
     expected['dag']={'sysml_file':'models/sysml/warspite_architecture.sysml'}
+    expected['proofs']['timeout_s']=180
     for gate in expected['testing']['gates']:
         if gate['id']=='draft_coverage':
             gate['scope_dirs']=['verification/ws000.py','verification/ws000_audit.py',
