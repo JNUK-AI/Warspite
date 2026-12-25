@@ -1,4 +1,6 @@
 """Negative checks for WS-000 and WS-001, using isolated project copies."""
+import hashlib
+import json
 import shutil
 import tempfile
 import unittest
@@ -62,7 +64,7 @@ class EvidenceTests(unittest.TestCase):
             audit(self.root)
 
     def test_draft_cannot_claim_release(self):
-        for name, label in (('WS-000.md', '0.16'), ('WS-001.md', '0.1')):
+        for name, label in (('WS-000.md', '0.16'), ('WS-001.md', '0.2')):
             spec = self.root / name
             original = spec.read_text()
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'release requires'):
@@ -78,7 +80,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_duplicate_drafting_id(self):
         for name, old, new in (('WS-000.md', '\n`REQ-WS-000-160`\n', '\n`REQ-WS-000-193`\n'),
-                               ('WS-001.md', '\n`REQ-WS-001-002`\n', '\n`REQ-WS-001-001`\n')):
+                               ('WS-001.md', '\n`REQ-WS-001-019`\n', '\n`REQ-WS-001-004`\n')):
             spec = self.root / name
             original = spec.read_text()
             with self.subTest(name=name), self.assertRaisesRegex(
@@ -86,3 +88,51 @@ class EvidenceTests(unittest.TestCase):
                 spec.write_text(original.replace(old, new, 1))
                 audit(self.root)
             spec.write_text(original)
+
+    def test_retired_id_reuse(self):
+        reg_path = self.root / 'verification/ws001-register.json'
+        reg = json.loads(reg_path.read_text())
+        reg['additional'].append('REQ-WS-001-002')
+        reg_path.write_text(json.dumps(reg))
+        with self.assertRaisesRegex(ValueError, 'retired ID reuse'):
+            audit(self.root)
+        self.assertTrue(hashlib.sha256(reg_path.read_bytes()).hexdigest())
+
+    def test_retained_digest_tamper(self):
+        reg_path = self.root / 'verification/ws001-register.json'
+        spec_path = self.root / 'WS-001.md'
+        original = spec_path.read_text()
+        old_reg = json.loads((self.root / 'history/WS-001/0.1/ws001-register.json').read_text())
+        old_reg['entries']['REQ-WS-001-004']['criterion_digests']['REQ-WS-001-004/1'] = '0' * 64
+        (self.root / 'history/WS-001/0.1/ws001-register.json').write_text(json.dumps(old_reg))
+        with self.assertRaisesRegex(ValueError, 'retained mismatch'):
+            audit(self.root)
+        self.assertEqual(spec_path.read_text(), original)
+        self.assertTrue(reg_path.is_file())
+
+    def test_ws001_governance_guards(self):
+        reg_path = self.root / 'verification/ws001-register.json'
+        original = reg_path.read_text()
+        reg = json.loads(original)
+        reg['entries']['REQ-WS-001-020']['owner'] = 'renamed_owner'
+        reg_path.write_text(json.dumps(reg))
+        with self.assertRaisesRegex(ValueError, 'owner changed'):
+            audit(self.root)
+        reg = json.loads(original)
+        reg['entries']['REQ-WS-001-020']['difference']['old'] = 'accept'
+        reg_path.write_text(json.dumps(reg))
+        with self.assertRaisesRegex(ValueError, 'invalid difference polarity'):
+            audit(self.root)
+        reg_path.write_text(original)
+        spec_path = self.root / 'WS-001.md'
+        model_path = self.root / 'models/sysml/warspite_requirements.sysml'
+        old_sent = 'The floating-point guard shall accept only finite `IEEE-754` `Number` inputs.'
+        new_sent = 'The floating-point guard shall accept finite inputs and convert negative zero.'
+        spec_path.write_text(spec_path.read_text().replace(old_sent, new_sent))
+        model_path.write_text(model_path.read_text().replace(old_sent, new_sent))
+        reg = json.loads(original)
+        reg['text'] = hashlib.sha256(spec_path.read_bytes()).hexdigest()
+        reg['entries']['REQ-WS-001-044']['sentence'] = new_sent
+        reg_path.write_text(json.dumps(reg))
+        with self.assertRaisesRegex(ValueError, 'coordinated verb'):
+            audit(self.root)

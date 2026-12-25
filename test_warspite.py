@@ -26,13 +26,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.stdout, invoke('-', data=path.read_bytes()).stdout)
 
     def test_grammar(self):
-        """REQ-WS-001-005"""
+        """REQ-WS-001-022"""
         for source in ['', 'fn a() -> int { return 1 }', 'fn a(,) -> int { return 1; }']:
             with self.assertRaises(Invalid):
                 compile_source(source)
 
     def test_depth_boundary(self):
-        """REQ-WS-001-016"""
+        """REQ-WS-001-033 REQ-WS-001-051 REQ-WS-001-052"""
         for n in (127, 128):
             for body in ['(' * n + '1' + ')' * n, '-' * n + '1']:
                 source = 'fn f() -> int { return ' + body + '; }'
@@ -47,16 +47,31 @@ class Tests(unittest.TestCase):
             else:
                 with self.assertRaisesRegex(Invalid, 'nesting limit'):
                     compile_source(source)
+            # D03.2: match scrutinee starts at expression depth 1, matching if conditions.
+            match_src = ('fn f(o: Option<int>) -> int { match ' + '(' * n + 'o' + ')' * n
+                         + ' { Option::Some(v) { return v; } Option::None { return 0; } } }')
+            if n == 127:
+                compile_source(match_src)
+            else:
+                with self.assertRaisesRegex(Invalid, 'nesting limit'):
+                    compile_source(match_src)
+        # D03.1: binary right operand adds 1 while read (126 parens + 1 + 2 = 128 ok; 127 fails).
+        compile_source('fn f() -> int { return ' + '(' * 126 + '1 + 2' + ')' * 126 + '; }')
+        with self.assertRaisesRegex(Invalid, 'nesting limit'):
+            compile_source('fn f() -> int { return ' + '(' * 127 + '1 + 2' + ')' * 127 + '; }')
+        compile_source('fn f() -> int { return ' + '1 + ' * 200 + '1; }')
 
     def test_source_limits(self):
-        """REQ-WS-001-002 REQ-WS-001-016"""
+        """REQ-WS-001-020 REQ-WS-001-035 REQ-WS-001-036 REQ-WS-001-051"""
         for expr in ["("*130+"1"+")"*130, "2147483648", "1 +", "1\""]:
             with self.assertRaises(Invalid):
                 compile_source("fn f() -> int { return " + expr + "; }")
         compile_source("// comment\rfn f() -> int { return 0; }")
+        # S01: subnormal underflow to 0.0 is valid finite binary64.
+        compile_source("fn f() -> f64 { return 1.0e-400; }")
 
     def test_rejections(self):
-        """REQ-WS-001-002 REQ-WS-001-006 REQ-WS-001-008 REQ-WS-001-007 REQ-WS-001-018"""
+        """REQ-WS-001-020 REQ-WS-001-023 REQ-WS-001-024 REQ-WS-001-025 REQ-WS-001-034 REQ-WS-001-036"""
         for body, error in [
             ('return true;', 'expected int'),
             ('return f();', 'forward call'),
@@ -73,7 +88,7 @@ class Tests(unittest.TestCase):
                 compile_source('fn f() -> int {' + body + '}')
 
     def test_module(self):
-        """REQ-WS-001-009 REQ-WS-001-011 REQ-WS-001-010"""
+        """REQ-WS-001-026 REQ-WS-001-027 REQ-WS-001-028 REQ-WS-001-037"""
         source = Path(__file__).with_name('examples').joinpath('cart.ws').read_text()
         source += r"""
 fn class(x: int) -> int { return 10 - 2 - 3 * x; }
@@ -100,8 +115,10 @@ assert.throws(() => m.subtotal([2147483647,1,-1]), RangeError);
 assert.throws(() => m.subtotal([-2147483648,-1]), RangeError);
 assert.throws(() => m.shipping([], 0), TypeError);
 assert.throws(() => m.shipping([]), TypeError);
-for (const bad of [null, '1', NaN, Infinity, 0.5, 2147483648, undefined])
-  assert.throws(() => m.subtotal([bad]), RangeError);
+for (const badType of [null, '1', undefined, true, 1n, {}])
+  assert.throws(() => m.subtotal([badType]), TypeError);
+for (const badRange of [NaN, Infinity, -Infinity, 0.5, 2147483648, -2147483649])
+  assert.throws(() => m.subtotal([badRange]), RangeError);
 assert.equal(m.label('hi'), 'hi\\n');
 assert.equal(m.label('bye'), '😀');
 const xs = ['a'], ys = m.copy(xs);
@@ -109,14 +126,161 @@ xs[0] = 'b';
 assert.deepEqual(ys, ['a']);
 assert.ok(Object.isFrozen(ys));
 """ % json.dumps(js), text=True, check=True, timeout=10, stdout=subprocess.PIPE)
-        contracts.module_results(self._testMethodName,result.stdout.splitlines(),contracts.contract())
+        contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
 
     def test_source_tokens(self):
-        """REQ-WS-001-001 REQ-WS-001-003 REQ-WS-001-004"""
-        for data, message in [(b'// \xff', b'invalid UTF-8'),
-                              (b'fn U() -> int { return 1; }', b'lowercase name'),
-                              (br'fn t() -> text { return "\q"; }', b'invalid escape')]:
+        """REQ-WS-001-019 REQ-WS-001-021 REQ-WS-001-004"""
+        for data, message in [
+            (b'// \xff', b'invalid UTF-8'),
+            (b'\xef\xbb\xbffn f() -> int { return 0; }', b'BOM'),
+            (b'fn U() -> int { return 1; }', b'lowercase name'),
+            (br'fn t() -> text { return "\q"; }', b'invalid escape'),
+        ]:
             result = subprocess.run([compiler_path(), '-'], input=data, capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 1)
             self.assertIn(message, result.stderr)
             self.assertFalse(result.stdout)
+
+    def test_02_static_types(self):
+        """REQ-WS-001-020 REQ-WS-001-021 REQ-WS-001-022 REQ-WS-001-023 REQ-WS-001-024 REQ-WS-001-025 REQ-WS-001-033 REQ-WS-001-034 REQ-WS-001-036 REQ-WS-001-039 REQ-WS-001-041 REQ-WS-001-045 REQ-WS-001-046 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-049 REQ-WS-001-050 REQ-WS-001-052"""
+        valid = """
+record LineItem { sku: text, cents: i64, weight_kg: f64, }
+union Quote { Priced(i64), Free, }
+fn div_rem(a: int, b: int) -> int { return (a / b) + (a % b); }
+fn near_zero(x: f64) -> bool { return F64::near(F64::abs(x), 0.0, 0.001); }
+fn wrap(item: LineItem) -> Result<Quote, text> {
+  if item.cents <= 0i64 { return Result<Quote, text>::Ok(Quote::Free); }
+  return Result<Quote, text>::Ok(Quote::Priced(item.cents));
+}
+fn unwrap(r: Result<Quote, text>) -> Option<i64> {
+  match r {
+    Result::Ok(q) {
+      match q {
+        Quote::Priced(v) { return Option<i64>::Some(v); }
+        else { return Option<i64>::None; }
+      }
+    }
+    Result::Err(msg) { return Option<i64>::None; }
+  }
+}
+"""
+        compile_source(valid)
+        for bad in [
+            'fn i64() -> int { return 0; }',
+            'fn f() -> int { return 0; } fn g() -> f64 { return 1.0e; }',
+            'fn eq(a: f64, b: f64) -> bool { return a == b; }',
+            'fn rem(a: f64, b: f64) -> f64 { return a % b; }',
+            'fn mix(a: int, b: i64) -> i64 { return a + b; }',
+            'record Bad { then: int } fn f() -> int { return 0; }',
+            'record Option { x: int } fn f() -> int { return 0; }',
+            'record A { b: B } record B { a: A } fn f() -> int { return 0; }',
+            'fn bad(o: Option<int>) -> int { match o { Option::Some(v) { return v; } Option::None { return 0; } else { return 1; } } }',
+            'fn bad(o: Option<int>) -> int { match o { Option::Some(v) { return v; } } }',
+            'fn deep(x: ' + '[' * 128 + 'int' + ']' * 128 + ') -> int { return 0; }',
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(Invalid):
+                compile_source(bad)
+
+    def test_02_runtime_types(self):
+        """REQ-WS-001-038 REQ-WS-001-039 REQ-WS-001-040 REQ-WS-001-041 REQ-WS-001-042 REQ-WS-001-043 REQ-WS-001-044 REQ-WS-001-045 REQ-WS-001-046 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-049 REQ-WS-001-050"""
+        js = compile_source(RUNTIME_02_SOURCE)
+        from verification.driver import ASSERTIONS
+        from verification import contracts
+        result = subprocess.run(
+            ['node', '--input-type=module'],
+            input=ASSERTIONS + (RUNTIME_02_CHECKS % json.dumps(js)),
+            text=True, check=True, timeout=10, stdout=subprocess.PIPE,
+        )
+        contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
+
+
+RUNTIME_02_SOURCE = """
+record Pair { a: i64, b: f64 }
+union Quote { Priced(i64), Free }
+fn near(x: int) -> int { return x + 1; }
+fn rne(x: int) -> int { return x + 2; }
+fn idiv(x: int) -> int { return x + 3; }
+fn irem(x: int) -> int { return x + 4; }
+fn f2i(x: int) -> int { return x + 5; }
+fn f2i64(x: int) -> int { return x + 6; }
+fn m0() -> int { return 42; }
+fn i64_id(x: i64) -> i64 { return x; }
+fn i64_div(a: i64, b: i64) -> i64 { return a / b; }
+fn i64_rem(a: i64, b: i64) -> i64 { return a % b; }
+fn int_div(a: int, b: int) -> int { return a / b; }
+fn int_rem(a: int, b: int) -> int { return a % b; }
+fn f64_mul(a: f64, b: f64) -> f64 { return a * b; }
+fn f64_div(a: f64, b: f64) -> f64 { return a / b; }
+fn f64_abs(x: f64) -> f64 { return F64::abs(x); }
+fn f64_near(a: f64, b: f64, tol: f64) -> bool { return F64::near(a, b, tol); }
+fn rne_i64(x: f64) -> i64 { return I64::round_f64(x); }
+fn rne_int(x: f64) -> int { return Int::round_f64(x); }
+fn pair_id(p: Pair) -> Pair { return p; }
+fn make_pair(a: i64, b: f64) -> Pair { return Pair { b: b, a: a }; }
+fn make_pair_order(b_div: i64, a_div: i64) -> Pair {
+  return Pair { b: 1.0 / F64::from_i64(b_div), a: 1i64 / a_div };
+}
+fn quote_cents(q: Quote) -> Option<i64> {
+  match q {
+    Quote::Priced(v) { return Option<i64>::Some(v); }
+    Quote::Free { return Option<i64>::None; }
+  }
+}
+fn match_calls_m0(o: Option<int>) -> int {
+  match o {
+    Option::Some(v) { return m0() + v; }
+    Option::None { return near(0) + rne(0) + idiv(0) + irem(0) + f2i(0) + f2i64(0); }
+  }
+}
+fn min_vals(x: bool) -> Pair {
+  if !x && true { return Pair { a: -9223372036854775807i64 - 1i64, b: F64::from_int(-2147483647 - 1) }; }
+  return Pair { a: 0i64, b: 0.0 };
+}
+fn nested_id(xs: [[int]]) -> [[int]] { return xs; }
+"""
+
+RUNTIME_02_CHECKS = """
+const m = await import('data:text/javascript,' + encodeURIComponent(%s));
+assert.throws(() => m.i64_id(1), TypeError);
+assert.throws(() => m.i64_id(9223372036854775808n), RangeError);
+assert.throws(() => m.i64_div(-9223372036854775808n, -1n), RangeError);
+assert.throws(() => m.i64_rem(-9223372036854775808n, -1n), RangeError);
+assert.throws(() => m.int_div(-2147483648, -1), RangeError);
+assert.throws(() => m.int_rem(1, 0), RangeError);
+assert.equal(m.int_div(-7, 2), -3);
+assert.equal(m.int_rem(-7, 2), -1);
+assert.ok(Object.is(m.f64_mul(0.0, -1.0), 0.0));
+assert.ok(Object.is(m.f64_div(0.0, -1.0), 0.0));
+assert.ok(Object.is(m.f64_abs(-0.0), 0.0));
+assert.throws(() => m.f64_div(1.0, 0.0), RangeError);
+assert.throws(() => m.f64_near(1.0, 1.0, -0.1), RangeError);
+assert.equal(m.f64_near(1e308, -1e308, 1e308), false);
+assert.equal(m.f64_near(1.0, 1.0 + Number.EPSILON, Number.EPSILON), true);
+assert.equal(m.f64_near(1.0, 1.0 + Number.EPSILON, Number.EPSILON / 2), false);
+assert.equal(m.f64_near(1e-20, -1.0, 1.0), false);
+assert.equal(m.f64_near(-1.0, 1e-20, 1.0), false);
+assert.equal(m.f64_near(1.0, -1e-20, 1.0), false);
+assert.equal(m.f64_near(1e-20, -1.0, 1.0 + 2e-16), true);
+assert.equal(m.rne_int(2.5), 2);
+assert.equal(m.rne_int(-2.5), -2);
+assert.equal(String(m.rne_i64(2.5)), '2');
+assert.equal(String(m.rne_i64(-2.5)), '-2');
+assert.equal(String(m.rne_i64(-9223372036854775808.0)), '-9223372036854775808');
+assert.throws(() => m.rne_i64(9223372036854775808.0), RangeError);
+const sym = Symbol('extra');
+assert.throws(() => m.pair_id({a: 1n, b: 1.0, [sym]: 2}), TypeError);
+assert.throws(() => m.pair_id(new Date()), TypeError);
+const built = m.make_pair(7n, 2.5);
+assert.deepEqual(Reflect.ownKeys(built), ['a', 'b']);
+assert.throws(() => m.make_pair_order(0n, 0n), /f64 out of range/);
+assert.equal(m.match_calls_m0({tag: 'Some', value: 1}), 43);
+assert.equal(m.match_calls_m0({tag: 'None'}), 21);
+assert.equal(String(m.min_vals(false).a), '-9223372036854775808');
+assert.equal(m.min_vals(false).b, -2147483648);
+assert.equal(String(m.min_vals(true).a), '0');
+const snap = m.nested_id([[1, 2]]);
+assert.ok(Object.isFrozen(snap) && Object.isFrozen(snap[0]));
+assert.equal(m.quote_cents({tag: 'Free'}).tag, 'None');
+assert.equal(String(m.quote_cents({tag: 'Priced', value: 495n}).value), '495');
+assert.throws(() => m.quote_cents({tag: 'Invalid', extra: 1, third: 2}), /invalid tag/);
+"""

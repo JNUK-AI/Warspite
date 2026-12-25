@@ -61,6 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ${{ vars.WARSPITE_CI_IMAGE || 'ghcr.io/jnuk-ai/warspite-ci:cd2e8de699079bb0c5bb2d6f432e84cb35ccd961' }}
+      options: --cap-add=SYS_PTRACE
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -75,7 +76,7 @@ jobs:
         run: git config --global --add safe.directory '*'
 
       - name: Run full sanitised verification suite
-        run: ASAN_OPTIONS=detect_leaks=0 WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ sh verify.sh
+        run: WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ sh verify.sh
 
       - name: Summarise verification decision
         if: always()

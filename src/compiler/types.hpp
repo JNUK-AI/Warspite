@@ -1,0 +1,429 @@
+#pragma once
+
+#include "lexer.hpp"
+
+#include <cstddef>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace compiler {
+
+/// Track the static type and mutability permission of one local binding.
+/// @par Satisfies
+/// REQ-WS-001-034
+struct Local final {
+    /// Static Warspite type string of the binding.
+    /// @par Satisfies
+    /// REQ-WS-001-023
+    std::string type;
+    /// True when the binding was declared with var.
+    /// @par Satisfies
+    /// REQ-WS-001-034
+    bool writable = false;
+};
+
+/// Store parameter types and return type for one declared module function.
+/// @par Satisfies
+/// REQ-WS-001-023
+struct Signature final {
+    /// Ordered parameter type strings.
+    /// @par Satisfies
+    /// REQ-WS-001-023
+    std::vector<std::string> params;
+    /// Declared return type string.
+    /// @par Satisfies
+    /// REQ-WS-001-023
+    std::string result;
+};
+
+/// Describe one user-declared record or monomorphic union type.
+/// @par Satisfies
+/// REQ-WS-001-045
+struct TypeDecl final {
+    /// True for a record declaration and false for a union declaration.
+    /// @par Satisfies
+    /// REQ-WS-001-045
+    bool isRecord = false;
+    /// Ordered record fields as name and type pairs.
+    /// @par Satisfies
+    /// REQ-WS-001-045
+    std::vector<std::pair<std::string, std::string>> fields;
+    /// Ordered union variants as name and optional payload type pairs.
+    /// @par Satisfies
+    /// REQ-WS-001-047
+    std::vector<std::pair<std::string, std::string>> variants;
+};
+
+/// Maintain module-level types, functions, and active block-local bindings.
+/// @par Satisfies
+/// REQ-WS-001-023
+struct ModuleEnv final {
+    /// Declared user records and unions indexed by type name.
+    /// @par Satisfies
+    /// REQ-WS-001-045
+    std::map<std::string, TypeDecl> types;
+    /// Ordered list of user type names for deterministic runtime emission.
+    /// @par Satisfies
+    /// REQ-WS-001-045
+    std::vector<std::string> typeOrder;
+    /// Declared functions indexed by value name.
+    /// @par Satisfies
+    /// REQ-WS-001-023
+    std::map<std::string, Signature> functions;
+    /// Active visible bindings in the current function scope.
+    /// @par Satisfies
+    /// REQ-WS-001-023
+    std::map<std::string, Local> locals;
+    /// Name of the function currently being parsed.
+    /// @par Satisfies
+    /// REQ-WS-001-023
+    std::string currentFunction;
+    /// Declared return type of the current function.
+    /// @par Satisfies
+    /// REQ-WS-001-023
+    std::string resultType;
+    /// Counter for fresh match scrutinee temporaries inside one function.
+    /// @par Satisfies
+    /// REQ-WS-001-049
+    std::size_t matchCounter = 0;
+};
+
+/// Return true when a token names one of the five scalar types.
+/// @par Satisfies
+/// REQ-WS-001-049
+inline bool isScalarType(const std::string& tok)
+{
+    return (tok == "int") || (tok == "i64") || (tok == "f64")
+        || (tok == "bool") || (tok == "text");
+}
+
+/// Consume a valid lowercase value name and enforce scope freshness when requested.
+/// @par Satisfies
+/// REQ-WS-001-023
+inline std::string readValueName(Lexer& lex, const ModuleEnv& env, bool fresh)
+{
+    const std::string id = lex.token;
+    if (!isLowerName(id)) {
+        lex.fail("expected a lowercase name");
+    }
+    if (fresh && (env.locals.contains(id) || env.functions.contains(id) || (id == env.currentFunction))) {
+        lex.fail("duplicate name " + id);
+    }
+    lex.advance();
+    return id;
+}
+
+/// Reject assignment to immutable record fields, immutable bindings, or unknown names.
+/// @par Satisfies
+/// REQ-WS-001-034
+inline void checkWritableBinding(const Lexer& lex, const ModuleEnv& env, const std::string& id)
+{
+    if (lex.token == ".") {
+        lex.fail("cannot assign to immutable record field");
+    }
+    if (!env.locals.contains(id) || !env.locals.at(id).writable) {
+        lex.fail(id + " is not a var");
+    }
+}
+
+/// Enforce the 128-level maximum nesting depth for composite type expressions.
+/// @par Satisfies
+/// REQ-WS-001-052
+inline void checkTypeDepth(const Lexer& lex, std::size_t nextDepth)
+{
+    if (nextDepth > 128) {
+        lex.fail("compiler nesting limit");
+    }
+}
+
+/// Split the top-level arguments of a canonical Result type string.
+/// @par Satisfies
+/// REQ-WS-001-049
+inline bool splitResultType(const std::string& typeStr, std::string& okType, std::string& errType)
+{
+    if (!typeStr.starts_with("Result<") || !typeStr.ends_with(">")) {
+        return false;
+    }
+    const std::string inner = typeStr.substr(7, typeStr.size() - 8);
+    int depth = 0;
+    for (std::size_t i = 0; i < inner.size(); ++i) {
+        const char ch = inner[i];
+        if ((ch == '<') || (ch == '[')) {
+            ++depth;
+        } else if ((ch == '>') || (ch == ']')) {
+            --depth;
+        } else if ((ch == ',') && (depth == 0)) {
+            const std::size_t start = inner.find_first_not_of(' ', i + 1);
+            okType.assign(inner, 0, i);
+            if (start == std::string::npos) {
+                errType.clear();
+            } else {
+                errType.assign(inner, start, std::string::npos);
+            }
+            return !okType.empty() && !errType.empty();
+        } else {
+            // Keep scanning until a top-level comma separates both arguments.
+        }
+    }
+    return false;
+}
+
+/// State entry for iterative parsing of nested composite type expressions.
+/// @par Satisfies
+/// REQ-WS-001-049
+struct TypeFrame final {
+    /// Constructor kind code: 0 list, 1 option, 2 result first, 3 result second.
+    /// @par Satisfies
+    /// REQ-WS-001-049
+    int kind = 0;
+    /// Completed first argument when kind equals 3.
+    /// @par Satisfies
+    /// REQ-WS-001-049
+    std::string first;
+};
+
+/// Parse one type leaf (scalar or declared user type name) at the current token.
+/// @par Satisfies
+/// REQ-WS-001-045
+inline std::string parseTypeLeaf(Lexer& lex, const ModuleEnv& env)
+{
+    const std::string tok = lex.token;
+    if (isScalarType(tok)) {
+        lex.advance();
+        return tok;
+    }
+    if (isTypeName(tok) && env.types.contains(tok)) {
+        lex.advance();
+        return tok;
+    }
+    lex.fail("expected int, bool or text");
+}
+
+/// Advance past one opening composite type constructor or leaf type.
+/// @par Satisfies
+/// REQ-WS-001-049
+inline bool openTypeStep(Lexer& lex, const ModuleEnv& env, std::vector<TypeFrame>& stack, std::string& current)
+{
+    checkTypeDepth(lex, stack.size() + 1);
+    if (lex.take("[")) {
+        stack.push_back(TypeFrame { 0, { } });
+        return true;
+    }
+    if (lex.token == "Option") {
+        lex.advance();
+        lex.need("<");
+        stack.push_back(TypeFrame { 1, { } });
+        return true;
+    }
+    if (lex.token == "Result") {
+        lex.advance();
+        lex.need("<");
+        stack.push_back(TypeFrame { 2, { } });
+        return true;
+    }
+    current = parseTypeLeaf(lex, env);
+    return false;
+}
+
+/// Parse one type expression iteratively while enforcing the 128-level depth limit.
+/// @par Satisfies
+/// REQ-WS-001-049
+inline std::string parseType(Lexer& lex, const ModuleEnv& env)
+{
+    std::vector<TypeFrame> stack;
+    std::string current;
+    bool expectingType = true;
+    for (;;) {
+        if (expectingType) {
+            expectingType = openTypeStep(lex, env, stack, current);
+            continue;
+        }
+        if (stack.empty()) {
+            return current;
+        }
+        TypeFrame frame = std::move(stack.back());
+        stack.pop_back();
+        if (frame.kind == 0) {
+            lex.need("]");
+            current = "[" + current + "]";
+        } else if (frame.kind == 1) {
+            lex.need(">");
+            current = "Option<" + current + ">";
+        } else if (frame.kind == 2) {
+            lex.need(",");
+            frame.kind = 3;
+            frame.first = std::move(current);
+            stack.push_back(std::move(frame));
+            expectingType = true;
+        } else {
+            lex.need(">");
+            current = "Result<" + frame.first + ", " + current + ">";
+        }
+    }
+}
+
+/// Parse one record declaration and register it only after validating all fields.
+/// @par Satisfies
+/// REQ-WS-001-045
+inline void parseRecordDecl(Lexer& lex, ModuleEnv& env)
+{
+    const std::string name = lex.token;
+    if (!isTypeName(name) || isReservedTypeName(name) || env.types.contains(name)) {
+        lex.fail("invalid or duplicate type name " + name);
+    }
+    lex.advance();
+    lex.need("{");
+    TypeDecl decl;
+    decl.isRecord = true;
+    std::set<std::string> seen;
+    if (lex.token == "}") {
+        lex.fail("empty record " + name);
+    }
+    do {
+        const std::string field = readValueName(lex, env, false);
+        if ((field == "then") || seen.contains(field)) {
+            lex.fail("invalid or duplicate field " + field);
+        }
+        seen.insert(field);
+        lex.need(":");
+        const std::string ft = parseType(lex, env);
+        decl.fields.emplace_back(field, ft);
+        if (!lex.take(",")) {
+            break;
+        }
+    } while (lex.token != "}");
+    lex.need("}");
+    env.types.emplace(name, std::move(decl));
+    env.typeOrder.push_back(name);
+}
+
+/// Parse one monomorphic union declaration and register it after validating variants.
+/// @par Satisfies
+/// REQ-WS-001-047
+inline void parseUnionDecl(Lexer& lex, ModuleEnv& env)
+{
+    const std::string name = lex.token;
+    if (!isTypeName(name) || isReservedTypeName(name) || env.types.contains(name)) {
+        lex.fail("invalid or duplicate type name " + name);
+    }
+    lex.advance();
+    lex.need("{");
+    TypeDecl decl;
+    decl.isRecord = false;
+    std::set<std::string> seen;
+    if (lex.token == "}") {
+        lex.fail("empty union " + name);
+    }
+    do {
+        const std::string vname = lex.token;
+        if (!isTypeName(vname) || seen.contains(vname)) {
+            lex.fail("invalid or duplicate variant " + vname);
+        }
+        seen.insert(vname);
+        lex.advance();
+        std::string payload;
+        if (lex.take("(")) {
+            payload = parseType(lex, env);
+            lex.need(")");
+        }
+        decl.variants.emplace_back(vname, payload);
+        if (!lex.take(",")) {
+            break;
+        }
+    } while (lex.token != "}");
+    lex.need("}");
+    env.types.emplace(name, std::move(decl));
+    env.typeOrder.push_back(name);
+}
+
+/// Look up a declared record field type by name.
+/// @par Satisfies
+/// REQ-WS-001-045
+inline bool findRecordField(const ModuleEnv& env, const std::string& recType, const std::string& field, std::string& outType)
+{
+    if (!env.types.contains(recType)) {
+        return false;
+    }
+    const TypeDecl& decl = env.types.at(recType);
+    if (!decl.isRecord) {
+        return false;
+    }
+    for (const std::pair<std::string, std::string>& item : decl.fields) {
+        if (item.first == field) {
+            outType = item.second;
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Look up a variant payload for built-in Option and Result types.
+/// @par Satisfies
+/// REQ-WS-001-049
+inline bool lookupBuiltinVariant(
+    const std::string& typeStr,
+    const std::string& variant,
+    bool& hasPayload,
+    std::string& payloadType,
+    bool& matched)
+{
+    matched = true;
+    if (typeStr.starts_with("Option<") && typeStr.ends_with(">")) {
+        if (variant == "None") {
+            hasPayload = false;
+            payloadType.clear();
+            return true;
+        }
+        if (variant == "Some") {
+            hasPayload = true;
+            payloadType = typeStr.substr(7, typeStr.size() - 8);
+            return true;
+        }
+        return false;
+    }
+    std::string okT;
+    std::string errT;
+    if (splitResultType(typeStr, okT, errT)) {
+        if ((variant == "Ok") || (variant == "Err")) {
+            hasPayload = true;
+            payloadType = (variant == "Ok") ? okT : errT;
+            return true;
+        }
+        return false;
+    }
+    matched = false;
+    return false;
+}
+
+/// Look up a variant payload type for a user union, Option, or Result type.
+/// @par Satisfies
+/// REQ-WS-001-047
+inline bool lookupVariant(
+    const ModuleEnv& env,
+    const std::string& typeStr,
+    const std::string& variant,
+    bool& hasPayload,
+    std::string& payloadType)
+{
+    bool builtinMatched = false;
+    const bool builtinOk = lookupBuiltinVariant(typeStr, variant, hasPayload, payloadType, builtinMatched);
+    if (builtinMatched) {
+        return builtinOk;
+    }
+    if (!env.types.contains(typeStr) || env.types.at(typeStr).isRecord) {
+        return false;
+    }
+    for (const std::pair<std::string, std::string>& item : env.types.at(typeStr).variants) {
+        if (item.first == variant) {
+            hasPayload = !item.second.empty();
+            payloadType = item.second;
+            return true;
+        }
+    }
+    return false;
+}
+
+}

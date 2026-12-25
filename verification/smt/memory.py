@@ -10,6 +10,7 @@ require('''const copy = [], n = x.length;
       $Charge(b);
       const d = Object.getOwnPropertyDescriptor(x, i);
       if (!d || !Object.hasOwn(d, "value")) throw new TypeError("expected data element");
+      if (!d.enumerable) throw new TypeError("expected enumerable element");
       copy.push($Check(b, d.value, type.slice(1,-1)));
     }
     return Object.freeze(copy);''')

@@ -5,11 +5,28 @@ package WarspiteVerification {
     verification def VerifySourceEncoding {
         doc /* This trace links the requirement for invalid `UTF-8` input to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-001";
+            requirementId = "REQ-WS-001-019";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/lexer.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyLineEndingNormalisation {
+        doc /* This trace links the requirement for line ending normalisation to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-035";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/lexer.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -20,13 +37,30 @@ package WarspiteVerification {
     }
 
     verification def VerifySourceSyntax {
-        doc /* This trace links the requirement for invalid tokens to the compiler and test. */
+        doc /* This trace links the requirement for maximal-munch token scanning to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-002";
+            requirementId = "REQ-WS-001-020";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/lexer.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyNumericLiterals {
+        doc /* This trace links the requirement for numeric literal checks to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-036";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/lexer.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -37,13 +71,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyNameSyntax {
-        doc /* This trace links the requirement for invalid names to the compiler and test. */
+        doc /* This trace links the requirement for value, type, and reserved names to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-003";
+            requirementId = "REQ-WS-001-021";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/lexer.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -60,7 +94,7 @@ package WarspiteVerification {
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/lexer.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -73,11 +107,11 @@ package WarspiteVerification {
     verification def VerifyGrammar {
         doc /* This trace links the requirement for module syntax to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-005";
+            requirementId = "REQ-WS-001-022";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/parser.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -88,13 +122,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyBindingScope {
-        doc /* This trace links the requirement for duplicate names to the compiler and test. */
+        doc /* This trace links the requirement for duplicate value and type names to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-006";
+            requirementId = "REQ-WS-001-023";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/types.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -105,13 +139,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyBindingMutability {
-        doc /* This trace links the requirement for immutable bindings to the compiler and test. */
+        doc /* This trace links the requirement for immutable bindings and record fields to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-018";
+            requirementId = "REQ-WS-001-034";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/types.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -124,11 +158,11 @@ package WarspiteVerification {
     verification def VerifyControlFlow {
         doc /* This trace links the requirement for return paths to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-007";
+            requirementId = "REQ-WS-001-024";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/parser.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -139,13 +173,30 @@ package WarspiteVerification {
     }
 
     verification def VerifyTypeSafety {
-        doc /* This trace links the requirement for operand types to the compiler and test. */
+        doc /* This trace links the requirement for compatible types to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-008";
+            requirementId = "REQ-WS-001-025";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/expr.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyEvaluationOrder {
+        doc /* This trace links the requirement for operand order and short-circuiting to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-037";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/expr.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -156,13 +207,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyCheckedArithmetic {
-        doc /* This trace links the requirement for arithmetic results to the compiler and test. */
+        doc /* This trace links the requirement for checked integer arithmetic to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-009";
+            requirementId = "REQ-WS-001-026";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/expr.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -172,14 +223,99 @@ package WarspiteVerification {
         }
     }
 
-    verification def VerifyIntegerRange {
-        doc /* This trace links the requirement for the integer range to the compiler, test and proof. */
+    verification def VerifyIntegerDivisionRemainder {
+        doc /* This trace links the requirement for integer division and remainder traps to the runtime, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-010";
+            requirementId = "REQ-WS-001-038";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/runtime.hpp";
+            smtProof = "verification/smt/i64_arithmetic.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyF64OperatorRestrictions {
+        doc /* This trace links the requirement for floating-point operator checks to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-039";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/expr.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyF64RuntimeExecution {
+        doc /* This trace links the requirement for finite floating-point execution to the runtime, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-040";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/runtime.hpp";
+            smtProof = "verification/smt/f64_finite.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyConversionRejection {
+        doc /* This trace links the requirement for rejecting automatic numeric conversions to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-041";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/expr.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyRuntimeConversions {
+        doc /* This trace links the requirement for runtime conversion rounding and bounds to the runtime, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-042";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/runtime.hpp";
+            smtProof = "verification/smt/f64_finite.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyIntegerRange {
+        doc /* This trace links the requirement for the integer guard to the runtime, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-027";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/runtime.hpp";
             smtProof = "verification/smt/integer_range.py";
             bmcProof = "";
             tlaModel = "";
@@ -189,10 +325,146 @@ package WarspiteVerification {
         }
     }
 
+    verification def VerifyI64RangeGuard {
+        doc /* This trace links the requirement for the signed 64-bit integer guard to the runtime, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-043";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/runtime.hpp";
+            smtProof = "verification/smt/i64_arithmetic.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system";
+            testTargets = "compiler_system";
+        }
+    }
+
+    verification def VerifyF64RangeGuard {
+        doc /* This trace links the requirement for the floating-point guard to the runtime, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-044";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/runtime.hpp";
+            smtProof = "verification/smt/f64_finite.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system";
+            testTargets = "compiler_system";
+        }
+    }
+
+    verification def VerifyRecordDeclarations {
+        doc /* This trace links the requirement for record declarations to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-045";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/types.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyRecordExpressions {
+        doc /* This trace links the requirement for record literals and field accesses to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-046";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/expr.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyUnionDeclarations {
+        doc /* This trace links the requirement for union declarations to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-047";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/types.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyVariantConstruction {
+        doc /* This trace links the requirement for union and built-in constructors to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-048";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/expr.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyOptionResultTypes {
+        doc /* This trace links the requirement for parameterised built-in types to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-049";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/types.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyMatchExhaustiveness {
+        doc /* This trace links the requirement for exhaustive match checks to the compiler, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-050";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/parser.hpp";
+            smtProof = "verification/smt/match_determinism.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
     verification def VerifyModuleBoundary {
         doc /* This trace links the requirement for function arguments to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-011";
+            requirementId = "REQ-WS-001-028";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -207,13 +479,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyResourceBound {
-        doc /* This trace links the requirement for the limit on events to the compiler, test and proof. */
+        doc /* This trace links the requirement for the event limit to the runtime, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-012";
+            requirementId = "REQ-WS-001-029";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/runtime.hpp";
             smtProof = "verification/smt/budget.py";
             bmcProof = "";
             tlaModel = "";
@@ -224,14 +496,14 @@ package WarspiteVerification {
     }
 
     verification def VerifyMemorySafety {
-        doc /* This trace links the requirement for list storage to the compiler, test and proof. */
+        doc /* This trace links the requirement for composite snapshots to the runtime, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-013";
+            requirementId = "REQ-WS-001-030";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
-            smtProof = "verification/smt/memory.py";
+            component = "src/compiler/runtime.hpp";
+            smtProof = "verification/smt/composite_snapshot.py";
             bmcProof = "";
             tlaModel = "";
             runtimeTest = "test_foundations.py";
@@ -241,13 +513,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyDeterministicExecution {
-        doc /* This trace links the requirement for the next action for each event to the compiler, test and proof. */
+        doc /* This trace links the requirement for scheduled event transitions to the compiler, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-014";
+            requirementId = "REQ-WS-001-031";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/parser.hpp";
             smtProof = "verification/smt/determinism.py";
             bmcProof = "";
             tlaModel = "";
@@ -258,13 +530,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyExplicitCapabilities {
-        doc /* This trace links the requirement for permission for host operations to the compiler, test and proof. */
+        doc /* This trace links the requirement for host permission checks to the runtime, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-015";
+            requirementId = "REQ-WS-001-032";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/runtime.hpp";
             smtProof = "verification/smt/authority.py";
             bmcProof = "";
             tlaModel = "";
@@ -275,13 +547,47 @@ package WarspiteVerification {
     }
 
     verification def VerifyTranslationLimits {
-        doc /* This trace links the requirement for the limits on nesting to the compiler and test. */
+        doc /* This trace links the requirement for block nesting limits to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-016";
+            requirementId = "REQ-WS-001-033";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/main.cpp";
+            component = "src/compiler/parser.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyExpressionNestingLimit {
+        doc /* This trace links the requirement for expression nesting limits to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-051";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/expr.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyTypeNestingLimit {
+        doc /* This trace links the requirement for type nesting limits to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-052";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/types.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";

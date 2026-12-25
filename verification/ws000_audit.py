@@ -305,6 +305,11 @@ def language_inventory(output):
                     'models/sysml/warspite_architecture.sysml',
                     'verification/contracts_trials.py','verification/record_history.py',
                     'verification/ws000_audit.py','verification/ws000_review.py',
+                    'verification/smt/i64_arithmetic.py','verification/smt/f64_finite.py',
+                    'verification/smt/composite_snapshot.py','verification/smt/match_determinism.py',
+                    'src/compiler/runtime.hpp','src/compiler/lexer.hpp',
+                    'src/compiler/types.hpp','src/compiler/expr.hpp',
+                    'src/compiler/parser.hpp',
                     *(f'tests/ws000_cases_{c}.py' for c in 'abcde')))
     plan=tomllib.loads(Path('vanguard.toml').read_text())['ste100']
     actual={path for path in plan['markdown_files'] if Path(path).is_file()}
@@ -314,8 +319,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==38,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(38 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==47,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(47 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 

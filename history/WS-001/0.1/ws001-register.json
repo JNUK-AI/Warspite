@@ -1,0 +1,411 @@
+{
+  "document": "WS-001",
+  "issue": "0.1",
+  "status": "Draft",
+  "previous": null,
+  "text": "d21dda2d428e90e5dc214829b948cf128ac09882fc4c9491480846c76251ad0d",
+  "vanguard_revision": "6c92c11bd4d3f6366bbc37bd6878d08f41dd72ec",
+  "retired": [],
+  "entries": {
+    "REQ-WS-001-001": {
+      "section": 1,
+      "owner": "source_encoding",
+      "output": "UTF-8 validation result",
+      "legacy_id": "REQ-WS-015",
+      "legacy_clause": "1",
+      "sentence": "The compiler shall reject invalid `UTF-8` input.",
+      "criterion_digests": {
+        "REQ-WS-001-001/1": "3e00de5d2aef4a62ebbeb49b3a8914b1943216c608db27b33244e22718184d6e",
+        "REQ-WS-001-001/2": "53550df98c0fa6c7a20faa52f2789ea82ff013cb0b1035a0fe9cc4189e3c69f3",
+        "REQ-WS-001-001/3": "b6e2d2cb43c8fe637718b6550b04459911f82b566e046eccd059260ed011c846"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-002": {
+      "section": 2,
+      "owner": "source_syntax",
+      "output": "Token stream",
+      "legacy_id": "REQ-WS-001",
+      "legacy_clause": "1",
+      "sentence": "The compiler shall reject invalid tokens in source expressions.",
+      "criterion_digests": {
+        "REQ-WS-001-002/1": "2bd188c805c1f16f36922b1783d92f25d71d27d28633ea47c7dc1b60ab93998a",
+        "REQ-WS-001-002/2": "76099bd6b32886a17f6ac0e04c353a1c9cce5cf3a5a6f7cf7f026bfa654c1bd6",
+        "REQ-WS-001-002/3": "ee2769a6429bc416c89e439f152e5534328f3ce370f5a3322fe7922a456af6ca",
+        "REQ-WS-001-002/4": "139e7d08e8a66cdec176bf086336eb535c8551d318e0bce8c9aad786d8190865"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-003": {
+      "section": 3,
+      "owner": "name_syntax",
+      "output": "Name check result",
+      "legacy_id": "REQ-WS-016",
+      "legacy_clause": "1",
+      "sentence": "The compiler shall reject invalid names.",
+      "criterion_digests": {
+        "REQ-WS-001-003/1": "b819bf2483beee949d4bf929a4a0bd1c3872aa3601221e0c3d755b3fd8fe27cc",
+        "REQ-WS-001-003/2": "06a94f33e97edf220763614135904ce51732575692b703fe3215bcd688b41abf"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-004": {
+      "section": 4,
+      "owner": "text_syntax",
+      "output": "Text literal value",
+      "legacy_id": "REQ-WS-017",
+      "legacy_clause": "1",
+      "sentence": "The compiler shall reject invalid text literals.",
+      "criterion_digests": {
+        "REQ-WS-001-004/1": "6bf6cb61a6eb3ee697bbf207f9e40e907164e93b5aff740054a5dcb7ac3cf145",
+        "REQ-WS-001-004/2": "d4baeb68e3a9894917a5daade27a863b74593ff27e49c711aa500bd62c6ab12a",
+        "REQ-WS-001-004/3": "9ee4bcd59a0730a2fdac08d414cd0c8b6b558d015e08221480e298cf73f91fba",
+        "REQ-WS-001-004/4": "2ad0a9cb3b8cf7e0272ccf0a1a257135ed144bfd01964aca6c2d4b0a574f3bb2"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-005": {
+      "section": 5,
+      "owner": "grammar",
+      "output": "Parsed module",
+      "legacy_id": "REQ-WS-012",
+      "legacy_clause": "2",
+      "sentence": "The compiler shall reject modules that violate the grammar.",
+      "criterion_digests": {
+        "REQ-WS-001-005/1": "e315fab845a536926080f90ee8212a981f02b87dee7be9a55b0442eb14a7e79a",
+        "REQ-WS-001-005/2": "cb1b686c56aea44bb740d163921cdd1b9adf3ac4b75049279efd7aae001ea299",
+        "REQ-WS-001-005/3": "8dd8fb4e16781338f455fcb27b5ce2e04710d82eb6f4a632e8be8899884bd69b"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-006": {
+      "section": 6,
+      "owner": "binding_scope",
+      "output": "Scope table",
+      "legacy_id": "REQ-WS-002",
+      "legacy_clause": "3",
+      "sentence": "The compiler shall reject duplicate names in visible scopes.",
+      "criterion_digests": {
+        "REQ-WS-001-006/1": "34ca9861e402269541d884dfe910afadee80c2a23995bc5324b60bc2a2c93ad5",
+        "REQ-WS-001-006/2": "11107ee250d9eee4d2c981c3000b09c503c5a8c3aadb9add511ec31989e91cee",
+        "REQ-WS-001-006/3": "c90a06c6698e633b89e298e0cd5bfea4c233cfbd37f09b58f17b2d7a5bf2db9b"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-018": {
+      "section": 7,
+      "owner": "binding_mutability",
+      "output": "Mutability check result",
+      "legacy_id": null,
+      "legacy_clause": "3",
+      "sentence": "The compiler shall reject assignment to an immutable binding.",
+      "criterion_digests": {
+        "REQ-WS-001-018/1": "1ef78b61437a301c8b1de3c034e94dedab76b4a15b471b43d6b77695e7f2eda8",
+        "REQ-WS-001-018/2": "1f74a673b07c966efb006ba75dd40ea71aa1007b0643f506d04ea10b9b12ab1f",
+        "REQ-WS-001-018/3": "edaeeeadd236f54210007da5511d722d941fc14d31860635c3fd12a941e2ac5d",
+        "REQ-WS-001-018/4": "b82322ee02ec1ca6b23195715a48434b1797eb93e198773bad83ae392e9f72ea"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-007": {
+      "section": 8,
+      "owner": "control_flow",
+      "output": "Return path check",
+      "legacy_id": "REQ-WS-004",
+      "legacy_clause": "3",
+      "sentence": "The compiler shall reject functions with a path to the end without a return statement.",
+      "criterion_digests": {
+        "REQ-WS-001-007/1": "f5a0d2412adcff7fdaeec17dbae1c7da84a3b1a8d1b8000b8aae3bdd6f1bf4a3",
+        "REQ-WS-001-007/2": "a478834242f254b02b99df6a903e1df440c09a0fa6d8731c58fe62ce490a2e6b",
+        "REQ-WS-001-007/3": "54d467e1807a3c2d6dc5f190a42a128832dc34792351a354ad44cb424e0bc591",
+        "REQ-WS-001-007/4": "0b4e6b04fbec1686cd86ffb15c319f0f4527141eccad0569f39aec52101a407e"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-008": {
+      "section": 9,
+      "owner": "type_safety",
+      "output": "Typed expression",
+      "legacy_id": "REQ-WS-003",
+      "legacy_clause": "4",
+      "sentence": "The compiler shall reject operands with incompatible types.",
+      "criterion_digests": {
+        "REQ-WS-001-008/1": "82af1242310c5a7c4856af1f48727b1f237a5290a68baf66f0c2180724cacbe1",
+        "REQ-WS-001-008/2": "ab5d09e7803b3ba3ec3ed82a1ccf3be9e81685fbcb4f5b292f428635248e3431",
+        "REQ-WS-001-008/3": "bcfe5cbdd961aba06001663c4b4e45b6fb349c36b75e7f14f956a257e5ce9ff6",
+        "REQ-WS-001-008/4": "f27c4f2325556f43b48337f2fba23eb616db3f139044699099370f0952c1a3ff",
+        "REQ-WS-001-008/5": "0e571529e590eb76e8a7ed8b71f082ec5b1a38c42ef45f4ca1b2e78feed0451a",
+        "REQ-WS-001-008/6": "57209ba15962b347b3f36adc265c6a825b632eacd0078d32d138e1c9e44f1ba8"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-009": {
+      "section": 10,
+      "owner": "checked_arithmetic",
+      "output": "Arithmetic guard emission",
+      "legacy_id": "REQ-WS-005",
+      "legacy_clause": "4",
+      "sentence": "The compiler shall emit a range check for each integer arithmetic operation.",
+      "criterion_digests": {
+        "REQ-WS-001-009/1": "18ca0e8138f5fcd90443f730e765637adb3571648930b1e4827e42a8da7e7cc4",
+        "REQ-WS-001-009/2": "7918f1e792dbf63aecdcb5fed17f9599244b2b3f599153cebd8c9ad1305a5e58"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-010": {
+      "section": 11,
+      "owner": "integer_range",
+      "output": "Integer range guard",
+      "legacy_id": "REQ-WS-007",
+      "legacy_clause": "4",
+      "sentence": "The integer guard shall accept exactly the signed 32-bit values among signed 64-bit integers.",
+      "criterion_digests": {
+        "REQ-WS-001-010/1": "daa7b56dd87acdcad6ca274ad0a50e5697bfcef0f082ea1f57bdb7ca3aa56fef",
+        "REQ-WS-001-010/2": "9aaaa8f0652113f56e11a89a256cfaf35d3362bc50ddafc5d18b5f417f327d91"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "verification/smt/integer_range.py",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-011": {
+      "section": 12,
+      "owner": "module_boundary",
+      "output": "Exported wrapper",
+      "legacy_id": "REQ-WS-006",
+      "legacy_clause": "5",
+      "sentence": "The compiler shall emit argument checks for each exported function.",
+      "criterion_digests": {
+        "REQ-WS-001-011/1": "abec70d4071b445d9f53e70cb91b9d390859a16cb909e7300f4570cc7fe6ea90",
+        "REQ-WS-001-011/2": "55bb51d85c343a93f6509caa519b34e584b7cee344d6fc4127499e13111bdd22",
+        "REQ-WS-001-011/3": "e2829375059411ccaa569e6d1ea408b7510debae75c677cf64594bfbfee88af5",
+        "REQ-WS-001-011/4": "d8b7c5f30b6b0051b25f85363aa03de0839a569b7445ddb78ca6bc18c3711a6f",
+        "REQ-WS-001-011/5": "4a77486a2f1b338e73dad603b72715fc582fe64c6178f28c5bd15cfc099925c3"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-012": {
+      "section": 13,
+      "owner": "resource_bound",
+      "output": "Invocation budget counter",
+      "legacy_id": "REQ-WS-008",
+      "legacy_clause": "6.1",
+      "sentence": "An invocation shall consume at most 65536 charged events across validation, function entries and loop iterations.",
+      "criterion_digests": {
+        "REQ-WS-001-012/1": "f88c0be5605c536dbe0633fcfd872115d680a25b8bab4c2f882bd834dcc7fe87",
+        "REQ-WS-001-012/2": "121daa35158365200de3c5dcfb5602cbaaabdae71911ce37251f3146ee99f99d",
+        "REQ-WS-001-012/3": "a8baf7160429e8fbbfc32046da41c205defbff9b28ef450183dda87393569fd8",
+        "REQ-WS-001-012/4": "8b210f8f3b31498e86ed32b5e0551dc09329adb14cfcffc0d7aa391e0589088b",
+        "REQ-WS-001-012/5": "2f13ff68a0d14b64288e35211c112f1aa45af89e9a7dc481d535288e97351dc4"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "verification/smt/budget.py",
+      "test": "test_foundations.py"
+    },
+    "REQ-WS-001-013": {
+      "section": 14,
+      "owner": "memory_safety",
+      "output": "Frozen list snapshot",
+      "legacy_id": "REQ-WS-009",
+      "legacy_clause": "6.2",
+      "sentence": "The list model shall preserve input storage and access only initialised elements within bounds.",
+      "criterion_digests": {
+        "REQ-WS-001-013/1": "b1a4eca8bc72f1bfabe94fac52533eb37bf70164b4dc705873b340a9e1169168",
+        "REQ-WS-001-013/2": "7d292a6b30d64e20e551a503a91c03d6e2251c7bd1729e7581867e58c002eb80",
+        "REQ-WS-001-013/3": "739f144bf05280b5f737656007e676cad0522d0e76930a40870fe597d3b6834b",
+        "REQ-WS-001-013/4": "84743a0fa1c02ad5ae3e8f10a9ad722f5912452701a62970594007de72d78939"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "verification/smt/memory.py",
+      "test": "test_foundations.py"
+    },
+    "REQ-WS-001-014": {
+      "section": 15,
+      "owner": "deterministic_execution",
+      "output": "Scheduled event transition",
+      "legacy_id": "REQ-WS-010",
+      "legacy_clause": "6.3",
+      "sentence": "The execution model shall give each state and scheduled event exactly one successor or terminal outcome.",
+      "criterion_digests": {
+        "REQ-WS-001-014/1": "f18ec452bd5c66b214dc164b3c5c59e0feff809f6e6c911e4c019becf6f62f97",
+        "REQ-WS-001-014/2": "27a5c673406a036d30088c0e02066565bfa36f471e84f90f8c3f26d6b5a3e98b",
+        "REQ-WS-001-014/3": "b25bf710a6ffc6f9d88a1bfe666d3f25ffef50867055fb3286ccc203a4cf86b7",
+        "REQ-WS-001-014/4": "81f55937d81ede1e66a57b752606f138d1f28d9999e91ad151105e17fc356543"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "verification/smt/determinism.py",
+      "test": "test_foundations.py"
+    },
+    "REQ-WS-001-015": {
+      "section": 16,
+      "owner": "explicit_capabilities",
+      "output": "Call dispatch decision",
+      "legacy_id": "REQ-WS-011",
+      "legacy_clause": "6.4",
+      "sentence": "The dispatch model shall permit host effects only with an explicit grant.",
+      "criterion_digests": {
+        "REQ-WS-001-015/1": "875ca41dfdd5d165dcd360e2c6d11f5b0b49e188e4793b19775192899299597f",
+        "REQ-WS-001-015/2": "cdb44d334643f4ce42c15281c166ec542e360a633ea8c5ca5614a80a182ee45d",
+        "REQ-WS-001-015/3": "826a9b05e5c8031e23fdf677737185ff7f07228ceefb80bde6889cb2b86e4692",
+        "REQ-WS-001-015/4": "fd5267e56cc4b0ae285a1ca376a63d8456182ee0e7d46ab7f5c484883516edc3"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "verification/smt/authority.py",
+      "test": "test_foundations.py"
+    },
+    "REQ-WS-001-016": {
+      "section": 17,
+      "owner": "translation_limits",
+      "output": "Nesting depth check",
+      "legacy_id": "REQ-WS-013",
+      "legacy_clause": "7.1",
+      "sentence": "The compiler shall reject block or expression nesting above 128 levels.",
+      "criterion_digests": {
+        "REQ-WS-001-016/1": "a9555b3cd1940242ddb8b94f197c7f97f62a4e7d902ab11fc03863019a07672b",
+        "REQ-WS-001-016/2": "f327b8fd8f7b53bb47e1399b511e8f4e4e34c19eb6ac1ae436fc2d8c05f3e525",
+        "REQ-WS-001-016/3": "4c16bdaaa4b54bebbc312dfe78010c2188711f806fcd302512fde937e235ca66"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-017": {
+      "section": 18,
+      "owner": "compiler_interface",
+      "output": "Compiler process exit",
+      "legacy_id": "REQ-WS-014",
+      "legacy_clause": "7.2",
+      "sentence": "The compiler shall report the specified exit status and output for each command line outcome.",
+      "criterion_digests": {
+        "REQ-WS-001-017/1": "e46a08c4fae1238163d6784bfb8f53d94ad7680d03d62569900662decc775ca5",
+        "REQ-WS-001-017/2": "30e3bcd0f857a98d915110d5e2fbee607168a6e3390c6fa29b6358eb98e9b404",
+        "REQ-WS-001-017/3": "98573bb9b180d3635406a3e718293f8cfed1787e6b498fa12fc73c09f93f47f0",
+        "REQ-WS-001-017/4": "c72dd4630aa421636e57b76f33deaf85ebd0fd0ba5b7d003edd56b404c245d2f"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py"
+    }
+  },
+  "operations": {
+    "compile": {
+      "0": {
+        "Input": "One readable UTF-8 source path or - stream containing a valid Warspite 0.1 module",
+        "Execution": "Validate UTF-8, normalise line endings, lex, parse, check scopes, types, returns, and nesting limits, then emit ECMAScript module text",
+        "Result": "Exit status 0, standalone ECMAScript module on standard output, empty standard error",
+        "Limit": "Block depth at most 128, expression depth at most 128, integer literals from 0 to 2147483647",
+        "Error": "No error occurs in this case",
+        "Verification": "Execute test_warspite.Tests.test_interface and ctest cart_module with examples/cart.ws"
+      },
+      "1": {
+        "Input": "One argument that fails to open or contains invalid UTF-8, syntax, name, text literal, type, scope, return path, or nesting depth",
+        "Execution": "Stop at the first static error or file open failure and write diagnostic text to standard error",
+        "Result": "Exit status 1, empty standard output, error message on standard error",
+        "Limit": "Block or expression depth of 128 fails; integer literal 2147483648 fails; isolated surrogate fails",
+        "Error": "Static error or input open failure stops module emission with no partial output",
+        "Verification": "Execute test_warspite.Tests.test_interface, test_grammar, test_depth_boundary, test_source_limits, test_rejections, and test_source_tokens"
+      },
+      "2": {
+        "Input": "Zero arguments or two or more command line arguments",
+        "Execution": "Check argument count before opening any file or reading standard input",
+        "Result": "Exit status 2, empty standard output, usage line on standard error",
+        "Limit": "Count equals 0 or count is at least 2",
+        "Error": "Argument count error takes priority over file access and parsing",
+        "Verification": "Execute test_warspite.Tests.test_interface with zero and two arguments"
+      }
+    },
+    "invoke": {
+      "ok": {
+        "Input": "Exact argument count, valid primitive scalars or ordinary arrays with data elements, and sufficient budget",
+        "Execution": "Initialise counter to 65536, validate and snapshot arguments left to right, run function body with shared counter, freeze returned list",
+        "Result": "Scalar value or frozen array matching module semantics; negative zero normalised to zero",
+        "Limit": "Identity call with 65535 list elements consumes all 65536 units and succeeds",
+        "Error": "No error occurs in this case",
+        "Verification": "Execute test_warspite.Tests.test_module and test_foundations.Foundations tests"
+      },
+      "type_error": {
+        "Input": "Wrong argument count, non-boolean for bool, non-string for text, non-array for list, sparse array, or accessor element",
+        "Execution": "Raise TypeError before calling any getter or entering the function body; discard incomplete snapshot copy",
+        "Result": "Uncatchable TypeError trap; input array remains unchanged",
+        "Limit": "Sparse array of length 1 fails before element value check; accessor getter count stays 0",
+        "Error": "Arity check runs before budget setup; sparse and accessor checks run before scalar checks",
+        "Verification": "Execute test_warspite.Tests.test_module, test_foundations.Foundations.test_storage, and test_authority"
+      },
+      "range_error": {
+        "Input": "Non-integer Number, non-Number, NaN, Infinity, or integer outside -2147483648 to 2147483647, or arithmetic overflow",
+        "Execution": "Raise RangeError immediately at argument check or arithmetic operation",
+        "Result": "Uncatchable RangeError trap; no silent wrapping or truncation",
+        "Limit": "2147483647 + 1 fails; -2147483648 - 1 fails; 2147483648 fails as literal or input",
+        "Error": "Trap ends all active calls; short-circuit skips unevaluated right operands",
+        "Verification": "Execute test_warspite.Tests.test_module and verification/smt/integer_range.py"
+      },
+      "budget_exhausted": {
+        "Input": "Execution requiring more than 65536 element checks, function entries, and loop iterations",
+        "Execution": "Check counter equals zero before each charged event and raise RangeError with message budget exhausted",
+        "Result": "Uncatchable RangeError trap with message budget exhausted",
+        "Limit": "65535 list elements succeed on identity; 65536 list elements fail before function body entry",
+        "Error": "Budget trap stops execution before starting the next charged event",
+        "Verification": "Execute test_foundations.Foundations.test_budget and verification/smt/budget.py"
+      }
+    }
+  },
+  "limits": {
+    "int_min": {
+      "value": -2147483648,
+      "below": -2147483649,
+      "above": -2147483647,
+      "requirement": "REQ-WS-001-010"
+    },
+    "int_max": {
+      "value": 2147483647,
+      "below": 2147483646,
+      "above": 2147483648,
+      "requirement": "REQ-WS-001-010"
+    },
+    "budget": {
+      "value": 65536,
+      "below": 65535,
+      "above": 65536,
+      "requirement": "REQ-WS-001-012"
+    },
+    "block_depth": {
+      "value": 128,
+      "below": 127,
+      "above": 128,
+      "requirement": "REQ-WS-001-016"
+    },
+    "expression_depth": {
+      "value": 128,
+      "below": 127,
+      "above": 128,
+      "requirement": "REQ-WS-001-016"
+    },
+    "text_control_char": {
+      "value": 31,
+      "below": 31,
+      "above": 32,
+      "requirement": "REQ-WS-001-004"
+    }
+  }
+}
