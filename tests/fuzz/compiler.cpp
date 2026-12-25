@@ -6,7 +6,7 @@
 namespace fuzz {
 
 /// @par Satisfies
-/// REQ-WS-001 REQ-WS-002 REQ-WS-003 REQ-WS-004 REQ-WS-010 REQ-WS-012 REQ-WS-013
+/// REQ-WS-001-002 REQ-WS-001-006 REQ-WS-001-008 REQ-WS-001-007 REQ-WS-001-014 REQ-WS-001-005 REQ-WS-001-016 REQ-WS-001-018
 string translate(const string& source)
 {
     try {
@@ -17,7 +17,7 @@ string translate(const string& source)
 }
 
 /// @par Satisfies
-/// REQ-WS-001 REQ-WS-010 REQ-WS-012 REQ-WS-013
+/// REQ-WS-001-002 REQ-WS-001-014 REQ-WS-001-005 REQ-WS-001-016
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     if (size == 0)

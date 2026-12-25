@@ -1,4 +1,4 @@
-"""Negative checks for SPEC.md section 8, using isolated project copies."""
+"""Negative checks for WS-000 and WS-001, using isolated project copies."""
 import shutil
 import tempfile
 import unittest
@@ -43,7 +43,7 @@ class EvidenceTests(unittest.TestCase):
         model = self.root / 'models/sysml/warspite_requirements.sysml'
         original = model.read_text()
         for field in ['volume', 'clause', 'uri']:
-            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'standard'):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'wrong reference'):
                 model.write_text(original.replace(field + ' = "', field + ' = "broken', 1))
                 audit(self.root)
 
@@ -51,21 +51,24 @@ class EvidenceTests(unittest.TestCase):
         model = self.root / 'models/sysml/warspite_requirements.sysml'
         original = model.read_text()
         for verb in ['must', 'should', 'can', 'shall also shall']:
-            with self.subTest(verb=verb), self.assertRaisesRegex(ValueError, 'mandatory verb'):
+            with self.subTest(verb=verb), self.assertRaisesRegex(ValueError, 'wrong reference verb'):
                 model.write_text(original.replace('compiler shall', 'compiler ' + verb, 1))
                 audit(self.root)
 
     def test_uncovered_clause(self):
-        with (self.root / 'SPEC.md').open('a') as spec:
-            spec.write('\n## 99. Uncovered rule\n')
-        with self.assertRaisesRegex(ValueError, 'without requirements'):
+        spec = self.root / 'WS-001.md'
+        spec.write_text(spec.read_text() + '\n## 99. Uncovered rule\n')
+        with self.assertRaisesRegex(ValueError, 'unregistered WS-001 source change'):
             audit(self.root)
 
     def test_draft_cannot_claim_release(self):
-        spec = self.root / 'WS-000.md'
-        spec.write_text(spec.read_text().replace('0.16 · Draft', '0.16 · Released'))
-        with self.assertRaisesRegex(ValueError, 'release requires'):
-            audit(self.root)
+        for name, label in (('WS-000.md', '0.16'), ('WS-001.md', '0.1')):
+            spec = self.root / name
+            original = spec.read_text()
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'release requires'):
+                spec.write_text(original.replace(f'{label} · Draft', f'{label} · Released'))
+                audit(self.root)
+            spec.write_text(original)
 
     def test_missing_decision_proof(self):
         traces = self.root / 'models/sysml/drafting_verification.sysml'
@@ -74,7 +77,12 @@ class EvidenceTests(unittest.TestCase):
             audit(self.root)
 
     def test_duplicate_drafting_id(self):
-        spec = self.root / 'WS-000.md'
-        spec.write_text(spec.read_text().replace('REQ-WS-000-160', 'REQ-WS-000-193'))
-        with self.assertRaisesRegex(ValueError, 'duplicate identifier'):
-            audit(self.root)
+        for name, old, new in (('WS-000.md', '\n`REQ-WS-000-160`\n', '\n`REQ-WS-000-193`\n'),
+                               ('WS-001.md', '\n`REQ-WS-001-002`\n', '\n`REQ-WS-001-001`\n')):
+            spec = self.root / name
+            original = spec.read_text()
+            with self.subTest(name=name), self.assertRaisesRegex(
+                    ValueError, 'duplicate identifier|unregistered WS-001 source change'):
+                spec.write_text(original.replace(old, new, 1))
+                audit(self.root)
+            spec.write_text(original)

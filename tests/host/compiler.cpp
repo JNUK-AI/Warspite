@@ -1,12 +1,12 @@
 /// Tests of the compiler on the host.
 namespace host {
 /// @par Satisfies
-/// REQ-WS-013 REQ-WS-014
+/// REQ-WS-001-016 REQ-WS-001-017
 int run();
 }
 
 /// @par Satisfies
-/// REQ-WS-013 REQ-WS-014
+/// REQ-WS-001-016 REQ-WS-001-017
 int main()
 {
     return host::run();
@@ -20,7 +20,7 @@ int main()
 namespace host {
 
 /// @par Satisfies
-/// REQ-WS-001 REQ-WS-002 REQ-WS-003 REQ-WS-004 REQ-WS-012 REQ-WS-013
+/// REQ-WS-001-002 REQ-WS-001-006 REQ-WS-001-008 REQ-WS-001-007 REQ-WS-001-005 REQ-WS-001-016 REQ-WS-001-018
 bool rejected(const string& source)
 {
     try {
@@ -32,16 +32,18 @@ bool rejected(const string& source)
 }
 
 /// @par Satisfies
-/// REQ-WS-001 REQ-WS-002 REQ-WS-003 REQ-WS-004 REQ-WS-012
+/// REQ-WS-001-002 REQ-WS-001-006 REQ-WS-001-008 REQ-WS-001-007 REQ-WS-001-005 REQ-WS-001-018
 bool invalidSources()
 {
     for (const char* source : { "", "\xff", "\xc2", "\xed\xa0\x80", "fn", "fn then() -> int { return 1; }",
-             "fn if() -> int {}", "fn a() -> nope {}", "fn f(a: [int]) -> bool { return a == a; }" }) {
+             "fn if() -> int {}", "fn a() -> nope {}", "fn f(a: [int]) -> bool { return a == a; }",
+             "fn p(x: int) -> int { x = 2; return x; }",
+             "fn l(xs: [int]) -> int { for x in xs { x = 1; } return 0; }" }) {
         if (!rejected(source))
             return false;
     }
     for (const char* statement : { "return 01;", "return 2147483648;", "return f();", "return x;", "return false;",
-             "return \"\\q\";", "return \"bad", "x = 2;", "return 0; return 1;", "let x=1; let x=2;", "for i in 1 {}", "if true {return 1;}" }) {
+             "return \"\\q\";", "return \"bad", "x = 2;", "let x=1; x=2; return x;", "return 0; return 1;", "let x=1; let x=2;", "for i in 1 {}", "if true {return 1;}" }) {
         if (!rejected(string("fn f() -> int {") + statement + "}"))
             return false;
     }
@@ -49,7 +51,7 @@ bool invalidSources()
 }
 
 /// @par Satisfies
-/// REQ-WS-001 REQ-WS-005 REQ-WS-006 REQ-WS-010 REQ-WS-012
+/// REQ-WS-001-002 REQ-WS-001-009 REQ-WS-001-011 REQ-WS-001-014 REQ-WS-001-005
 bool validSources()
 {
     const string source = "// line\r\nfn sum(x: int, y: int) -> int {return x+y;}\r"
@@ -61,7 +63,7 @@ bool validSources()
 }
 
 /// @par Satisfies
-/// REQ-WS-013 REQ-WS-014
+/// REQ-WS-001-016 REQ-WS-001-017
 int run()
 {
     if (!invalidSources() || !validSources())

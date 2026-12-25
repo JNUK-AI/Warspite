@@ -46,17 +46,17 @@ smt_dirs = ["verification/smt"]
 timeout_s = 90
 
 [ste100]
-markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md"]
+markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md", "WS-001.md", "verification/WS-001.md"]
 sysml_doc_roots = ["models/sysml"]
 comment_targets = [{dir="src",extensions=[".cpp",".hpp"]},{dir="tests",extensions=[".cpp"]}]
-python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py"]
+python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py", "tests"]
 project_identifiers = ["REQ", "WS", "Warspite", "Vanguard", "SysML", "JavaScript", "Doxygen"]
 enforce_british_english = true
 enforce_metric_si_units = true
 
 [code_standards]
 cpp_roots = ["src", "tests"]
-python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py"]
+python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py", "tests"]
 cpp_standard = "c++23"
 clang_bin = "/usr/bin/clang++"
 clang_ast_backend = "libclang"
@@ -64,6 +64,12 @@ require_clang_ast = true
 use_clang_ast = true
 enforce_namespace_matches_directory = true
 fail_on_empty_inventory = true
+py_max_file_lines = 800
+cpp_max_file_lines = 800
+enforce_in_sysml_verify = true
+
+[dag]
+sysml_file = "models/sysml/warspite_architecture.sysml"
 
 [format]
 style = "WebKit"
@@ -107,12 +113,15 @@ min_tests = 2
 id = "draft_coverage"
 category = "coverage"
 driver = "python_coverage"
-scope_dirs = ["verification/ws000.py","verification/record.py","verification/contracts.py"]
+scope_dirs = ["verification/ws000.py","verification/ws000_audit.py","verification/ws000_review.py","verification/record.py","verification/contracts.py","verification/record_history.py","verification/contracts_trials.py"]
 targets = ["test_ws000"]
 min_tests = 373
 min_line_pct = 70
 min_function_pct = 75
 min_branch_pct = 55
+min_file_line_pct = 60
+min_file_function_pct = 60
+min_file_branch_pct = 40
 
 [[testing.gates]]
 id = "draft_fuzz"
@@ -221,7 +230,7 @@ run_args = ["-runs=5000","-max_len=512","-seed=9","-timeout=5"]
 build_dir = "build"
 
 [hooks.pre_commit]
-gates = ["format", "ste100", "code-standards"]
+gates = ["format", "ste100", "code-standards", "dag"]
 
 [hooks.commit_msg]
 gates = ["commit-report"]

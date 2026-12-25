@@ -16,7 +16,7 @@
 using std::string;
 
 /// @par Satisfies
-/// REQ-WS-007 REQ-WS-008 REQ-WS-009 REQ-WS-011
+/// REQ-WS-001-010 REQ-WS-001-012 REQ-WS-001-013 REQ-WS-001-015
 constexpr char runtime[] = R"JS(
 // Warspite 0.1
 function $int(x) {
@@ -48,7 +48,7 @@ function $Check(b, x, type) {
 )JS";
 
 /// @par Satisfies
-/// REQ-WS-015
+/// REQ-WS-001-001
 bool invalidFirst(int lead, int next)
 {
     if (lead == 224)
@@ -61,21 +61,21 @@ bool invalidFirst(int lead, int next)
 }
 
 /// @par Satisfies
-/// REQ-WS-015
+/// REQ-WS-001-001
 int octet(char byte)
 {
     return std::to_integer<int>(std::bit_cast<std::byte>(byte));
 }
 
 /// @par Satisfies
-/// REQ-WS-015
+/// REQ-WS-001-001
 int continuationCount(int lead)
 {
     return (lead < 224) ? 1 : ((lead < 240) ? 2 : 3);
 }
 
 /// @par Satisfies
-/// REQ-WS-015
+/// REQ-WS-001-001
 void validateUtf8(const string& s)
 {
     for (size_t i = 0; i < s.size();) {
@@ -96,100 +96,100 @@ void validateUtf8(const string& s)
 }
 
 /// @par Satisfies
-/// REQ-WS-003
+/// REQ-WS-001-008
 struct Expression {
     /// Type and JavaScript text of the expression.
     /// @par Satisfies
-    /// REQ-WS-003
+    /// REQ-WS-001-008
     string type;
     /// @par Satisfies
-    /// REQ-WS-003
+    /// REQ-WS-001-008
     string js;
 };
 /// @par Satisfies
-/// REQ-WS-002
+/// REQ-WS-001-006
 struct Local {
     /// Declared type of the local name.
     /// @par Satisfies
-    /// REQ-WS-002
+    /// REQ-WS-001-006
     string type;
     /// Permission to assign a new value to this local name.
     /// @par Satisfies
-    /// REQ-WS-002
+    /// REQ-WS-001-006 REQ-WS-001-018
     bool writable;
 };
 /// @par Satisfies
-/// REQ-WS-006
+/// REQ-WS-001-011
 struct Signature {
     /// Parameter types in declaration order.
     /// @par Satisfies
-    /// REQ-WS-006
+    /// REQ-WS-001-011
     std::vector<string> params;
     /// Declared result type of the function.
     /// @par Satisfies
-    /// REQ-WS-006
+    /// REQ-WS-001-011
     string result;
 };
 
 /// @par Satisfies
-/// REQ-WS-001 REQ-WS-006
+/// REQ-WS-001-002 REQ-WS-001-011
 class Compiler final {
     /// State for one source module.
     /// @par Satisfies
-    /// REQ-WS-012
+    /// REQ-WS-001-005
     struct State final {
         /// Source text, token, function name, result type and JavaScript output.
         /// @par Satisfies
-        /// REQ-WS-015
+        /// REQ-WS-001-001
         string source;
         /// @par Satisfies
-        /// REQ-WS-001
+        /// REQ-WS-001-002
         string token;
         /// @par Satisfies
-        /// REQ-WS-016
+        /// REQ-WS-001-003
         string current;
         /// @par Satisfies
-        /// REQ-WS-003
+        /// REQ-WS-001-008
         string result;
         /// @par Satisfies
-        /// REQ-WS-014
+        /// REQ-WS-001-017
         string output = runtime;
         /// Next byte position, token start and output indentation.
         /// @par Satisfies
-        /// REQ-WS-001
+        /// REQ-WS-001-002
         size_t offset = 0;
         /// @par Satisfies
-        /// REQ-WS-001
+        /// REQ-WS-001-002
         size_t start = 0;
         /// @par Satisfies
-        /// REQ-WS-013
+        /// REQ-WS-001-016
         size_t indent = 0;
         /// Current depth of nested expressions.
         /// @par Satisfies
-        /// REQ-WS-013
+        /// REQ-WS-001-016
         unsigned nesting = 0;
         /// Local names and their types and permissions.
         /// @par Satisfies
-        /// REQ-WS-002
+        /// REQ-WS-001-006
         std::map<string, Local> locals;
         /// Function names and their signatures.
         /// @par Satisfies
-        /// REQ-WS-006
+        /// REQ-WS-001-011
         std::map<string, Signature> functions;
         /// Priority of each binary operator.
         /// @par Satisfies
-        /// REQ-WS-003
+        /// REQ-WS-001-008
         const std::map<string, int> precedence = { { "||", 1 }, { "&&", 2 }, { "==", 3 }, { "!=", 3 }, { "<", 4 }, { ">", 4 }, { "<=", 4 }, { ">=", 4 }, { "+", 5 }, { "-", 5 }, { "*", 6 } };
     };
     /// Parser for one compilation.
     /// @par Satisfies
-    /// REQ-WS-012
+    /// REQ-WS-001-005
     struct Parser final {
         /// @par Satisfies
-        /// REQ-WS-012
+        /// REQ-WS-001-005
         State& state;
         /// @par Satisfies
-        /// REQ-WS-014
+        /// REQ-WS-001-017
         [[noreturn]] void fail(const string& why) const
         {
             const std::string_view prefix = std::string_view(state.source).substr(0, state.start);
@@ -200,13 +200,13 @@ class Compiler final {
         }
 
         /// @par Satisfies
-        /// REQ-WS-016
+        /// REQ-WS-001-003
         static bool digit(char c) { return (c >= '0') && (c <= '9'); }
         /// @par Satisfies
-        /// REQ-WS-016
+        /// REQ-WS-001-003
         static bool letter(char c) { return (c >= 'a') && (c <= 'z'); }
         /// @par Satisfies
-        /// REQ-WS-017
+        /// REQ-WS-001-004
         void readText() const
         {
             for (;;) {
@@ -220,13 +220,13 @@ class Compiler final {
             }
         }
         /// @par Satisfies
-        /// REQ-WS-016
+        /// REQ-WS-001-003
         static bool identifierByte(char b)
         {
             return (b == '_') || letter(b) || digit(b);
         }
         /// @par Satisfies
-        /// REQ-WS-001
+        /// REQ-WS-001-002
         void readToken(char c) const
         {
             if (c == '"') {
@@ -248,7 +248,7 @@ class Compiler final {
             }
         }
         /// @par Satisfies
-        /// REQ-WS-001
+        /// REQ-WS-001-002
         void advance() const
         {
             while (true) {
@@ -268,7 +268,7 @@ class Compiler final {
         }
 
         /// @par Satisfies
-        /// REQ-WS-001 REQ-WS-012
+        /// REQ-WS-001-002 REQ-WS-001-005
         bool take(const string& text) const
         {
             if (state.token != text)
@@ -277,14 +277,14 @@ class Compiler final {
             return true;
         }
         /// @par Satisfies
-        /// REQ-WS-001 REQ-WS-012
+        /// REQ-WS-001-002 REQ-WS-001-005
         void need(const string& text) const
         {
             if (!take(text))
                 fail("expected " + text);
         }
         /// @par Satisfies
-        /// REQ-WS-002
+        /// REQ-WS-001-006
         string name(bool fresh = false) const
         {
             static const std::set<string> reserved = { "fn", "let", "var", "if", "else", "for", "in", "return", "true", "false", "int", "bool", "text" };
@@ -297,7 +297,7 @@ class Compiler final {
             return id;
         }
         /// @par Satisfies
-        /// REQ-WS-003
+        /// REQ-WS-001-008
         string type() const
         {
             bool list = take("[");
@@ -311,14 +311,14 @@ class Compiler final {
             return t;
         }
         /// @par Satisfies
-        /// REQ-WS-003
+        /// REQ-WS-001-008
         void check(const string& actual, const string& wanted) const
         {
             if (actual != wanted)
                 fail("expected " + wanted + ", got " + actual);
         }
         /// @par Satisfies
-        /// REQ-WS-003
+        /// REQ-WS-001-008
         string value(const string& wanted, int minimum = 1) const
         {
             const Expression e = expression(minimum);
@@ -326,7 +326,7 @@ class Compiler final {
             return e.js;
         }
         /// @par Satisfies
-        /// REQ-WS-011 REQ-WS-008
+        /// REQ-WS-001-015 REQ-WS-001-012
         Expression call(const string& id) const
         {
             if (!state.functions.contains(id))
@@ -342,7 +342,7 @@ class Compiler final {
             return { sig.result, "$" + id + "(" + args + ")" };
         }
         /// @par Satisfies
-        /// REQ-WS-001 REQ-WS-005 REQ-WS-002
+        /// REQ-WS-001-002 REQ-WS-001-009 REQ-WS-001-006
         Expression atom() const
         {
             const string s = state.token;
@@ -358,7 +358,7 @@ class Compiler final {
             return literalOrName(s);
         }
         /// @par Satisfies
-        /// REQ-WS-001 REQ-WS-002 REQ-WS-005
+        /// REQ-WS-001-002 REQ-WS-001-006 REQ-WS-001-009
         Expression literalOrName(const string& s) const
         {
             if (!s.empty() && digit(s[0])) {
@@ -382,13 +382,13 @@ class Compiler final {
             return { state.locals.at(id).type, "_" + id };
         }
         /// @par Satisfies
-        /// REQ-WS-003 REQ-WS-005 REQ-WS-010 REQ-WS-013
+        /// REQ-WS-001-008 REQ-WS-001-009 REQ-WS-001-014 REQ-WS-001-016
         static bool arithmeticOperator(const string& op)
         {
             return (op == "+") || (op == "-") || (op == "*");
         }
         /// @par Satisfies
-        /// REQ-WS-003 REQ-WS-005 REQ-WS-010 REQ-WS-013
+        /// REQ-WS-001-008 REQ-WS-001-009 REQ-WS-001-014 REQ-WS-001-016
         Expression expression(int minimum = 1) const
         {
             if (++state.nesting > 128)
@@ -413,10 +413,10 @@ class Compiler final {
             return left;
         }
         /// @par Satisfies
-        /// REQ-WS-006
+        /// REQ-WS-001-011
         void emit(const string& line) const { state.output += string(state.indent * 2, ' ') + line + "\n"; }
         /// @par Satisfies
-        /// REQ-WS-002 REQ-WS-004 REQ-WS-008 REQ-WS-012 REQ-WS-013
+        /// REQ-WS-001-006 REQ-WS-001-007 REQ-WS-001-012 REQ-WS-001-005 REQ-WS-001-016 REQ-WS-001-018
         bool block(bool charge = false, const string& id = "", const string& t = "") const
         {
             need("{");
@@ -439,7 +439,7 @@ class Compiler final {
             return done;
         }
         /// @par Satisfies
-        /// REQ-WS-009 REQ-WS-008
+        /// REQ-WS-001-013 REQ-WS-001-012
         void loop() const
         {
             const string id = name(true);
@@ -451,7 +451,7 @@ class Compiler final {
             block(true, id, e.type.substr(1, e.type.size() - 2));
         }
         /// @par Satisfies
-        /// REQ-WS-004 REQ-WS-002 REQ-WS-010 REQ-WS-012
+        /// REQ-WS-001-007 REQ-WS-001-006 REQ-WS-001-014 REQ-WS-001-005 REQ-WS-001-018
         bool statement() const
         {
             if (take("if")) {
@@ -487,7 +487,7 @@ class Compiler final {
             return head == "return";
         }
         /// @par Satisfies
-        /// REQ-WS-006 REQ-WS-008 REQ-WS-011 REQ-WS-004 REQ-WS-012
+        /// REQ-WS-001-011 REQ-WS-001-012 REQ-WS-001-015 REQ-WS-001-007 REQ-WS-001-005 REQ-WS-001-018
         void function() const
         {
             need("fn");
@@ -532,7 +532,7 @@ class Compiler final {
         }
 
         /// @par Satisfies
-        /// REQ-WS-001 REQ-WS-006 REQ-WS-012 REQ-WS-014
+        /// REQ-WS-001-002 REQ-WS-001-011 REQ-WS-001-005 REQ-WS-001-017
         string translate(const string& input) const
         {
             validateUtf8(input);
@@ -556,7 +556,7 @@ class Compiler final {
 
 public:
     /// @par Satisfies
-    /// REQ-WS-001 REQ-WS-006
+    /// REQ-WS-001-002 REQ-WS-001-011
     string compile(const string& input) const
     {
         State state;
@@ -565,7 +565,7 @@ public:
 };
 
 /// @par Satisfies
-/// REQ-WS-014
+/// REQ-WS-001-017
 int main(int argc, char** argv)
 {
     if (argc != 2) {

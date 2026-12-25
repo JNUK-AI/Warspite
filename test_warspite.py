@@ -7,7 +7,7 @@ from verification.driver import compile_source, compiler_path, Invalid
 
 class Tests(unittest.TestCase):
     def test_interface(self):
-        """REQ-WS-014"""
+        """REQ-WS-001-017"""
         def invoke(*args, data=b''):
             return subprocess.run([compiler_path(), *args], input=data, capture_output=True, timeout=10)
 
@@ -26,13 +26,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.stdout, invoke('-', data=path.read_bytes()).stdout)
 
     def test_grammar(self):
-        """REQ-WS-012"""
+        """REQ-WS-001-005"""
         for source in ['', 'fn a() -> int { return 1 }', 'fn a(,) -> int { return 1; }']:
             with self.assertRaises(Invalid):
                 compile_source(source)
 
     def test_depth_boundary(self):
-        """REQ-WS-013"""
+        """REQ-WS-001-016"""
         for n in (127, 128):
             for body in ['(' * n + '1' + ')' * n, '-' * n + '1']:
                 source = 'fn f() -> int { return ' + body + '; }'
@@ -49,14 +49,14 @@ class Tests(unittest.TestCase):
                     compile_source(source)
 
     def test_source_limits(self):
-        """REQ-WS-001 REQ-WS-013"""
+        """REQ-WS-001-002 REQ-WS-001-016"""
         for expr in ["("*130+"1"+")"*130, "2147483648", "1 +", "1\""]:
             with self.assertRaises(Invalid):
                 compile_source("fn f() -> int { return " + expr + "; }")
         compile_source("// comment\rfn f() -> int { return 0; }")
 
     def test_rejections(self):
-        """REQ-WS-001 REQ-WS-002 REQ-WS-003 REQ-WS-004"""
+        """REQ-WS-001-002 REQ-WS-001-006 REQ-WS-001-008 REQ-WS-001-007 REQ-WS-001-018"""
         for body, error in [
             ('return true;', 'expected int'),
             ('return f();', 'forward call'),
@@ -73,7 +73,7 @@ class Tests(unittest.TestCase):
                 compile_source('fn f() -> int {' + body + '}')
 
     def test_module(self):
-        """REQ-WS-005 REQ-WS-006 REQ-WS-007"""
+        """REQ-WS-001-009 REQ-WS-001-011 REQ-WS-001-010"""
         source = Path(__file__).with_name('examples').joinpath('cart.ws').read_text()
         source += r"""
 fn class(x: int) -> int { return 10 - 2 - 3 * x; }
@@ -112,7 +112,7 @@ assert.ok(Object.isFrozen(ys));
         contracts.module_results(self._testMethodName,result.stdout.splitlines(),contracts.contract())
 
     def test_source_tokens(self):
-        """REQ-WS-015 REQ-WS-016 REQ-WS-017"""
+        """REQ-WS-001-001 REQ-WS-001-003 REQ-WS-001-004"""
         for data, message in [(b'// \xff', b'invalid UTF-8'),
                               (b'fn U() -> int { return 1; }', b'lowercase name'),
                               (br'fn t() -> text { return "\q"; }', b'invalid escape')]:
