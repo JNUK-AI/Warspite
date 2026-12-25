@@ -27,15 +27,17 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         gcc \
         gcc-c++ \
         git \
-        java-21-openjdk-headless \
+        java-25-openjdk-headless \
         llvm \
         make \
-        nodejs \
+        nodejs22 \
+        nodejs22-bin \
         python3 \
-        python3-coverage \
         python3-pip \
     && dnf clean all \
     && rm -rf /var/cache/dnf/*
+
+RUN python3 -m pip install --no-cache-dir coverage
 
 COPY --from=syster-builder /opt/syster/bin/syster /usr/local/bin/syster
 COPY tools/vanguard/scripts/provision_tools.py /tmp/provision_tools.py
@@ -47,6 +49,11 @@ RUN python3 /tmp/provision_tools.py \
     && rm -f /tmp/provision_tools.py
 
 RUN git config --global --add safe.directory '*'
+
+RUN for tool in clang++ clang-format g++ gcov cmake doxygen node nm java syster; do \
+        command -v "$tool" > /dev/null; \
+    done \
+    && python3 -m coverage --version
 
 ENV VANGUARD_TOOLS_DIR=/opt/vanguard-tools \
     CXX=/usr/bin/clang++ \
