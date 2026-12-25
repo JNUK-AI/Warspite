@@ -1,0 +1,100 @@
+name: Warspite Verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fast-gates:
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ vars.WARSPITE_CI_IMAGE || 'ghcr.io/jnuk-ai/warspite-ci:latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository with Vanguard submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Configure compile_commands.json
+        run: cmake -S . -B build -DWARSPITE_SANITISE=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Run Vanguard pre-commit gates
+        run: python3 tools/vanguard/vanguard.py hook-run pre-commit . build
+
+      - name: Verify commit engineering report (pull request)
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 tools/vanguard/vanguard.py commit-report \
+            --range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" \
+            .
+
+      - name: Verify commit engineering report (push / manual)
+        if: github.event_name != 'pull_request'
+        run: python3 tools/vanguard/vanguard.py commit-report --rev HEAD .
+
+  verify-full:
+    needs: fast-gates
+    # To run on a pre-provisioned self-hosted runner (for example, debserver-mini) instead
+    # of the GHCR container, replace `runs-on: ubuntu-latest` with `runs-on: self-hosted`
+    # and remove the `container:` block below.
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ vars.WARSPITE_CI_IMAGE || 'ghcr.io/jnuk-ai/warspite-ci:latest' }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository with Vanguard submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Run full sanitised verification suite
+        run: ASAN_OPTIONS=detect_leaks=0 WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ sh verify.sh
+
+      - name: Summarise verification decision
+        if: always()
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          decision_path = Path("build/verification/ws000-decision.json")
+          print("## Warspite verification decision")
+          print()
+          if not decision_path.is_file():
+              print("Decision file missing: `build/verification/ws000-decision.json`")
+          else:
+              data = json.loads(decision_path.read_text(encoding="utf-8"))
+              print("| Field | Value |")
+              print("| --- | --- |")
+              for key in ("passed", "complete", "eligible", "priority"):
+                  print(f"| `{key}` | `{data.get(key)}` |")
+          EOF
+
+      - name: Upload verification evidence artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: warspite-verification-${{ github.sha }}
+          retention-days: 30
+          path: |
+            build/verification/ws000-evidence.json
+            build/verification/ws000-decision.json
+            build/verification/traceability_matrix.md
+            build/verification/test_matrix_report.json
+            build/verification/sysml_verify_report.json
+            build/verification/runs/
