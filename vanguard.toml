@@ -1,0 +1,230 @@
+[project]
+name = "warspite"
+
+[toolchain]
+lock_file = "verification/toolchain.lock"
+
+[sysml]
+roots = ["models/sysml"]
+include_vanguard_normative = true
+stdlib_mode = "none"
+require_direct_doc = true
+require_wired_defs = true
+strict_hygiene = true
+
+[traceability]
+impl_roots = ["src", "verification/ws000.py"]
+python_symbol_roots = ["verification/ws000.py"]
+ratcheted_modules = ["compiler"]
+module_path_regex = "src/([a-z]+)/"
+inline_req_roots = ["src"]
+inline_req_regex = "\\bREQ-WS-\\d+(?:-\\d+)?\\b"
+satisfies_id_regex = "\\bREQ-WS-\\d+(?:-\\d+)?\\b"
+strict_symbol_component_match = true
+strict_tcb_paths = true
+extensions = [".py", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh", ".hxx", ".ipp", ".inl", ".inc", ".cppm"]
+tcb_files = []
+tcb_path_regex = "TCB_FILE:\\s*`([^`]+)`"
+normative_ref_fields = ["standard", "volume", "clause", "normType", "uri"]
+
+[granularity]
+enabled = true
+max_sentences = 1
+max_words = 25
+require_single_shall = true
+max_conjunctions = 2
+forbid_and_or = true
+enforce_ste100_on_requirements = true
+min_children_per_parent = 2
+require_leaf_symbol_binding = true
+forbid_directory_components = true
+max_components_per_leaf = 1
+max_symbols_per_leaf = 10
+
+[proofs]
+smt_dirs = ["verification/smt"]
+timeout_s = 90
+
+[ste100]
+markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md"]
+sysml_doc_roots = ["models/sysml"]
+comment_targets = [{dir="src",extensions=[".cpp",".hpp"]},{dir="tests",extensions=[".cpp"]}]
+python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py"]
+project_identifiers = ["REQ", "WS", "Warspite", "Vanguard", "SysML", "JavaScript", "Doxygen"]
+enforce_british_english = true
+enforce_metric_si_units = true
+
+[code_standards]
+cpp_roots = ["src", "tests"]
+python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py"]
+cpp_standard = "c++23"
+clang_bin = "/usr/bin/clang++"
+clang_ast_backend = "libclang"
+require_clang_ast = true
+use_clang_ast = true
+enforce_namespace_matches_directory = true
+fail_on_empty_inventory = true
+
+[format]
+style = "WebKit"
+forbid_using_namespace = true
+targets = [{dir="src", extensions=[".cpp",".hpp"]},{dir="tests", extensions=[".cpp"]}]
+
+[testing]
+profile = "full"
+default_timeout_s = 120
+require_explicit_waivers = true
+
+[[testing.gates]]
+id = "draft_unit"
+category = "unit"
+driver = "python_unittest"
+targets = ["test_ws000"]
+min_tests = 373
+
+[[testing.gates]]
+id = "draft_smoke"
+category = "smoke"
+driver = "command"
+cmd = ["{python}", "-m", "verification.standard", "--check"]
+stdout_regex = "inventory checked"
+
+[[testing.gates]]
+id = "draft_integration"
+category = "integration"
+driver = "python_unittest"
+targets = ["verification.test_standard"]
+min_tests = 7
+
+[[testing.gates]]
+id = "draft_system"
+category = "system"
+driver = "python_unittest"
+targets = ["test_ws000.Rules.test_review_files", "test_ws000.Rules.test_section_move"]
+min_tests = 2
+
+[[testing.gates]]
+id = "draft_coverage"
+category = "coverage"
+driver = "python_coverage"
+scope_dirs = ["verification/ws000.py","verification/record.py","verification/contracts.py"]
+targets = ["test_ws000"]
+min_tests = 373
+min_line_pct = 70
+min_function_pct = 75
+min_branch_pct = 55
+
+[[testing.gates]]
+id = "draft_fuzz"
+category = "fuzz"
+driver = "python_unittest"
+targets = ["test_ws000.Rules.test_06_record_fuzz"]
+min_tests = 1
+
+[[testing.gates]]
+id = "draft_performance"
+category = "performance"
+driver = "command"
+cmd = ["{python}", "-m", "verification.standard", "--check"]
+stdout_regex = "inventory checked"
+max_wall_s = 5.0
+max_rss_kb = 400000
+
+[[testing.gates]]
+id = "draft_security"
+category = "security"
+driver = "python_unittest"
+targets = ["test_ws000.Rules.test_06_r04_reused_approval","test_ws000.Rules.test_06_r02_unrelated","test_ws000.Rules.test_06_f09_final_call"]
+min_tests = 3
+
+[[testing.gates]]
+id = "draft_resilience"
+category = "resilience"
+driver = "python_unittest"
+targets = ["test_ws000.Rules.test_06_r06_lost_file","test_ws000.Rules.test_06_r07_priority","test_ws000.Rules.test_06_r05_byte_receipt"]
+min_tests = 3
+
+[[testing.gates]]
+id = "draft_usability"
+category = "usability"
+driver = "python_unittest"
+targets = ["test_ws000.Rules.test_06_diagnostic"]
+min_tests = 1
+
+[[testing.gates]]
+id = "draft_accessibility"
+category = "accessibility"
+driver = "python_unittest"
+targets = ["test_ws000.Rules.test_06_text_access"]
+min_tests = 1
+
+[[testing.gates]]
+id = "compiler_system"
+category = "system"
+driver = "python_unittest"
+targets = ["test_warspite","test_foundations"]
+min_tests = 11
+
+[doxygen]
+project_roots = ["src"]
+compiler = "/usr/bin/clang++"
+ast_profiles = [{name="compiler",tu_dirs=["src/compiler"],flags=["-std=c++23","-fparse-all-comments"]}]
+
+[[testing.gates]]
+id = "compiler_ctest"
+category = "integration"
+driver = "ctest"
+label = "compiler"
+min_tests = 1
+timeout_s = 20
+
+[[testing.gates]]
+id = "compiler_coverage"
+category = "coverage"
+driver = "cpp_coverage"
+timeout_s = 120
+
+[[testing.gates]]
+id = "compiler_sanitisers"
+category = "fuzz"
+driver = "cpp_sanitisers"
+timeout_s = 120
+
+[coverage]
+test_glob = "tests/host/*.cpp"
+scope_dir = "src/compiler"
+libs = []
+min_line_pct = 90
+min_function_pct = 95
+min_branch_pct = 30
+min_file_line_pct = 90
+min_file_branch_pct = 30
+timeout_s = 120
+
+[sanitisers]
+require_all_glob = "tests/host/*.cpp"
+timeout_s = 120
+
+[[sanitisers.test_suites]]
+name = "warspite_host"
+sources = ["tests/host/compiler.cpp"]
+libs = []
+flags = ["-std=c++23","-O1","-g","-fsanitize=address,undefined","-fno-sanitize-recover=all"]
+
+[[sanitisers.fuzz_targets]]
+name = "warspite_fuzz"
+source = "tests/fuzz/compiler.cpp"
+flags = ["-std=c++23","-O1","-g","-fsanitize=fuzzer,address,undefined","-fno-sanitize-recover=all"]
+run_args = ["-runs=5000","-max_len=512","-seed=9","-timeout=5"]
+
+[hooks]
+build_dir = "build"
+
+[hooks.pre_commit]
+gates = ["format", "ste100", "code-standards"]
+
+[hooks.commit_msg]
+gates = ["commit-report"]
+
+[hooks.pre_push]
+gates = ["sysml-verify"]

@@ -1,0 +1,30 @@
+# SysML v2 Traceability Matrix
+
+Total requirements: **24** (verified: **15**, audited TCB: **0**, runtime: **9**, planned: **0**).
+
+| Requirement ID | Subsystem | Standard & Clause | Component | Formal Proofs | Test Categories & Targets | Runtime Test | Status / Target |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `REQ-WS-000-001` | Drafting | WS-000 `1` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-002` | Drafting | WS-000 `2` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-003` | Drafting | WS-000 `3` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-004` | Drafting | WS-000 `4` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-005` | Drafting | WS-000 `5` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-006` | Drafting | WS-000 `6` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-007` | Drafting | WS-000 `7` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-008` | Drafting | WS-000 `8` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-009` | Drafting | WS-000 `9` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-000-010` | Drafting | WS-000 `10` | `verification/ws000.py` | `verification/smt/ws000.py` | none | `test_ws000.py` | verified (Phase 1) |
+| `REQ-WS-001` | Core | Warspite `1` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-002` | Core | Warspite `3` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-003` | Core | Warspite `4` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-004` | Core | Warspite `3` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-005` | Core | Warspite `4` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-006` | Core | Warspite `5` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-007` | Core | Warspite `4` | `src/compiler/main.cpp` | `verification/smt/integer_range.py` | none | `test_warspite.py` | verified (Phase 1) |
+| `REQ-WS-008` | Core | Warspite `6.1` | `src/compiler/main.cpp` | `verification/smt/budget.py` | none | `test_foundations.py` | verified (Phase 1) |
+| `REQ-WS-009` | Core | Warspite `6.2` | `src/compiler/main.cpp` | `verification/smt/memory.py` | none | `test_foundations.py` | verified (Phase 1) |
+| `REQ-WS-010` | Core | Warspite `6.3` | `src/compiler/main.cpp` | `verification/smt/determinism.py` | none | `test_foundations.py` | verified (Phase 1) |
+| `REQ-WS-011` | Core | Warspite `6.4` | `src/compiler/main.cpp` | `verification/smt/authority.py` | none | `test_foundations.py` | verified (Phase 1) |
+| `REQ-WS-012` | Core | Warspite `2` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-013` | Core | Warspite `7.1` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |
+| `REQ-WS-014` | Core | Warspite `7.2` | `src/compiler/main.cpp` | none | none | `test_warspite.py` | runtime (Phase 1) |

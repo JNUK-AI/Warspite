@@ -1,0 +1,50 @@
+# Warspite development rules
+
+## Vanguard
+
+Apply the shared [verification rules](https://github.com/JNUK-AI/Vanguard/blob/main/rules/VERIFICATION_RULES.md) and [coding standards](https://github.com/JNUK-AI/Vanguard/blob/main/rules/CODING_STANDARDS.md) to all work. Read both files from the selected Vanguard checkout before changes. Check its revision against the project baseline and record the revision used for each review. The baseline for this instruction is [Vanguard 1.1.1](https://github.com/JNUK-AI/Vanguard/tree/eae7e342a2ea447452ddf55796b77f170fc13114). Select that revision or a reviewed update with `VANGUARD_DIR`. Do not silently use an older checkout.
+
+Set `VANGUARD_DIR` to the absolute path of `tools/vanguard` in this workspace. Check the revision before use. The runner checks this revision. Record the C++ analysis backend and source inventory. Investigate differences between backends before accepting a result.
+
+Use the Warspite order of work. Specify the behaviour in the standard first. Update the `SysML` model and traces next. Define the proofs, adverse cases and tests before implementation. Write the implementation last. Repeat verification against the implementation and inspect the evidence.
+
+Apply all other Vanguard rules. If a shared rule conflicts with the current standard, record the conflict and resolve it in the standard before implementation. Keep the wording and evidence of previous issues intact. Do not treat an automatic pass with an empty source list or missing test categories as conformance.
+
+Check British English, metric units, formatting, documentation, coding standards, proof results and all eleven testing disciplines. Check executed targets against the model. Include coverage, fuzz tests and sanitiser checks for C++23. Follow the Vanguard reporting rules for substantive commits. Record each missing check as a gap. Do not add a waiver to obtain a pass.
+
+Use the [Issue 0.16 results](docs/reviews/WS-000-0.16-verification.md) for current gaps. Keep the [Vanguard assessment](docs/reviews/WS-000-0.6-vanguard-1.1.0.md) for the earlier comparison. The existing runner alone cannot establish compliance.
+
+## Order and authority
+
+Apply [WS-000](WS-000.md) to the preparation and maintenance of standards. Keep the human review decisions separate from automatic proof results.
+
+The Warspite standard in SPEC.md has priority over the compiler, generated code, tests, proofs, examples and historical behaviour. Keep the compiler in C++23. Use Vanguard to verify changes.
+
+1. Read the relevant clauses before editing. If behaviour is absent, contradictory or ambiguous, resolve the standard first. Record a proposed change explicitly. Never infer a rule from an existing implementation or silently rewrite the standard to make a test pass.
+2. Specify valid inputs, state changes, evaluation order, observable outputs, limits and failure paths. No undefined behaviour is acceptable in Warspite or its C++ implementation. Review lifetime, bounds, arithmetic, sequencing and host assumptions explicitly.
+3. Add atomic SysML requirements with exact normative references and matching verification traces. Define a failing conformance case before implementation. Add proof obligations for safety invariants with a witness and a faulty variant.
+4. Trace each implementation symbol using Doxygen Satisfies sections. Trace generated helpers, verification tools, build scripts and examples as required by SPEC.md section 8. Do not use blanket IDs or exclusions to silence the gate.
+5. Run sh verify.sh and the sanitised test suite. Review the generated matrix and the actual correspondence between clauses, implementation and evidence. Treat unverified behaviour, stale evidence, gaps and failed checks as release blockers. Report limitations honestly.
+
+When a test or implementation contradicts an unambiguous clause, correct the test or implementation. Do not expand the language to resolve an implementation defect.
+
+## Simplified Technical English
+
+Follow ASD-STE100 Issue 9 for the standard and the SysML descriptions.
+Use the writing rules in SPEC.md section 8.
+Vanguard takes priority over the ASD-STE100 dictionary for the obligation verb only. Use `shall` once in each source requirement and corresponding model sentence. Use `shall not` for prohibitions and `shall` for `normType`. Compare the sentences exactly without verb conversion. Preserve earlier drafts as written.
+Check each technical name and technical verb against the rules in section 1 of Issue 9.
+Check each general word against the dictionary for the correct meaning and part of speech.
+Keep a maximum of six sentences in each paragraph.
+Run the Vanguard text check with `sh verify.sh`.
+Record any remaining need for human review.
+
+## Issue 0.2
+
+Preserve the bytes of earlier drafts in history. Use the identifier register in the WS-000 change record. Give changed obligations new identifiers. Keep the tests of the nine review defects in the Vanguard proof run. Use `WARSPITE_SANITISE=ON sh verify.sh` for review evidence. Never enter a human approval on behalf of a reviewer. The proof status in the matrix only applies to the decision model.
+
+## Issue 0.3
+
+Review the acceptance paragraphs and tables together with the requirements. Keep the owner names independent of section numbers. Update the criterion digests and the reasons in verification/ws000-register.json only after a deliberate review of the changes. Preserve the previous issues and the regression tests for the first two reviews. Never shorten the proof domain or reduce an assertion count to make verification pass.
+
+Use the single verification runner in verify.sh. Keep stage logs with their run identifier. Do not enter a decision or an appointment for a real person. Use synthetic review records only in isolated tests.
