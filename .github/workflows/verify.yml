@@ -21,7 +21,7 @@ jobs:
   fast-gates:
     runs-on: ubuntu-latest
     container:
-      image: ${{ vars.WARSPITE_CI_IMAGE || 'ghcr.io/jnuk-ai/warspite-ci:latest' }}
+      image: ${{ vars.WARSPITE_CI_IMAGE || 'ghcr.io/jnuk-ai/warspite-ci:cd2e8de699079bb0c5bb2d6f432e84cb35ccd961' }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -60,7 +60,7 @@ jobs:
     # and remove the `container:` block below.
     runs-on: ubuntu-latest
     container:
-      image: ${{ vars.WARSPITE_CI_IMAGE || 'ghcr.io/jnuk-ai/warspite-ci:latest' }}
+      image: ${{ vars.WARSPITE_CI_IMAGE || 'ghcr.io/jnuk-ai/warspite-ci:cd2e8de699079bb0c5bb2d6f432e84cb35ccd961' }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
