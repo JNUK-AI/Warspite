@@ -46,7 +46,8 @@ inline int continuationCount(int lead)
     return (lead < 224) ? 1 : ((lead < 240) ? 2 : 3);
 }
 
-/// Validate that input bytes contain only well-formed UTF-8 scalar values without a byte order mark.
+/// Validate that input bytes contain only well-formed UTF-8 scalar values
+/// without a byte order mark.
 /// @par Satisfies
 /// REQ-WS-001-019
 inline void validateUtf8(const std::string& input)
@@ -77,7 +78,8 @@ inline void validateUtf8(const std::string& input)
     }
 }
 
-/// Normalise carriage return sequences to single line feeds after UTF-8 validation.
+/// Normalise carriage return sequences to single line feeds after UTF-8
+/// validation.
 /// @par Satisfies
 /// REQ-WS-001-035
 inline std::string normaliseSource(const std::string& input)
@@ -100,31 +102,22 @@ inline std::string normaliseSource(const std::string& input)
 
 /// Test whether a character is an ASCII decimal digit.
 /// @par Satisfies
-/// REQ-WS-001-021
-inline bool isDigit(char ch)
-{
-    return (ch >= '0') && (ch <= '9');
-}
+/// REQ-WS-001-053
+inline bool isDigit(char ch) { return (ch >= '0') && (ch <= '9'); }
 
 /// Test whether a character is a lowercase ASCII letter.
 /// @par Satisfies
-/// REQ-WS-001-021
-inline bool isLower(char ch)
-{
-    return (ch >= 'a') && (ch <= 'z');
-}
+/// REQ-WS-001-053
+inline bool isLower(char ch) { return (ch >= 'a') && (ch <= 'z'); }
 
 /// Test whether a character is an uppercase ASCII letter.
 /// @par Satisfies
-/// REQ-WS-001-021
-inline bool isUpper(char ch)
-{
-    return (ch >= 'A') && (ch <= 'Z');
-}
+/// REQ-WS-001-053
+inline bool isUpper(char ch) { return (ch >= 'A') && (ch <= 'Z'); }
 
 /// Test whether a character can continue a word or numeric candidate token.
 /// @par Satisfies
-/// REQ-WS-001-021
+/// REQ-WS-001-053
 inline bool isWordByte(char ch)
 {
     return (ch == '_') || isLower(ch) || isUpper(ch) || isDigit(ch);
@@ -132,12 +125,13 @@ inline bool isWordByte(char ch)
 
 /// Return true when a token is a valid non-keyword lowercase value name.
 /// @par Satisfies
-/// REQ-WS-001-021
+/// REQ-WS-001-053
 inline bool isLowerName(const std::string& tok)
 {
     static const std::set<std::string> reserved = {
-        "fn", "let", "var", "if", "else", "for", "in", "return", "true", "false",
-        "int", "i64", "f64", "bool", "text", "record", "union", "match"
+        "fn", "let", "var", "if", "else", "for", "in",
+        "return", "true", "false", "int", "i64", "f64", "bool",
+        "text", "record", "union", "match", "capability"
     };
     if (tok.empty() || !isLower(tok.front()) || reserved.contains(tok)) {
         return false;
@@ -153,7 +147,7 @@ inline bool isLowerName(const std::string& tok)
 
 /// Return true when a token satisfies UpperCamelCase type name rules.
 /// @par Satisfies
-/// REQ-WS-001-021
+/// REQ-WS-001-053
 inline bool isTypeName(const std::string& tok)
 {
     if (tok.empty() || !isUpper(tok.front())) {
@@ -170,19 +164,19 @@ inline bool isTypeName(const std::string& tok)
 
 /// Return true when a type name is reserved for built-in types or intrinsics.
 /// @par Satisfies
-/// REQ-WS-001-021
+/// REQ-WS-001-053
 inline bool isReservedTypeName(const std::string& tok)
 {
-    static const std::set<std::string> reserved = {
-        "Option", "Result", "Int", "I64", "F64"
-    };
+    static const std::set<std::string> reserved = { "Option", "Result", "Int",
+        "I64", "F64" };
     return reserved.contains(tok);
 }
 
 /// Return true when a floating-point literal string overflows binary64 range.
 /// @par Satisfies
 /// REQ-WS-001-036
-inline bool isFloatOverflow(const std::string& digits, std::size_t dotPos, std::size_t expPos)
+inline bool isFloatOverflow(const std::string& digits, std::size_t dotPos,
+    std::size_t expPos)
 {
     int mantissaPower = 0;
     const std::string_view intPart(digits.data(), dotPos);
@@ -206,7 +200,8 @@ inline bool isFloatOverflow(const std::string& digits, std::size_t dotPos, std::
             ++p;
         }
         std::int64_t parsed = 0;
-        const std::from_chars_result r = std::from_chars(digits.data() + p, digits.data() + digits.size(), parsed);
+        const std::from_chars_result r = std::from_chars(
+            digits.data() + p, digits.data() + digits.size(), parsed);
         if (r.ec != std::errc { }) {
             return !neg;
         }
@@ -242,7 +237,8 @@ inline bool validFloatExponent(const std::string& tok, std::size_t expPos)
 /// Check that every byte in a half-open range is an ASCII decimal digit.
 /// @par Satisfies
 /// REQ-WS-001-036
-inline bool allDigits(const std::string& tok, std::size_t begin, std::size_t end)
+inline bool allDigits(const std::string& tok, std::size_t begin,
+    std::size_t end)
 {
     for (std::size_t idx = begin; idx < end; ++idx) {
         if (!isDigit(tok[idx])) {
@@ -252,10 +248,12 @@ inline bool allDigits(const std::string& tok, std::size_t begin, std::size_t end
     return true;
 }
 
-/// Check that a float string parses to a finite binary64 value without overflow.
+/// Check that a float string parses to a finite binary64 value without
+/// overflow.
 /// @par Satisfies
 /// REQ-WS-001-036
-inline bool fitsBinary64(const std::string& tok, std::size_t dot, std::size_t expPos)
+inline bool fitsBinary64(const std::string& tok, std::size_t dot,
+    std::size_t expPos)
 {
     double val = 0.0;
     const std::from_chars_result res = std::from_chars(tok.data(), tok.data() + tok.size(), val);
@@ -268,7 +266,8 @@ inline bool fitsBinary64(const std::string& tok, std::size_t dot, std::size_t ex
     return (res.ec == std::errc { }) && std::isfinite(val);
 }
 
-/// Validate a floating-point literal matching the exact syntax and binary64 range.
+/// Validate a floating-point literal matching the exact syntax and binary64
+/// range.
 /// @par Satisfies
 /// REQ-WS-001-036
 inline bool validFloatLiteral(const std::string& tok)
@@ -288,7 +287,8 @@ inline bool validFloatLiteral(const std::string& tok)
 /// Validate a signed 64-bit integer literal with explicit `i64` suffix.
 /// @par Satisfies
 /// REQ-WS-001-036
-inline bool parseI64Literal(const std::string& tok, std::string& outType, std::string& outJs)
+inline bool parseI64Literal(const std::string& tok, std::string& outType,
+    std::string& outJs)
 {
     const std::string digits = tok.substr(0, tok.size() - 3);
     if (digits.empty() || ((digits.size() > 1) && (digits[0] == '0'))) {
@@ -304,10 +304,12 @@ inline bool parseI64Literal(const std::string& tok, std::string& outType, std::s
     return true;
 }
 
-/// Validate a numeric token and convert it to its type and JavaScript literal text.
+/// Validate a numeric token and convert it to its type and JavaScript literal
+/// text.
 /// @par Satisfies
 /// REQ-WS-001-036
-inline bool parseNumericLiteral(const std::string& tok, std::string& outType, std::string& outJs)
+inline bool parseNumericLiteral(const std::string& tok, std::string& outType,
+    std::string& outJs)
 {
     if (tok.ends_with("i64")) {
         return parseI64Literal(tok, outType, outJs);
@@ -338,9 +340,8 @@ inline bool parseNumericLiteral(const std::string& tok, std::string& outType, st
 /// REQ-WS-001-020
 inline bool isTwoCharToken(std::string_view pair)
 {
-    static const std::set<std::string_view> ops = {
-        "::", "->", "||", "&&", "==", "!=", "<=", ">="
-    };
+    static const std::set<std::string_view> ops = { "::", "->", "||", "&&",
+        "==", "!=", "<=", ">=" };
     return ops.contains(pair);
 }
 
@@ -373,8 +374,7 @@ struct Lexer final {
         const std::size_t prevNewline = (start != 0) ? source.rfind('\n', start - 1) : std::string::npos;
         const std::string_view prefix = std::string_view(source).substr(0, start);
         throw std::runtime_error(
-            std::to_string(1 + std::count(prefix.begin(), prefix.end(), '\n'))
-            + ":" + std::to_string(start - prevNewline) + ": " + why);
+            std::to_string(1 + std::count(prefix.begin(), prefix.end(), '\n')) + ":" + std::to_string(start - prevNewline) + ": " + why);
     }
 
     /// Scan one double-quoted text literal with allowed escape sequences.
@@ -503,4 +503,4 @@ struct Lexer final {
     }
 };
 
-}
+} // namespace compiler

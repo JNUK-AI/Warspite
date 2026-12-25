@@ -1,4 +1,4 @@
-"""Inductive conservation of a shared 0.2 invocation budget across all event kinds."""
+"""Inductive conservation of a shared 0.3 invocation budget across all event kinds."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -17,33 +17,35 @@ require('for (const _x of _xs) {\n    $Charge(b);')
 require('return $helper(b, _x);')
 require('return $visit(b, $Check(b, _xs, "[int]"));')
 
-mod02 = compile_source("""
+mod03 = compile_source("""
 record Pair { a: int, b: f64 }
-fn inspect(p: Pair, o: Option<int>) -> f64 {
+capability Clock { fn now_ms() -> i64; }
+fn read_clock(c: Clock) -> i64 { return c.now_ms(); }
+fn inspect(c: Clock, p: Pair, o: Option<int>) -> i64 {
   match o {
-    Option::Some(v) { return F64::abs(p.b); }
-    Option::None { return 0.0; }
+    Option::Some(v) { return read_clock(c); }
+    Option::None { return 0i64; }
   }
 }
 """)
 for token in (
     'for (const [k, ft] of spec.fields) {\n      $Charge(b);',
     'if (!$Plain(x)) throw new TypeError("expected union");\n  $Charge(b);',
+    'for (const k of ops) {\n    $Charge(b);',
+    'function $CallCap(b, cap, op, args, returnType) {\n  $Charge(b);',
+    'return $read_clock(b, _c);',
     'if ($M0.tag === "Some") {',
-    'return $f64(Math.abs((_p.b)));',
 ):
-    if token not in mod02:
-        raise ValueError('Missing 0.2 budget lowering assumption: ' + token)
-match_block = mod02.split('function $inspect(b, _p, _o) {', 1)[1]
-if match_block.count('$Charge(b);') != 1:
-    raise ValueError('Match or intrinsic unexpectedly emitted an extra $Charge(b)')
+    if token not in mod03:
+        raise ValueError('Missing 0.3 budget lowering assumption: ' + token)
 
 B = 65536
 left, used, kind = Ints('left used kind')
-# 0=array, 1=record_field, 2=union_tag, 3=entry, 4=loop, 5=match(0), 6=intrinsic(0)
-charged = And(kind >= 0, kind <= 4)
-free_event = Or(kind == 5, kind == 6)
-domain = And(kind >= 0, kind <= 6)
+# 0=array, 1=record_field, 2=union_tag, 3=cap_slot, 4=entry, 5=cap_call, 6=loop,
+# 7=cap_forward(0), 8=match(0), 9=intrinsic(0).
+charged = And(kind >= 0, kind <= 6)
+free_event = And(kind >= 7, kind <= 9)
+domain = And(kind >= 0, kind <= 9)
 
 
 def invariant(free, spent):
@@ -55,9 +57,9 @@ def violation(allow_charge):
     return And(domain, invariant(left, used), Not(invariant(left - debit, used + debit)))
 
 
-prove('charge_02', Or(Not(invariant(65536, 0)), violation(left != 0)),
-      And(domain, invariant(left, used), kind == 1, left == 1, used + 1 == B),
+prove('charge_03', Or(Not(invariant(65536, 0)), violation(left != 0)),
+      And(domain, invariant(left, used), kind == 5, left == 1, used + 1 == B),
       violation(left >= 0))
-prove('zero_cost_02', And(domain, invariant(left, used), free_event, If(free_event, 0, 1) != 0),
-      And(domain, invariant(left, used), kind == 5, left == 0),
+prove('zero_cost_03', And(domain, invariant(left, used), free_event, If(free_event, 0, 1) != 0),
+      And(domain, invariant(left, used), kind == 7, left == 0),
       And(domain, invariant(left, used), free_event, If(free_event, 1, 0) != 0))

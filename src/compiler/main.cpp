@@ -15,7 +15,7 @@ namespace compiler {
 
 /// Emit the module-level type descriptor table for user records and unions.
 /// @par Satisfies
-/// REQ-WS-001-028
+/// REQ-WS-001-057
 inline std::string emitTypesTable(const ModuleEnv& env)
 {
     std::string out = "const $Types = {";
@@ -36,9 +36,48 @@ inline std::string emitTypesTable(const ModuleEnv& env)
     return out;
 }
 
-/// Parse one function declaration and emit its exported wrapper and checked body.
+/// Emit the disjoint module-level capability operation table.
 /// @par Satisfies
-/// REQ-WS-001-028
+/// REQ-WS-001-057
+inline std::string emitCapsTable(const ModuleEnv& env)
+{
+    std::string out = "const $Caps = {";
+    if (!env.capOrder.empty()) {
+        out += "\n";
+        for (std::size_t i = 0; i < env.capOrder.size(); ++i) {
+            const std::string& name = env.capOrder[i];
+            appendCapabilitySpec(out, name, env.capabilities.at(name).ops);
+            out += (i + 1 < env.capOrder.size()) ? ",\n" : "\n";
+        }
+    }
+    out += "};\n";
+    return out;
+}
+
+/// Emit one exported wrapper with non-reentrancy and arity guards.
+/// @par Satisfies
+/// REQ-WS-001-057
+inline void emitFunctionWrapper(
+    std::string& bodyOut,
+    const ModuleEnv& env,
+    const std::string& args,
+    const std::string& checks)
+{
+    bodyOut += "export { $$" + env.currentFunction + " as " + env.currentFunction + " };\n";
+    bodyOut += "function $$" + env.currentFunction + "(" + args + ") {\n";
+    bodyOut += "  if ($Active) {\n    $Reentered = true;\n    throw new "
+               "TypeError(\"reentrant call\");\n  }\n";
+    bodyOut += "  $Active = true;\n  try {\n";
+    bodyOut += "    if (arguments.length !== " + std::to_string(env.locals.size()) + ") throw new TypeError(\"argument count\");\n";
+    bodyOut += "    const b = {left: 65536};\n";
+    bodyOut += "    return $" + env.currentFunction + "(" + checks + ");\n";
+    bodyOut += "  } finally {\n    $Active = false;\n    $Reentered = false;\n  }\n}\n";
+}
+
+/// Parse one function declaration and emit its exported wrapper and checked
+/// body.
+/// @par Satisfies
+/// REQ-WS-001-057
 inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
 {
     lex.need("fn");
@@ -58,7 +97,7 @@ inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
         do {
             const std::string id = readValueName(lex, env, true);
             lex.need(":");
-            const std::string paramType = parseType(lex, env);
+            const std::string paramType = parseParamType(lex, env);
             env.locals.emplace(id, Local { paramType, false });
             sig.params.push_back(paramType);
             if (!args.empty()) {
@@ -66,19 +105,15 @@ inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
             }
             args += "_" + id;
             params += ", _" + id;
-            checks += ", $Check(b, _" + id + ", \"" + paramType + "\")";
+            const std::string helper = isCapabilityType(env, paramType) ? "$CheckCap(b, _" : "$Check(b, _";
+            checks += ", " + helper + id + ", \"" + paramType + "\")";
         } while (lex.take(","));
     }
     lex.need(")");
     lex.need("->");
     env.resultType = parseType(lex, env);
     sig.result = env.resultType;
-    bodyOut += "export { $$" + env.currentFunction + " as " + env.currentFunction + " };\n";
-    bodyOut += "function $$" + env.currentFunction + "(" + args + ") {\n";
-    bodyOut += "  if (arguments.length !== " + std::to_string(env.locals.size()) + ") throw new TypeError(\"argument count\");\n";
-    bodyOut += "  const b = {left: 65536};\n";
-    bodyOut += "  return $" + env.currentFunction + "(" + checks + ");\n";
-    bodyOut += "}\n";
+    emitFunctionWrapper(bodyOut, env, args, checks);
     bodyOut += "function $" + env.currentFunction + "(" + params + ") {\n";
     if (!parseFunctionBody(lex, env, bodyOut)) {
         lex.fail(env.currentFunction + " may finish without returning");
@@ -86,7 +121,7 @@ inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
     env.functions.emplace(env.currentFunction, std::move(sig));
 }
 
-/// Compile Warspite 0.2 source modules into standalone ECMAScript modules.
+/// Compile Warspite 0.3 source modules into standalone ECMAScript modules.
 /// @par Satisfies
 /// REQ-WS-001-017
 class Compiler final {
@@ -110,6 +145,8 @@ public:
                 parseRecordDecl(lex, env);
             } else if (lex.take("union")) {
                 parseUnionDecl(lex, env);
+            } else if (lex.take("capability")) {
+                parseCapabilityDecl(lex, env);
             } else {
                 parseFunction(lex, env, bodyOut);
                 ++functionCount;
@@ -118,11 +155,11 @@ public:
         if (functionCount == 0) {
             lex.fail("module requires at least one function");
         }
-        return runtimePreamble() + emitTypesTable(env) + bodyOut;
+        return runtimePreamble() + emitTypesTable(env) + emitCapsTable(env) + bodyOut;
     }
 };
 
-}
+} // namespace compiler
 
 /// Command line entry point reading one source file or standard input.
 /// @par Satisfies

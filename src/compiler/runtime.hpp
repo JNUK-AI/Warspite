@@ -9,7 +9,7 @@ namespace compiler {
 /// Signed 32-bit integer guard rejecting non-numbers and out-of-range values.
 /// @par Satisfies
 /// REQ-WS-001-027
-inline constexpr char kIntRuntime[] = R"JS(// Warspite 0.2
+inline constexpr char kIntRuntime[] = R"JS(// Warspite 0.3
 function $int(x) {
   if (typeof x !== "number") throw new TypeError("expected int");
   if (!Number.isInteger(x) || x < -2147483648 || x > 2147483647)
@@ -60,7 +60,8 @@ function $I64rem(a, b) {
 }
 )JS";
 
-/// Exact real-valued binary64 tolerance helper using magnitude-ordered Dekker addition.
+/// Exact real-valued binary64 tolerance helper using magnitude-ordered Dekker
+/// addition.
 /// @par Satisfies
 /// REQ-WS-001-040
 inline constexpr char kNearRuntime[] = R"JS(function $Near(a, b, tol) {
@@ -76,7 +77,8 @@ inline constexpr char kNearRuntime[] = R"JS(function $Near(a, b, tol) {
 }
 )JS";
 
-/// Explicit conversion helpers enforcing ties-to-even rounding and integer bounds.
+/// Explicit conversion helpers enforcing ties-to-even rounding and integer
+/// bounds.
 /// @par Satisfies
 /// REQ-WS-001-042
 inline constexpr char kConvertRuntime[] = R"JS(function $Rne(x) {
@@ -100,16 +102,40 @@ function $I64ToInt(x) {
 
 /// Shared invocation budget counter check helper.
 /// @par Satisfies
-/// REQ-WS-001-029
+/// REQ-WS-001-058
 inline constexpr char kBudgetRuntime[] = R"JS(function $Charge(b) {
   if (b.left === 0) throw new RangeError("budget exhausted");
   b.left -= 1;
 }
 )JS";
 
-/// Closed-shape composite snapshot validation helpers.
+/// Per-module-instance execution and re-entrancy flags.
 /// @par Satisfies
-/// REQ-WS-001-030
+/// REQ-WS-001-060
+inline constexpr char kStateRuntime[] =
+    R"JS(let $Active = false, $Reentered = false;
+)JS";
+
+/// Synchronous capability invocation guard isolating traps and return checks.
+/// @par Satisfies
+/// REQ-WS-001-070
+inline constexpr char kCallCapRuntime[] =
+    R"JS(function $CallCap(b, cap, op, args, returnType) {
+  $Charge(b);
+  let raw;
+  try {
+    raw = Reflect.apply(cap[op], undefined, args);
+  } catch (_) {
+    throw new TypeError($Reentered ? "reentrant call" : "capability trap");
+  }
+  if ($Reentered) throw new TypeError("reentrant call");
+  return $Check(b, raw, returnType);
+}
+)JS";
+
+/// Closed-shape composite and capability snapshot validation helpers.
+/// @par Satisfies
+/// REQ-WS-001-059
 inline constexpr char kBoundaryRuntime[] = R"JS(function $Plain(x) {
   if (typeof x !== "object" || x === null || Array.isArray(x)) return false;
   const p = Object.getPrototypeOf(x);
@@ -120,6 +146,23 @@ function $Prop(x, k) {
   if (!d || !Object.hasOwn(d, "value") || !d.enumerable)
     throw new TypeError("expected own enumerable data property");
   return d.value;
+}
+function $CheckCap(b, x, capName) {
+  const ops = $Caps[capName];
+  if (!ops) throw new TypeError("unknown capability " + capName);
+  if (!$Plain(x) || Reflect.ownKeys(x).length !== ops.length)
+    throw new TypeError("expected " + capName);
+  const out = Object.create(null);
+  for (const k of ops) {
+    $Charge(b);
+    const d = Object.getOwnPropertyDescriptor(x, k);
+    if (!d || !Object.hasOwn(d, "value") || !d.enumerable || typeof d.value !== "function")
+      throw new TypeError("expected capability operation " + k);
+    Object.defineProperty(out, k, {
+      value: d.value, enumerable: true, configurable: true, writable: true
+    });
+  }
+  return Object.freeze(out);
 }
 function $SplitResult(inner) {
   let depth = 0;
@@ -191,13 +234,14 @@ function $Check(b, x, type) {
 }
 )JS";
 
-/// Build the complete zero-capability JavaScript runtime preamble for one module.
+/// Build the complete capability-contained JavaScript runtime preamble for one
+/// module.
 /// @par Satisfies
-/// REQ-WS-001-032
+/// REQ-WS-001-070
 inline std::string runtimePreamble()
 {
     std::string text;
-    text.reserve(8192);
+    text.reserve(9216);
     text.append(kIntRuntime);
     text.append(kI64Runtime);
     text.append(kF64Runtime);
@@ -205,14 +249,17 @@ inline std::string runtimePreamble()
     text.append(kNearRuntime);
     text.append(kConvertRuntime);
     text.append(kBudgetRuntime);
+    text.append(kStateRuntime);
     text.append(kBoundaryRuntime);
+    text.append(kCallCapRuntime);
     return text;
 }
 
 /// Append one quoted name and type pair inside a record descriptor.
 /// @par Satisfies
-/// REQ-WS-001-030
-inline void appendQuotedPair(std::string& out, const std::string& left, const std::string& right)
+/// REQ-WS-001-059
+inline void appendQuotedPair(std::string& out, const std::string& left,
+    const std::string& right)
 {
     out.append("[\"");
     out.append(left);
@@ -223,10 +270,9 @@ inline void appendQuotedPair(std::string& out, const std::string& left, const st
 
 /// Format one record descriptor entry for the module type table.
 /// @par Satisfies
-/// REQ-WS-001-030
+/// REQ-WS-001-059
 inline void appendRecordSpec(
-    std::string& out,
-    const std::string& name,
+    std::string& out, const std::string& name,
     const std::vector<std::pair<std::string, std::string>>& fields)
 {
     out.append("  ");
@@ -243,10 +289,9 @@ inline void appendRecordSpec(
 
 /// Format one union descriptor entry for the module type table.
 /// @par Satisfies
-/// REQ-WS-001-030
+/// REQ-WS-001-059
 inline void appendUnionSpec(
-    std::string& out,
-    const std::string& name,
+    std::string& out, const std::string& name,
     const std::vector<std::pair<std::string, std::string>>& variants)
 {
     out.append("  ");
@@ -269,4 +314,25 @@ inline void appendUnionSpec(
     out.append(" } }");
 }
 
+/// Format one capability operation-name list for the module capability table.
+/// @par Satisfies
+/// REQ-WS-001-059
+inline void appendCapabilitySpec(
+    std::string& out, const std::string& name,
+    const std::vector<std::pair<std::string, Signature>>& ops)
+{
+    out.append("  ");
+    out.append(name);
+    out.append(": [");
+    for (std::size_t i = 0; i < ops.size(); ++i) {
+        if (i != 0) {
+            out.append(", ");
+        }
+        out.append("\"");
+        out.append(ops[i].first);
+        out.append("\"");
+    }
+    out.append("]");
 }
+
+} // namespace compiler

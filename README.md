@@ -6,14 +6,14 @@
 
 Warspite is also built deliberately for **AI-era software engineering**. JavaScript's implicit type coercions, `null`/`undefined` traps, ambient global authority, and accumulated historical quirks make both human maintenance and AI code generation error-prone. Warspite replaces those hazards with a compact unambiguous grammar, explicit function signatures, checked arithmetic, zero ambient authority, and machine-checked contracts — enabling humans and AI agents to generate, compose, and formally verify code without silent wrong answers.
 
-The Warspite 0.1 language specification lives in [WS-001.md](WS-001.md) (`Issue 0.1` draft), migrated from [SPEC.md](SPEC.md) (now a migration notice), with its [register](verification/ws001-register.json) and [verification record](verification/WS-001.md). The meta-standard [WS-000.md](WS-000.md) (`Issue 0.16` draft), [verification record](verification/WS-000.md), and [Issue 0.16 review](docs/reviews/WS-000-0.16.md) govern how standards are written, proved, and reviewed. Contributors should follow [AGENTS.md](AGENTS.md).
+The Warspite 0.3 language specification lives in [WS-001.md](WS-001.md) (`Issue 0.3` draft), migrated from [SPEC.md](SPEC.md) (now a migration notice), with its [register](verification/ws001-register.json) and [verification record](verification/WS-001.md). The meta-standard [WS-000.md](WS-000.md) (`Issue 0.16` draft), [verification record](verification/WS-000.md), and [Issue 0.16 review](docs/reviews/WS-000-0.16.md) govern how standards are written, proved, and reviewed. The informative design proposal and re-review for Warspite 0.3 capability-typed host effects live in [docs/proposals/WS-001-0.3-capabilities.md](docs/proposals/WS-001-0.3-capabilities.md) and [docs/reviews/WS-001-0.3-capabilities.md](docs/reviews/WS-001-0.3-capabilities.md). Contributors should follow [AGENTS.md](AGENTS.md).
 
 ## Architectural Principles
 
-- **Coercion-free determinism:** Static types (`int`, `bool`, `text`, and homogeneous lists `[T]`), explicit boolean conditions, fixed left-to-right evaluation order, no `null` or `undefined`, and checked signed 32-bit integer arithmetic (`RangeError` on overflow instead of silent precision loss or `NaN`).
-- **AI-friendly local reasoning:** Explicit function signatures let a person or AI model call and review helpers from their interface alone without reading bodies. Inferred locals (`let` for immutable values, `var` for mutable bindings, both requiring immediate initialisation) cut visual and token clutter. Forward-only calls make call cycles impossible, and a small EBNF grammar eliminates syntactic ambiguity.
-- **Zero ambient authority and bounded execution:** Functions are pure data-in, data-out computations unless the host explicitly grants capabilities ([WS-001.md section 16](WS-001.md#16-explicit-capabilities)). List inputs are snapshotted immutably without unchecked indexing. A compile-time nesting cap (`128` levels) protects the parser stack, and a per-invocation budget (`65536` charged events) bounds execution against runaway loops.
-- **Pragmatic migration path beyond JavaScript:** The C++23 compiler ([src/compiler/main.cpp](src/compiler/main.cpp)) currently emits self-contained ECMAScript modules (`.mjs`) so applications and AI agents can adopt Warspite incrementally in browsers and Node.js. Language semantics remain independent of JavaScript to support future native and bytecode backends under the same specification.
+- **Coercion-free determinism:** Static types (`int`, `i64`, `f64`, `bool`, `text`, immutable `record` and monomorphic `union` declarations, built-in `Option<T>` and `Result<T, E>`, and nested homogeneous lists `[T]`), explicit boolean conditions, fixed left-to-right evaluation order, no `null` or `undefined`, and zero implicit numeric conversions (`Int::*`, `I64::*`, and `F64::*` intrinsics with `IEEE-754` ties-to-even rounding). Integer arithmetic (`int` and `i64`) traps with `RangeError` on overflow, `/ 0`, `% 0`, or `MIN / -1`. Floating-point `f64` values are finite-only with `-0.0` normalised to `0.0`, and `==`, `!=`, and `%` are rejected statically in favour of explicit `F64::near` tolerances.
+- **AI-friendly local reasoning:** Explicit function signatures let a person or AI model call and review helpers from their interface alone without reading bodies. Inferred locals (`let` for immutable values, `var` for mutable bindings, both requiring immediate initialisation) cut visual and token clutter. Declaration-before-use ordering for both types and functions eliminates recursive type and call cycles, exhaustive `match` statements with optional non-redundant `else` prevent unhandled variants, and a small EBNF grammar eliminates syntactic ambiguity.
+- **Explicit object-capability authority and bounded execution:** Functions with zero `capability` parameters are statically guaranteed pure across all call chains ([WS-001.md section 35](WS-001.md#35-explicit-capabilities)). Host effects require second-class `capability` parameters invoked via handle receiver calls (`cap.op(...)`), snapshotted into frozen null-prototype dispatch tables and guarded by per-module non-reentrancy flags (`$Active`, `$Reentered`) with isolated trap containment and symmetrical return validation. Composite inputs (`[T]`, `record`, `union`, `Option<T>`, and `Result<T, E>`) and composite capability returns are validated against closed shapes and copied into deeply frozen snapshots without unchecked indexing. Separate compile-time nesting caps (`128` levels for blocks, expressions, and types; [sections 37–39](WS-001.md#37-block-nesting-limit)) protect the compiler, and a per-invocation budget (`65536` charged events; [section 32](WS-001.md#32-resource-limit)) bounds execution against runaway loops, host calls, and oversized inputs.
+- **Pragmatic migration path beyond JavaScript:** The modular C++23 compiler under `src/compiler/` ([src/compiler/main.cpp](src/compiler/main.cpp)) currently emits self-contained ECMAScript modules (`.mjs`) with exact boundary mappings (`Number` for `int`/`f64`, `BigInt` for `i64`, and frozen plain objects and arrays for composites) so applications and AI agents can adopt Warspite incrementally in browsers and Node.js. Language semantics remain independent of JavaScript to support future native and bytecode backends under the same specification.
 
 ## Quick Start
 
@@ -50,14 +50,41 @@ fn shipping(items: [int], member: bool) -> int {
 
 Because `let total = subtotal(items);` executes before the conditional short-circuit, Warspite validates every list element and checks intermediate addition overflow even when `member` is `true` — rejecting corrupt inputs deterministically rather than masking them.
 
+Warspite `0.2` also supports immutable `record` types, `Result<T, E>`, explicit `f64` tolerance comparisons via `F64::near`, and exhaustive `match` statements (compiled directly from standard input with `build/warspite -`):
+
+```text
+record Reading {
+  value_kg: f64,
+}
+
+fn check_reading(reading: Reading, target_kg: f64) -> Result<bool, text> {
+  if target_kg < 0.0 {
+    return Result<bool, text>::Err("target must be non-negative");
+  }
+  return Result<bool, text>::Ok(F64::near(reading.value_kg, target_kg, 0.01));
+}
+
+fn is_ok(result: Result<bool, text>) -> bool {
+  match result {
+    Result::Ok(matched) {
+      return matched;
+    }
+    Result::Err(reason) {
+      return false;
+    }
+  }
+}
+```
+
 ## Roadmap Towards Full Parity
 
-Version `0.1` deliberately starts small whilst locking down safety contracts, proof obligations, and conformance testing. The planned expansion tracks both functional parity with JavaScript and measurable AI-engineering outcomes:
+Version `0.3` establishes rich numerics, immutable structured data, exhaustive pattern matching, and second-class object-capability host effects with formal proof obligations and conformance testing. The planned expansion tracks both functional parity with JavaScript and measurable AI-engineering outcomes:
 
 | Milestone | Decision or Capability |
 | --- | --- |
-| **Named records and tagged results** | Represent structured application data and typed errors without `null`, exceptions, or unchecked field access. |
-| **Capability-typed host effects** | Express UI events, network calls, storage, and rendering via explicit host capability grants instead of ambient globals. |
+| **Named records, rich numerics, and tagged results (`0.2` — Delivered in draft)** | Support `i64`, finite `f64` with explicit tolerances, `record`, `union`, `Option<T>`, `Result<T, E>`, exhaustive `match`, and nested `[T]` without `null`, exceptions, or unchecked field access. |
+| **Capability-typed host effects (`0.3` — Delivered in draft)** | Express clocks, storage, logging, UI events, and host bridges via second-class `capability` parameters, null-prototype snapshots, non-reentrant dispatch, and transcript determinism. |
+| **Collection and text primitives** | Add list literals, checked indexing and length, text operations, byte buffers, maps, and structural equality on composites. |
 | **Second non-JavaScript backend** | Run the same conformance suite on an independent interpreter or bytecode engine to prove backend independence under the shared `SysML` contract. |
 | **Controlled AI and runtime benchmarks** | Compare matched tasks against JavaScript and TypeScript using fixed models, tokenisers, prompts, retry budgets, and hidden tests — measuring first-pass correctness, repair tokens, silent-wrong-answer rates, cold start, memory, and warm latency. |
 
@@ -65,17 +92,21 @@ For long-lived software, semantic versioning and executable conformance examples
 
 ## Verification
 
-After cloning with `git submodule update --init`, `sh verify.sh` builds the compiler, extracts Doxygen XML symbol traces, validates the [SysML requirements](models/sysml/warspite_requirements.sysml) and [verification traces](models/sysml/warspite_verification.sysml) against [WS-001.md](WS-001.md) and [WS-000.md](WS-000.md), runs the `Z3` proofs, and executes the Python and Node conformance tests ([test_warspite.py](test_warspite.py), [test_foundations.py](test_foundations.py)). Setting `WARSPITE_SANITISE=ON` repeats the test suite on a separate `AddressSanitizer` and `UndefinedBehaviorSanitizer` build. The [traceability matrix](build/verification/traceability_matrix.md) reports requirement-to-evidence links. See [AGENTS.md](AGENTS.md) for the contributor workflow and tooling setup.
+After cloning with `git submodule update --init`, `sh verify.sh` builds the compiler, extracts Doxygen XML symbol traces, validates the [SysML requirements](models/sysml/warspite_requirements.sysml) and [verification traces](models/sysml/warspite_verification.sysml) against [WS-001.md](WS-001.md) and [WS-000.md](WS-000.md), runs the `Z3` proofs, and executes the Python and Node conformance tests ([test_warspite.py](test_warspite.py), [test_foundations.py](test_foundations.py)). Setting `WARSPITE_SANITISE=ON` repeats the test suite on a separate `AddressSanitizer`, `UndefinedBehaviorSanitizer`, and `LeakSanitizer` build. The [traceability matrix](build/verification/traceability_matrix.md) reports requirement-to-evidence links. See [AGENTS.md](AGENTS.md) for the contributor workflow and tooling setup.
 
 | Property | Solver Obligation (`Z3`) | Deliberate Fault Variant |
 | --- | --- | --- |
 | [Integer range](verification/smt/integer_range.py) | Emitted bounds match lossless signed narrowing from 64-bit to 32-bit integers | Raise the upper bound by one |
-| [Resource bound](verification/smt/budget.py) | Initialisation and preservation of the `65536` charged-event counter invariant | Admit an event at zero |
-| [Snapshot safety](verification/smt/memory.py) | Preserve every validated prefix element and original input storage | Read one past the end or mutate input |
-| [Determinism](verification/smt/determinism.py) | Exactly one control action for every modelled event and state | Evaluate both OR paths on `true` |
-| [Authority](verification/smt/authority.py) | No host dispatch permitted with empty capability grants | Allow unresolved calls to escape |
+| [`i64` arithmetic](verification/smt/i64_arithmetic.py) | Emitted `i64` bounds, lossless `int` widening, and `/` and `%` trap guards | Omit the minimum-divided-by-negative-one check |
+| [Finite `f64`](verification/smt/f64_finite.py) | Finite binary64 admission, `-0.0` normalisation, ties-to-even rounding, `f64` to `i64` bounds, and `F64::near` magnitude ordering | Accept `NaN`, skip `-0.0` normalisation, or omit magnitude ordering |
+| [Composite snapshot](verification/smt/composite_snapshot.py) | Closed-shape key partitioning for frozen `[T]`, `record`, `union`, `Option`, and `Result` inputs | Permit extra or mismatched keys on snapshot entry |
+| [Match determinism](verification/smt/match_determinism.py) | Every union, `Option`, or `Result` tag dispatches to exactly one arm with one successor state | Allow duplicate arm matches or missing fallback transition |
+| [Resource bound](verification/smt/budget.py) | Initialisation and preservation of the `65536` charged-event counter invariant across all `0.3` events | Admit an event at zero |
+| [Determinism](verification/smt/determinism.py) | Entry precedence and single outcome for every `0.3` event and transcript step | Allow both re-entrancy rejection and entry, or check arity first |
+| [Authority](verification/smt/authority.py) | Inductive call-graph handle confinement, pure-function theorem, and second-class non-escape | Leak ungranted sibling handle or allow capability in a record |
+| [Capability boundary](verification/smt/capability_boundary.py) | Two-flag non-reentrancy, return `RangeError` preservation, and null-prototype frozen snapshots | Omit `$Reentered`, wrap `$Check` in `try/catch`, or use `{}` |
 
-Each proof requires an unsatisfiable counterexample query, a satisfiable witness, and a satisfiable faulty case alongside representative compiler regression checks. These are model proofs paired with runtime tests — they do not prove that every emitted module implements the model. The C++ compiler, proof encoding, JavaScript engine, and host environment remain part of the trusted computing base.
+The archived `0.1` list-snapshot proof ([memory.py](verification/smt/memory.py)) and the `WS-000` governance decision-model proof ([ws000.py](verification/smt/ws000.py)) also run in the same `Z3` suite. Each proof requires an unsatisfiable counterexample query, a satisfiable witness, and a satisfiable faulty case alongside representative compiler regression checks. These are model proofs paired with runtime tests — they do not prove that every emitted module implements the model. The C++ compiler, proof encoding, JavaScript engine, and host environment remain part of the trusted computing base.
 
 ## Naming
 

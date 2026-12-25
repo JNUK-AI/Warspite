@@ -17,13 +17,14 @@ namespace compiler {
 /// @par Satisfies
 /// REQ-WS-001-024
 struct BlockFrame final {
-    /// Continuation kind: 0 fn, 1 ifThen, 2 ifElse, 3 for, 4 matchArm, 5 matchElse, 6 match.
+    /// Continuation kind: 0 fn, 1 ifThen, 2 ifElse, 3 for, 4 matchArm, 5
+    /// matchElse, 6 match.
     /// @par Satisfies
     /// REQ-WS-001-024
     int kind = 0;
     /// Saved local bindings restored when leaving this block.
     /// @par Satisfies
-    /// REQ-WS-001-022
+    /// REQ-WS-001-054
     std::map<std::string, Local> savedLocals;
     /// True when the current block has already hit a guaranteed return.
     /// @par Satisfies
@@ -41,7 +42,8 @@ struct BlockFrame final {
     /// @par Satisfies
     /// REQ-WS-001-050
     bool hasElse = false;
-    /// Scrutinee temporary JavaScript name and Warspite type pair for an active match.
+    /// Scrutinee temporary JavaScript name and Warspite type pair for an active
+    /// match.
     /// @par Satisfies
     /// REQ-WS-001-050
     std::pair<std::string, std::string> scrutinee;
@@ -54,7 +56,8 @@ struct BlockFrame final {
 /// Return the expected number of variants for a matchable sum type.
 /// @par Satisfies
 /// REQ-WS-001-050
-inline std::size_t variantCount(const ModuleEnv& env, const std::string& typeStr)
+inline std::size_t variantCount(const ModuleEnv& env,
+    const std::string& typeStr)
 {
     if (typeStr.starts_with("Option<") || typeStr.starts_with("Result<")) {
         return 2;
@@ -81,8 +84,9 @@ inline std::size_t openBlockDepth(const std::vector<BlockFrame>& stack)
 
 /// Emit one indented JavaScript output line.
 /// @par Satisfies
-/// REQ-WS-001-031
-inline void emitLine(std::string& output, std::size_t indent, const std::string& line)
+/// REQ-WS-001-054
+inline void emitLine(std::string& output, std::size_t indent,
+    const std::string& line)
 {
     output += std::string(indent * 2, ' ') + line + "\n";
 }
@@ -90,7 +94,8 @@ inline void emitLine(std::string& output, std::size_t indent, const std::string&
 /// Check that the prefix name of a match arm matches the scrutinee type.
 /// @par Satisfies
 /// REQ-WS-001-050
-inline bool matchPrefixOk(const std::string& scrutineeType, const std::string& prefix)
+inline bool matchPrefixOk(const std::string& scrutineeType,
+    const std::string& prefix)
 {
     if (scrutineeType.starts_with("Option<")) {
         return prefix == "Option";
@@ -104,11 +109,8 @@ inline bool matchPrefixOk(const std::string& scrutineeType, const std::string& p
 /// Open a trailing else arm for an active match statement.
 /// @par Satisfies
 /// REQ-WS-001-050
-inline void openMatchElse(
-    Lexer& lex,
-    const ModuleEnv& env,
-    std::vector<BlockFrame>& stack,
-    std::size_t total,
+inline void openMatchElse(Lexer& lex, const ModuleEnv& env,
+    std::vector<BlockFrame>& stack, std::size_t total,
     std::string& output)
 {
     BlockFrame& mf = stack.back();
@@ -127,9 +129,7 @@ inline void openMatchElse(
 /// Open one explicit variant arm for an active match statement.
 /// @par Satisfies
 /// REQ-WS-001-050
-inline void openExplicitMatchArm(
-    Lexer& lex,
-    ModuleEnv& env,
+inline void openExplicitMatchArm(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
 {
@@ -144,7 +144,8 @@ inline void openExplicitMatchArm(
     lex.advance();
     bool hasPayload = false;
     std::string payloadType;
-    if (!lookupVariant(env, mf.scrutinee.second, vname, hasPayload, payloadType)) {
+    if (!lookupVariant(env, mf.scrutinee.second, vname, hasPayload,
+            payloadType)) {
         lex.fail("unknown variant " + vname);
     }
     if (mf.matchedVariants.contains(vname)) {
@@ -165,12 +166,14 @@ inline void openExplicitMatchArm(
         // Unit variant takes no binding.
     }
     const std::string kw = firstArm ? "if (" : "else if (";
-    emitLine(output, stack.size(), kw + mf.scrutinee.first + ".tag === \"" + vname + "\") {");
+    emitLine(output, stack.size(),
+        kw + mf.scrutinee.first + ".tag === \"" + vname + "\") {");
     lex.need("{");
     BlockFrame af { 4, env.locals, false, false, true, false, { }, { } };
     if (!bindName.empty()) {
         env.locals.emplace(bindName, Local { payloadType, false });
-        emitLine(output, stack.size() + 1, "const _" + bindName + " = " + mf.scrutinee.first + ".value;");
+        emitLine(output, stack.size() + 1,
+            "const _" + bindName + " = " + mf.scrutinee.first + ".value;");
     }
     stack.push_back(std::move(af));
 }
@@ -178,9 +181,7 @@ inline void openExplicitMatchArm(
 /// Open the next arm block or close an active match statement.
 /// @par Satisfies
 /// REQ-WS-001-050
-inline void openNextMatchArm(
-    Lexer& lex,
-    ModuleEnv& env,
+inline void openNextMatchArm(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
 {
@@ -213,10 +214,8 @@ inline void openNextMatchArm(
 
 /// Open a for loop block inside the active frame.
 /// @par Satisfies
-/// REQ-WS-001-022
-inline void parseForStatement(
-    Lexer& lex,
-    ModuleEnv& env,
+/// REQ-WS-001-054
+inline void parseForStatement(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
 {
@@ -233,17 +232,16 @@ inline void parseForStatement(
         lex.fail("compiler nesting limit");
     }
     BlockFrame next { 3, env.locals, false, false, true, false, { }, { } };
-    env.locals.emplace(id, Local { listExpr.type.substr(1, listExpr.type.size() - 2), false });
+    env.locals.emplace(
+        id, Local { listExpr.type.substr(1, listExpr.type.size() - 2), false });
     emitLine(output, indent + 1, "$Charge(b);");
     stack.push_back(std::move(next));
 }
 
 /// Open an if, for, or match control-flow block inside the active frame.
 /// @par Satisfies
-/// REQ-WS-001-022
-inline bool parseControlStatement(
-    Lexer& lex,
-    ModuleEnv& env,
+/// REQ-WS-001-054
+inline bool parseControlStatement(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
 {
@@ -256,7 +254,8 @@ inline bool parseControlStatement(
         if (openBlockDepth(stack) >= 128) {
             lex.fail("compiler nesting limit");
         }
-        stack.push_back(BlockFrame { 1, env.locals, false, false, true, false, { }, { } });
+        stack.push_back(
+            BlockFrame { 1, env.locals, false, false, true, false, { }, { } });
         return true;
     }
     if (lex.take("for")) {
@@ -272,7 +271,8 @@ inline bool parseControlStatement(
         ++env.matchCounter;
         emitLine(output, indent, "const " + tmp + " = " + scr.js + ";");
         lex.need("{");
-        stack.push_back(BlockFrame { 6, { }, false, false, true, false, { tmp, scr.type }, { } });
+        stack.push_back(
+            BlockFrame { 6, { }, false, false, true, false, { tmp, scr.type }, { } });
         return true;
     }
     return false;
@@ -280,10 +280,8 @@ inline bool parseControlStatement(
 
 /// Parse one statement at the top of the active block frame.
 /// @par Satisfies
-/// REQ-WS-001-022
-inline void parseStatement(
-    Lexer& lex,
-    ModuleEnv& env,
+/// REQ-WS-001-054
+inline void parseStatement(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
 {
@@ -308,6 +306,7 @@ inline void parseStatement(
         const std::string id = readValueName(lex, env, true);
         lex.need("=");
         const Expression val = parseExpression(lex, env);
+        requireDataBindingType(lex, env, val.type);
         env.locals.emplace(id, Local { val.type, head == "var" });
         const std::string decl = (head == "var") ? "let _" : "const _";
         emitLine(output, indent, decl + id + " = " + val.js + ";");
@@ -326,9 +325,7 @@ inline void parseStatement(
 /// Close the current block frame and update parent return-analysis state.
 /// @par Satisfies
 /// REQ-WS-001-024
-inline void closeBlockFrame(
-    Lexer& lex,
-    ModuleEnv& env,
+inline void closeBlockFrame(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
 {
@@ -340,7 +337,8 @@ inline void closeBlockFrame(
         if (lex.take("else")) {
             emitLine(output, stack.size(), "else {");
             lex.need("{");
-            stack.push_back(BlockFrame { 2, env.locals, false, finished.done, true, false, { }, { } });
+            stack.push_back(
+                BlockFrame { 2, env.locals, false, finished.done, true, false, { }, { } });
         } else {
             stack.back().done = false;
         }
@@ -364,7 +362,7 @@ inline void closeBlockFrame(
 
 /// Parse one complete function body iteratively and enforce return checking.
 /// @par Satisfies
-/// REQ-WS-001-022
+/// REQ-WS-001-054
 inline bool parseFunctionBody(Lexer& lex, ModuleEnv& env, std::string& output)
 {
     lex.need("{");
@@ -392,4 +390,4 @@ inline bool parseFunctionBody(Lexer& lex, ModuleEnv& env, std::string& output)
     }
 }
 
-}
+} // namespace compiler

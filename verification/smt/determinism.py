@@ -1,4 +1,4 @@
-"""Prove total, single-valued control decisions for all Warspite 0.2 scheduled events."""
+"""Prove total, single-valued control decisions for all Warspite 0.3 scheduled events."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -11,50 +11,61 @@ logic = compile_source('fn choose(a: bool, b: bool) -> bool { return a || a && b
 if 'return (_a || (_a && _b));' not in logic:
     raise ValueError('Review short-circuit lowering')
 
-mod02 = compile_source("""
-fn eval(o: Option<int>, a: f64, b: f64) -> bool {
+mod03 = compile_source("""
+capability Clock { fn now_ms() -> i64; }
+fn eval(c: Clock, o: Option<int>, a: f64, b: f64) -> bool {
   match o {
-    Option::Some(v) { return F64::near(a, b, 1.0); }
+    Option::Some(v) { return F64::near(a, b, 1.0) && (c.now_ms() >= 0i64); }
     Option::None { return false; }
   }
 }
 """)
-for token in ('const $M0 = _o;', 'if ($M0.tag === "Some") {', '$Near(', '$CheckUnion('):
-    if token not in mod02:
-        raise ValueError('Missing 0.2 determinism lowering token: ' + token)
+for token in ('if ($Active) {', 'const $M0 = _o;', '$Near(', '$CheckUnion(', '$CallCap('):
+    if token not in mod03:
+        raise ValueError('Missing 0.3 determinism lowering token: ' + token)
 
 event, left, value = Ints('event left value')
-truth, shape_ok, data, f64_bad = Bools('truth shape_ok data f64_bad')
-(ENTRY, ITER, ARRAY_ELEM, RECORD_FIELD, UNION_TAG,
- AND, OR, IF, MATCH, ARITH, F64_GUARD, CALL, RETURN) = range(13)
-domain = And(event >= ENTRY, event <= RETURN, left >= 0, left <= 65536)
-comp_event = Or(event == ARRAY_ELEM, event == RECORD_FIELD, event == UNION_TAG)
+active, arity_ok, truth, shape_ok, data, f64_bad, host_reent, host_threw = Bools(
+    'active arity_ok truth shape_ok data f64_bad host_reent host_threw'
+)
+(WRAPPER, ENTRY, ITER, ARRAY_ELEM, RECORD_FIELD, UNION_TAG, CAP_SLOT,
+ CAP_CALL, CAP_FORWARD, AND, OR, IF, MATCH, ARITH, F64_GUARD, CALL, RETURN) = range(17)
+domain = And(event >= WRAPPER, event <= RETURN, left >= 0, left <= 65536)
+comp_event = Or(event == ARRAY_ELEM, event == RECORD_FIELD, event == UNION_TAG, event == CAP_SLOT)
 entry_iter = Or(event == ENTRY, event == ITER)
 overflow = Or(value < -2147483648, value > 2147483647)
 
 
 def alternatives(mutant=False):
-    # Each guard denotes one distinct control action with fixed state updates.
     return [
-        And(entry_iter, left == 0),                      # budget trap on entry/loop
-        And(entry_iter, left > 0),                       # proceed with entry/loop
-        And(comp_event, Not(shape_ok)),                  # pre-charge TypeError even at budget 0
-        And(comp_event, shape_ok, left == 0),            # budget trap after shape check
-        And(comp_event, shape_ok, left > 0, data),       # copy validated node/element/field
-        And(comp_event, shape_ok, left > 0, Not(data)),  # post-charge boundary error
-        And(event == AND, Not(truth)),                   # skip right
+        And(event == WRAPPER, active),
+        And(event == WRAPPER, True if mutant else Not(active), Not(arity_ok)),
+        And(event == WRAPPER, Not(active), arity_ok),
+        And(entry_iter, left == 0),
+        And(entry_iter, left > 0),
+        And(comp_event, Not(shape_ok)),
+        And(comp_event, shape_ok, left == 0),
+        And(comp_event, shape_ok, left > 0, data),
+        And(comp_event, shape_ok, left > 0, Not(data)),
+        And(event == CAP_CALL, left == 0),
+        And(event == CAP_CALL, left > 0, host_reent),
+        And(event == CAP_CALL, left > 0, Not(host_reent), host_threw),
+        And(event == CAP_CALL, left > 0, Not(host_reent), Not(host_threw), data),
+        And(event == CAP_CALL, left > 0, Not(host_reent), Not(host_threw), Not(data)),
+        event == CAP_FORWARD,
+        And(event == AND, Not(truth)),
         And(event == AND, truth),
         And(event == OR, truth),
-        And(event == OR, True if mutant else Not(truth)),
+        And(event == OR, Not(truth)),
         And(event == IF, truth),
         And(event == IF, Not(truth)),
-        And(event == MATCH, truth),                      # explicit variant arm
-        And(event == MATCH, Not(truth)),                 # remaining arm or else
+        And(event == MATCH, truth),
+        And(event == MATCH, Not(truth)),
         And(event == ARITH, overflow),
         And(event == ARITH, Not(overflow)),
-        And(event == F64_GUARD, f64_bad),                # NaN/Inf/negative tolerance trap
-        And(event == F64_GUARD, Not(f64_bad)),           # canonical finite result
-        event == CALL,                                   # enter resolved callee
+        And(event == F64_GUARD, f64_bad),
+        And(event == F64_GUARD, Not(f64_bad)),
+        event == CALL,
         event == RETURN,
     ]
 
@@ -64,6 +75,6 @@ def ambiguous(mutant=False):
     return And(domain, count != 1)
 
 
-prove('dispatch partition 02', ambiguous(),
-      And(domain, event == RECORD_FIELD, Not(shape_ok), left == 0, alternatives()[2]),
+prove('dispatch partition 03', ambiguous(),
+      And(domain, event == WRAPPER, active, Not(arity_ok), alternatives()[0]),
       ambiguous(mutant=True))

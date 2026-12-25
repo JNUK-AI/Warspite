@@ -26,7 +26,7 @@ def strip_code_blocks(text):
 
 
 def _check_ws001_single_verb(rules):
-    verbs = ('accept', 'convert', 'emit', 'enforce', 'give', 'limit', 'permit',
+    verbs = ('accept', 'consume', 'convert', 'emit', 'enforce', 'give', 'limit', 'permit',
              'preserve', 'produce', 'reject', 'replace', 'report', 'select', 'trap', 'validate')
     coord = re.compile(r'\bshall\b[^.]*\band\s+(?:' + '|'.join(verbs) + r')\b', re.I)
     for clause, (key, sentence) in rules.items():
@@ -40,7 +40,8 @@ def check_ws001_prose(text):
     for line in prose_only.splitlines():
         cleaned = line.replace('`shall`', '').replace('`must`', '')
         require(not re.search(r'\b(?:must|shall)\b', cleaned, re.I), 'uncontrolled obligation')
-    ws000.prose(stripped)
+    id_row = r'^\| (?:Retained|Retired|Replacement|Additional) \| (?:`\d{3}`, )*`\d{3}` \|$'
+    ws000.prose(re.sub(id_row, '', stripped, flags=re.M))
 
 
 def audit_ws001_criteria(text, register, rules):
@@ -66,21 +67,51 @@ def audit_ws001_criteria(text, register, rules):
     require(len(owners) == len(outputs) == len(rules), 'duplicate WS-001 owner or output')
 
 
-def _check_ws001_partitions(register, old_register, data, section):
+def _check_ws001_history_chain(root, register):
+    from verification import ws000
+    chain = []
+    cur = register
+    while isinstance(cur.get('previous'), dict):
+        prev = cur['previous']
+        prev_path = root / prev['path']
+        prev_reg_path = root / prev['register']
+        require(prev_reg_path.is_file(), 'WS-001 previous register missing')
+        require(hashlib.sha256(prev_path.read_bytes()).hexdigest() == prev['digest'],
+                'WS-001 previous digest mismatch')
+        prev_reg = ws000.decode_record(prev_reg_path.read_bytes())
+        require(prev_reg.get('text') == prev['digest'], 'WS-001 previous register digest mismatch')
+        chain.append(prev_reg)
+        cur = prev_reg
+    chain.reverse()
+    retired_all, owners, seen_serials = set(), {}, set()
+    for hist in chain:
+        hist_ids = set(hist['entries'])
+        require(not (hist_ids & retired_all), 'WS-001 historical retired ID reuse')
+        retired_all.update(hist.get('retired', []))
+        seen_serials.update(int(k.split('-')[-1]) for k in hist_ids)
+        for key, entry in hist['entries'].items():
+            require(owners.setdefault(key, entry['owner']) == entry['owner'],
+                    f'WS-001 owner changed {key}')
+    return retired_all, owners, max(seen_serials)
+
+
+def _check_ws001_partitions(register, old_register, data, section, history_state=None):
     retained = set(register['retained'])
     retired = set(register['retired'])
     repl = register['replacement']
     additional = set(register['additional'])
     old_ids = set(old_register['entries'])
     new_ids = set(register['entries'])
+    retired_all = set() if history_state is None else history_state[0]
+    max_seen = max(int(k.split('-')[-1]) for k in old_ids) if history_state is None else history_state[2]
     require('Each number has the prefix `REQ-WS-001-`.' in section,
             'WS-001 change record missing prefix')
     require(retained | retired == old_ids and not (retained & retired), 'WS-001 old ID partition')
     require(set(repl) == retired and len(set(repl.values())) == len(retired), 'WS-001 replacement map')
-    require(not (set(repl.values()) & old_ids) and not (additional & old_ids), 'WS-001 retired ID reuse')
+    blocked = old_ids | retired_all
+    require(not (set(repl.values()) & blocked) and not (additional & blocked), 'WS-001 retired ID reuse')
     require(retained | set(repl.values()) | additional == new_ids, 'WS-001 new ID partition')
-    max_old = max(int(k.split('-')[-1]) for k in old_ids)
-    require(all(int(k.split('-')[-1]) > max_old for k in set(repl.values()) | additional),
+    require(all(int(k.split('-')[-1]) > max_seen for k in set(repl.values()) | additional),
             'WS-001 serial number reused')
     require(re.findall(r'`(\d{3})`', data['Retained']) == [k[-3:] for k in sorted(retained)],
             'WS-001 change record retained')
@@ -165,14 +196,8 @@ def _check_ws001_replacements(root, register, old_register, data):
 
 
 def audit_ws001_transition(root, register, old_register, data, section):
-    prev_path = root / register['previous']['path']
-    prev_reg_path = root / register['previous']['register']
-    require(hashlib.sha256(prev_path.read_bytes()).hexdigest() == register['previous']['digest'],
-            'WS-001 previous digest mismatch')
-    require(old_register.get('text') == register['previous']['digest'],
-            'WS-001 previous register digest mismatch')
-    require(prev_reg_path.is_file(), 'WS-001 previous register missing')
-    _check_ws001_partitions(register, old_register, data, section)
+    history_state = _check_ws001_history_chain(root, register)
+    _check_ws001_partitions(register, old_register, data, section, history_state)
     _check_ws001_replacements(root, register, old_register, data)
 
 
@@ -185,7 +210,7 @@ def audit_ws001_change_record(root, text, register):
                      'Compatibility', 'Effect', 'Retained', 'Retired', 'Replacement', 'Additional']
     require([k.strip() for k, _ in rows if k.strip() not in ('Item', '---')] == expected_keys,
             'WS-001 change record fields')
-    require(data['Issue'] == register['issue'] == '0.2', 'WS-001 change record issue')
+    require(data['Issue'] == register['issue'] == '0.3', 'WS-001 change record issue')
     require(data['Compatibility'] == register['compatibility'] == 'Incompatible',
             'WS-001 change record compatibility')
     prev = register['previous']
@@ -211,15 +236,15 @@ def read_contract(root, spec_bytes, model, register_bytes):
     from verification import ws000
     require(b'\r' not in spec_bytes, 'WS-001 line ending')
     text = spec_bytes.decode('utf-8')
-    header = '# `WS-001` · Warspite 0.2 language specification\n\n**Issue 0.2 · Draft**\n'
+    header = '# `WS-001` · Warspite 0.3 language specification\n\n**Issue 0.3 · Draft**\n'
     require(text.startswith(header) and text.count('\n**Issue ') == 1
             and len(re.findall('^# ', text, re.M)) == 1, 'release requires separate approval')
     register = ws000.decode_record(register_bytes)
-    require(register.get('document') == 'WS-001' and register.get('issue') == '0.2'
+    require(register.get('document') == 'WS-001' and register.get('issue') == '0.3'
             and isinstance(register.get('previous'), dict), 'invalid WS-001 register header')
     require(hashlib.sha256(spec_bytes).hexdigest() == register.get('text'),
             'unregistered WS-001 source change')
-    rules = ws000.references(text, model, 'WS-001', '0.2', 'WS-001.md')
+    rules = ws000.references(text, model, 'WS-001', '0.3', 'WS-001.md')
     _check_ws001_single_verb(rules)
     audit_ws001_criteria(text, register, rules)
     audit_ws001_change_record(root, text, register)
@@ -332,7 +357,8 @@ def run():
 
 def check_helper(executable, argv, test):
     if executable == 'node':
-        tests = {'test_warspite.Tests.test_module', 'test_warspite.Tests.test_02_runtime_types'}
+        tests = {'test_warspite.Tests.test_module', 'test_warspite.Tests.test_02_runtime_types',
+                 'test_warspite.Tests.test_03_runtime_capabilities'}
         tests.update('test_foundations.Foundations.test_' + name for name in
                      ('authority', 'storage', 'repeatability', 'budget'))
         require(test in tests and argv == ['node', '--input-type=module'], 'unexpected node command')

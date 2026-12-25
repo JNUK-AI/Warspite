@@ -73,7 +73,7 @@ package WarspiteVerification {
     verification def VerifyNameSyntax {
         doc /* This trace links the requirement for value, type, and reserved names to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-021";
+            requirementId = "REQ-WS-001-053";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -107,7 +107,7 @@ package WarspiteVerification {
     verification def VerifyGrammar {
         doc /* This trace links the requirement for module syntax to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-022";
+            requirementId = "REQ-WS-001-054";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -122,9 +122,9 @@ package WarspiteVerification {
     }
 
     verification def VerifyBindingScope {
-        doc /* This trace links the requirement for duplicate value and type names to the compiler and test. */
+        doc /* This trace links the requirement for duplicate value, type, and capability names to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-023";
+            requirementId = "REQ-WS-001-055";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -139,9 +139,9 @@ package WarspiteVerification {
     }
 
     verification def VerifyBindingMutability {
-        doc /* This trace links the requirement for immutable bindings and record fields to the compiler and test. */
+        doc /* This trace links the requirement for binding mutability and local capability rejection to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-034";
+            requirementId = "REQ-WS-001-062";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -175,7 +175,7 @@ package WarspiteVerification {
     verification def VerifyTypeSafety {
         doc /* This trace links the requirement for compatible types to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-025";
+            requirementId = "REQ-WS-001-056";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -192,7 +192,7 @@ package WarspiteVerification {
     verification def VerifyEvaluationOrder {
         doc /* This trace links the requirement for operand order and short-circuiting to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-037";
+            requirementId = "REQ-WS-001-063";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -281,7 +281,7 @@ package WarspiteVerification {
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/expr.hpp";
+            component = "src/compiler/calls.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -377,9 +377,9 @@ package WarspiteVerification {
     }
 
     verification def VerifyRecordExpressions {
-        doc /* This trace links the requirement for record literals and field accesses to the compiler and test. */
+        doc /* This trace links the requirement for record literals, field accesses, and method rejection to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-046";
+            requirementId = "REQ-WS-001-064";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -428,9 +428,9 @@ package WarspiteVerification {
     }
 
     verification def VerifyOptionResultTypes {
-        doc /* This trace links the requirement for parameterised built-in types to the compiler and test. */
+        doc /* This trace links the requirement for parameterised built-in data types to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-049";
+            requirementId = "REQ-WS-001-065";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -461,10 +461,61 @@ package WarspiteVerification {
         }
     }
 
-    verification def VerifyModuleBoundary {
-        doc /* This trace links the requirement for function arguments to the compiler and test. */
+    verification def VerifyCapabilityDeclarations {
+        doc /* This trace links the requirement for capability declarations to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-028";
+            requirementId = "REQ-WS-001-067";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/types.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyCapabilityConfinement {
+        doc /* This trace links the requirement for second-class capability confinement to the compiler, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-068";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/types.hpp";
+            smtProof = "verification/smt/authority.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyCapabilityCalls {
+        doc /* This trace links the requirement for capability receiver calls to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-069";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/calls.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+        }
+    }
+
+    verification def VerifyModuleBoundary {
+        doc /* This trace links the requirement for exported wrapper guards to the compiler and test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-057";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
@@ -481,7 +532,7 @@ package WarspiteVerification {
     verification def VerifyResourceBound {
         doc /* This trace links the requirement for the event limit to the runtime, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-029";
+            requirementId = "REQ-WS-001-058";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
@@ -496,9 +547,9 @@ package WarspiteVerification {
     }
 
     verification def VerifyMemorySafety {
-        doc /* This trace links the requirement for composite snapshots to the runtime, test, and proof. */
+        doc /* This trace links the requirement for composite and capability snapshots to the runtime, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-030";
+            requirementId = "REQ-WS-001-059";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
@@ -513,13 +564,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyDeterministicExecution {
-        doc /* This trace links the requirement for scheduled event transitions to the compiler, test, and proof. */
+        doc /* This trace links the requirement for scheduled event and transcript outcomes to the runtime, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-031";
+            requirementId = "REQ-WS-001-060";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/parser.hpp";
+            component = "src/compiler/runtime.hpp";
             smtProof = "verification/smt/determinism.py";
             bmcProof = "";
             tlaModel = "";
@@ -530,19 +581,36 @@ package WarspiteVerification {
     }
 
     verification def VerifyExplicitCapabilities {
-        doc /* This trace links the requirement for host permission checks to the runtime, test, and proof. */
+        doc /* This trace links the requirement for explicit capability dispatch to the compiler, test, and proof. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-032";
+            requirementId = "REQ-WS-001-061";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/runtime.hpp";
+            component = "src/compiler/calls.hpp";
             smtProof = "verification/smt/authority.py";
             bmcProof = "";
             tlaModel = "";
             runtimeTest = "test_foundations.py";
             testCategories = "system";
             testTargets = "compiler_system";
+        }
+    }
+
+    verification def VerifyCapabilityRuntime {
+        doc /* This trace links the requirement for capability runtime checks to the runtime, test, and proof. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-070";
+            subsystem = "Core";
+            status = "verified";
+            targetPhase = "Phase 1";
+            component = "src/compiler/runtime.hpp";
+            smtProof = "verification/smt/capability_boundary.py";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_warspite.py";
+            testCategories = "system,coverage,fuzz";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
         }
     }
 
@@ -566,7 +634,7 @@ package WarspiteVerification {
     verification def VerifyExpressionNestingLimit {
         doc /* This trace links the requirement for expression nesting limits to the compiler and test. */
         @VerificationTrace {
-            requirementId = "REQ-WS-001-051";
+            requirementId = "REQ-WS-001-066";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";

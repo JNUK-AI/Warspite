@@ -1,40 +1,114 @@
-"""Call resolution for module functions and pure intrinsics with empty host authority."""
+"""Inductive call-DAG handle confinement, pure-function theorem, and second-class non-escape."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from obligation import prove, require
 from verification.driver import compile_source, Invalid
-from z3 import And, BitVec, BitVecVal, Ints, Not, Or
+from z3 import And, BitVec, BitVecVal, Bool, Bools, Implies, Ints, Not, Or
 
 require('function $helper(b, _x)')
 require('return $helper(b, _x);')
 require('if (!d || !Object.hasOwn(d, "value")) throw new TypeError')
-for bad in (
-    'fn visit() -> int { return host(); }',
-    'fn visit() -> f64 { return F64::bogus(1.0); }',
-    'fn visit() -> int { return Host::call(); }',
-):
-    try:
-        compile_source(bad)
-    except Invalid as error:
-        if not str(error):
-            raise
-    else:
-        raise ValueError('Unresolved call reached the backend: ' + bad)
 
-pure = compile_source('fn mag(x: f64) -> f64 { return F64::abs(x); }')
-if 'return $f64(Math.abs(_x));' not in pure:
-    raise ValueError('Unexpected pure intrinsic lowering')
 
-# -1 denotes a missing entry. Non-negative indices name module functions.
-target, caller = Ints('target caller')
-request = BitVec('request', 32)
-grants = BitVecVal(0, 32)
-local = And(target >= 0, target < caller)
-permitted = And(request != 0, request & ~grants == 0)
-host = And(target == -1, permitted)
-domain = And(caller >= 0, target >= -1)
-unsafe = Or(host, And(local, Or(target < 0, target >= caller)))
-prove('closed dispatch', And(domain, unsafe),
-      And(domain, local, request != 0, Not(host)),
-      And(domain, target == -1, request != 0, request & ~grants != 0))
+def check_static_rejections():
+    bad_cases = (
+        'fn visit() -> int { return host(); }',
+        'fn visit() -> f64 { return F64::bogus(1.0); }',
+        'fn visit() -> int { return Host::call(); }',
+        'capability Clock { fn now_ms() -> i64; } record R { c: Clock } fn f() -> int { return 0; }',
+        'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { let x = c; return 0; }',
+        'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> Clock { return c; }',
+        'capability Clock { fn now_ms() -> i64; } fn g(c: Clock) -> i64 { return c.now_ms(); } fn f(c: Clock) -> i64 { return g((c)); }',
+        'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { return c.now_ms; }',
+        'record R { a: int } fn f(r: R) -> int { return r.a(); }',
+    )
+    for bad in bad_cases:
+        try:
+            compile_source(bad)
+        except Invalid as error:
+            if not str(error):
+                raise
+        else:
+            raise ValueError('Unauthorised or escaped capability reached backend: ' + bad)
+
+
+def check_lowering():
+    check_static_rejections()
+    pure = compile_source('fn mag(x: f64) -> f64 { return F64::abs(x); }')
+    if 'return $f64(Math.abs(_x));' not in pure:
+        raise ValueError('Unexpected pure intrinsic lowering')
+    cap_mod = compile_source("""
+capability Store { fn ping() -> int; }
+fn use_pair(a: Store, b: Store) -> int { return a.ping(); }
+fn call_alias(s: Store) -> int { return use_pair(s, s); }
+""")
+    for token in ('const $Caps = {', '$CheckCap(b, _s, "Store")', '$use_pair(b, _s, _s)', '$CallCap(b, _a, "ping", []'):
+        if token not in cap_mod:
+            raise ValueError('Missing 0.3 authority lowering token: ' + token)
+
+
+def prove_dag_confinement():
+    # Two-hop declaration-ordered DAG: callee < caller.
+    # Handle bitmask represents concrete capability instances: bit 0 = src, bit 1 = dst.
+    callee_id, caller_id = Ints('callee_id caller_id')
+    caller_handles = BitVec('caller_handles', 4)
+    forwarded_a = BitVec('forwarded_a', 4)
+    forwarded_b = BitVec('forwarded_b', 4)
+    direct_effect = BitVec('direct_effect', 4)
+    callee_effect = BitVec('callee_effect', 4)
+    ambient_grant = BitVecVal(0, 4)
+
+    def subset(sub, sup):
+        return (sub & ~sup) == 0
+
+    valid_dag = And(callee_id >= 0, callee_id < caller_id)
+    valid_fwd = And(subset(forwarded_a, caller_handles), subset(forwarded_b, caller_handles))
+    callee_handles = forwarded_a | forwarded_b
+    # Inductive hypothesis: callee effects stay within its own parameter handles.
+    inductive_hyp = subset(callee_effect, callee_handles)
+    direct_ok = subset(direct_effect, caller_handles | ambient_grant)
+    total_effect = direct_effect | callee_effect
+    confinement_bad = And(valid_dag, valid_fwd, inductive_hyp, direct_ok, Not(subset(total_effect, caller_handles)))
+    # Witness permits aliased handle forwarding: forwarded_a == forwarded_b == src (bit 0).
+    src_mask = BitVecVal(1, 4)
+    dst_mask = BitVecVal(2, 4)
+    alias_witness = And(
+        valid_dag,
+        caller_handles == src_mask,
+        forwarded_a == src_mask,
+        forwarded_b == src_mask,
+        direct_effect == 0,
+        callee_effect == src_mask,
+        subset(total_effect, caller_handles),
+    )
+    # Mutant: type-based forwarding leaks sibling handle dst (bit 1) of the same Store type.
+    mutant_leak = And(valid_dag, caller_handles == src_mask, callee_effect == dst_mask,
+                      Not(subset(callee_effect, caller_handles)))
+    prove('dag_handle_confinement', confinement_bad, alias_witness, mutant_leak)
+    # Pure-function theorem corollary: empty handle mask yields zero effects across call chains.
+    zero = BitVecVal(0, 4)
+    pure_bad = And(valid_dag, caller_handles == zero, valid_fwd, inductive_hyp, direct_ok, total_effect != zero)
+    pure_witness = And(valid_dag, caller_handles == zero, valid_fwd, inductive_hyp, direct_ok, total_effect == zero)
+    pure_mutant = And(valid_dag, caller_handles == zero, direct_effect == src_mask, total_effect != zero)
+    prove('pure_function_theorem', pure_bad, pure_witness, pure_mutant)
+
+
+def prove_second_class_confinement():
+    # Position kinds: 0=fn_param, 1=record_field, 2=union_payload, 3=list_elem,
+    # 4=option_result, 5=cap_sig, 6=fn_return, 7=local_bind, 8=paren_expr.
+    pos = Ints('pos')[0]
+    is_cap = Bool('is_cap')
+    accepted = Or(Not(is_cap), pos == 0)
+    escaped = And(is_cap, pos != 0)
+    domain = And(pos >= 0, pos <= 8)
+    prove('second_class_non_escape',
+          And(domain, accepted, escaped),
+          And(domain, is_cap, pos == 0, accepted),
+          And(domain, is_cap, pos == 1, Or(Not(is_cap), pos == 0, pos == 1), escaped))
+
+
+if __name__ == '__main__':
+    check_lowering()
+    prove_dag_confinement()
+    prove_second_class_confinement()

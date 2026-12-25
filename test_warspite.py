@@ -26,13 +26,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.stdout, invoke('-', data=path.read_bytes()).stdout)
 
     def test_grammar(self):
-        """REQ-WS-001-022"""
+        """REQ-WS-001-054"""
         for source in ['', 'fn a() -> int { return 1 }', 'fn a(,) -> int { return 1; }']:
             with self.assertRaises(Invalid):
                 compile_source(source)
 
     def test_depth_boundary(self):
-        """REQ-WS-001-033 REQ-WS-001-051 REQ-WS-001-052"""
+        """REQ-WS-001-033 REQ-WS-001-066 REQ-WS-001-052"""
         for n in (127, 128):
             for body in ['(' * n + '1' + ')' * n, '-' * n + '1']:
                 source = 'fn f() -> int { return ' + body + '; }'
@@ -62,7 +62,7 @@ class Tests(unittest.TestCase):
         compile_source('fn f() -> int { return ' + '1 + ' * 200 + '1; }')
 
     def test_source_limits(self):
-        """REQ-WS-001-020 REQ-WS-001-035 REQ-WS-001-036 REQ-WS-001-051"""
+        """REQ-WS-001-020 REQ-WS-001-035 REQ-WS-001-036 REQ-WS-001-066"""
         for expr in ["("*130+"1"+")"*130, "2147483648", "1 +", "1\""]:
             with self.assertRaises(Invalid):
                 compile_source("fn f() -> int { return " + expr + "; }")
@@ -71,7 +71,7 @@ class Tests(unittest.TestCase):
         compile_source("fn f() -> f64 { return 1.0e-400; }")
 
     def test_rejections(self):
-        """REQ-WS-001-020 REQ-WS-001-023 REQ-WS-001-024 REQ-WS-001-025 REQ-WS-001-034 REQ-WS-001-036"""
+        """REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-024 REQ-WS-001-056 REQ-WS-001-062 REQ-WS-001-036"""
         for body, error in [
             ('return true;', 'expected int'),
             ('return f();', 'forward call'),
@@ -88,7 +88,7 @@ class Tests(unittest.TestCase):
                 compile_source('fn f() -> int {' + body + '}')
 
     def test_module(self):
-        """REQ-WS-001-026 REQ-WS-001-027 REQ-WS-001-028 REQ-WS-001-037"""
+        """REQ-WS-001-026 REQ-WS-001-027 REQ-WS-001-057 REQ-WS-001-063"""
         source = Path(__file__).with_name('examples').joinpath('cart.ws').read_text()
         source += r"""
 fn class(x: int) -> int { return 10 - 2 - 3 * x; }
@@ -129,7 +129,7 @@ assert.ok(Object.isFrozen(ys));
         contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
 
     def test_source_tokens(self):
-        """REQ-WS-001-019 REQ-WS-001-021 REQ-WS-001-004"""
+        """REQ-WS-001-019 REQ-WS-001-053 REQ-WS-001-004"""
         for data, message in [
             (b'// \xff', b'invalid UTF-8'),
             (b'\xef\xbb\xbffn f() -> int { return 0; }', b'BOM'),
@@ -142,7 +142,7 @@ assert.ok(Object.isFrozen(ys));
             self.assertFalse(result.stdout)
 
     def test_02_static_types(self):
-        """REQ-WS-001-020 REQ-WS-001-021 REQ-WS-001-022 REQ-WS-001-023 REQ-WS-001-024 REQ-WS-001-025 REQ-WS-001-033 REQ-WS-001-034 REQ-WS-001-036 REQ-WS-001-039 REQ-WS-001-041 REQ-WS-001-045 REQ-WS-001-046 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-049 REQ-WS-001-050 REQ-WS-001-052"""
+        """REQ-WS-001-020 REQ-WS-001-053 REQ-WS-001-054 REQ-WS-001-055 REQ-WS-001-024 REQ-WS-001-056 REQ-WS-001-033 REQ-WS-001-062 REQ-WS-001-036 REQ-WS-001-039 REQ-WS-001-041 REQ-WS-001-045 REQ-WS-001-064 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-065 REQ-WS-001-050 REQ-WS-001-052"""
         valid = """
 record LineItem { sku: text, cents: i64, weight_kg: f64, }
 union Quote { Priced(i64), Free, }
@@ -182,13 +182,74 @@ fn unwrap(r: Result<Quote, text>) -> Option<i64> {
                 compile_source(bad)
 
     def test_02_runtime_types(self):
-        """REQ-WS-001-038 REQ-WS-001-039 REQ-WS-001-040 REQ-WS-001-041 REQ-WS-001-042 REQ-WS-001-043 REQ-WS-001-044 REQ-WS-001-045 REQ-WS-001-046 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-049 REQ-WS-001-050"""
+        """REQ-WS-001-038 REQ-WS-001-039 REQ-WS-001-040 REQ-WS-001-041 REQ-WS-001-042 REQ-WS-001-043 REQ-WS-001-044 REQ-WS-001-045 REQ-WS-001-064 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-065 REQ-WS-001-050"""
         js = compile_source(RUNTIME_02_SOURCE)
         from verification.driver import ASSERTIONS
         from verification import contracts
         result = subprocess.run(
             ['node', '--input-type=module'],
             input=ASSERTIONS + (RUNTIME_02_CHECKS % json.dumps(js)),
+            text=True, check=True, timeout=10, stdout=subprocess.PIPE,
+        )
+        contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
+
+    def test_03_static_capabilities(self):
+        """REQ-WS-001-053 REQ-WS-001-054 REQ-WS-001-055 REQ-WS-001-056 REQ-WS-001-062 REQ-WS-001-063 REQ-WS-001-064 REQ-WS-001-065 REQ-WS-001-066 REQ-WS-001-067 REQ-WS-001-068 REQ-WS-001-069"""
+        valid = """
+record Snap { unix_ms: i64 }
+capability Clock {
+  fn now_ms() -> i64;
+  fn snapshot(snapshot: int, then: int) -> Snap;
+}
+capability Store {
+  fn ping() -> int;
+  fn get(key: text) -> Result<Option<i64>, text>;
+}
+fn ping() -> int { return 0; }
+fn use_pair(a: Store, b: Store) -> int { return a.ping() + b.ping(); }
+fn call_alias(s: Store) -> int { return use_pair(s, s); }
+fn read_snap(c: Clock) -> i64 { return c.snapshot(1, 2).unix_ms; }
+fn zero_arg_ok(c: Clock) -> i64 { return """ + '(' * 127 + 'c.now_ms()' + ')' * 127 + """; }
+"""
+        compile_source(valid)
+        with self.assertRaisesRegex(Invalid, 'nesting limit'):
+            compile_source('capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> i64 { return '
+                           + '(' * 128 + 'c.now_ms()' + ')' * 128 + '; }')
+        for bad in [
+            'fn capability() -> int { return 1; }',
+            'capability Empty {} fn f() -> int { return 0; }',
+            'capability Dup { fn a() -> int; fn a() -> int; } fn f() -> int { return 0; }',
+            'capability Bad { fn then() -> int; } fn f() -> int { return 0; }',
+            'capability Option { fn x() -> int; } fn f() -> int { return 0; }',
+            'capability C { fn x(a: int, a: int) -> int; } fn f() -> int { return 0; }',
+            'record R { x: int } capability R { fn a() -> int; } fn f() -> int { return 0; }',
+            'capability C { fn a() -> int; } record R { c: C } fn f() -> int { return 0; }',
+            'capability C { fn a() -> int; } union U { A(C) } fn f() -> int { return 0; }',
+            'capability C { fn a() -> int; } fn f(xs: [C]) -> int { return 0; }',
+            'capability C { fn a() -> int; } fn f() -> Option<C> { return Option<C>::None; }',
+            'capability C { fn a() -> int; } fn f(c: C) -> C { return c; }',
+            'capability C { fn a() -> int; } capability D { fn b(c: C) -> int; } fn f() -> int { return 0; }',
+            'capability C { fn a() -> int; } fn f(c: C) -> int { let x = c; return 0; }',
+            'capability C { fn a() -> int; } fn f(c: C) -> int { var x = c; return 0; }',
+            'capability C { fn a() -> int; } fn g(c: C) -> int { return c.a(); } fn f(c: C) -> int { return g((c)); }',
+            'capability C { fn a() -> int; } fn f(c: C) -> int { return c.a; }',
+            'record R { a: int } fn f(r: R) -> int { return r.a(); }',
+            'capability C { fn a() -> int; } fn f(c: C) -> int { c.a(); return 0; }',
+            'capability C { fn a(x: int) -> int; } fn f(c: C) -> int { return c.a(true); }',
+            'capability C { fn a() -> int; } fn f(c: C) -> int { return c.missing(); }',
+            'capability C { fn a() -> int; } capability D { fn a() -> int; } fn g(c: C) -> int { return c.a(); } fn f(d: D) -> int { return g(d); }',
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(Invalid):
+                compile_source(bad)
+
+    def test_03_runtime_capabilities(self):
+        """REQ-WS-001-057 REQ-WS-001-069 REQ-WS-001-070"""
+        js = compile_source(RUNTIME_03_SOURCE)
+        from verification.driver import ASSERTIONS
+        from verification import contracts
+        result = subprocess.run(
+            ['node', '--input-type=module'],
+            input=ASSERTIONS + (RUNTIME_03_CHECKS % (json.dumps(js), json.dumps(js))),
             text=True, check=True, timeout=10, stdout=subprocess.PIPE,
         )
         contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
@@ -283,4 +344,73 @@ assert.ok(Object.isFrozen(snap) && Object.isFrozen(snap[0]));
 assert.equal(m.quote_cents({tag: 'Free'}).tag, 'None');
 assert.equal(String(m.quote_cents({tag: 'Priced', value: 495n}).value), '495');
 assert.throws(() => m.quote_cents({tag: 'Invalid', extra: 1, third: 2}), /invalid tag/);
+"""
+
+RUNTIME_03_SOURCE = """
+capability Clock {
+  fn constructor(id: int) -> f64;
+  fn big() -> [int];
+}
+capability Store {
+  fn tag() -> int;
+  fn write(v: int) -> int;
+}
+fn pure_id(x: int) -> int { return x; }
+fn call_clock(c: Clock) -> f64 { return c.constructor(1); }
+fn read_big(c: Clock, pad: [int]) -> int {
+  let out = c.big();
+  return 0;
+}
+fn use_two(a: Store, b: Store) -> int { return a.tag() + b.write(1); }
+fn call_alias(s: Store) -> int { return use_two(s, s); }
+fn write_then_read(s: Store, c: Clock) -> f64 {
+  let committed = s.write(7);
+  return c.constructor(committed);
+}
+fn eval_order(s: Store, a: int, b: int) -> int { return s.write(1 / a) + (1 / b); }
+"""
+
+RUNTIME_03_CHECKS = """
+const m1 = await import('data:text/javascript,' + encodeURIComponent(%s) + '#m1');
+const m2 = await import('data:text/javascript,' + encodeURIComponent(%s) + '#m2');
+assert.throws(() => m1.call_clock(null), TypeError);
+assert.throws(() => m1.call_clock(new Date()), TypeError);
+assert.throws(() => m1.call_clock({ constructor: () => 1.0 }), TypeError);
+let getterHits = 0;
+assert.throws(() => m1.call_clock({ get constructor() { getterHits++; return () => 1.0; }, big: () => [] }), TypeError);
+assert.equal(getterHits, 0);
+const sym = Symbol('s');
+assert.throws(() => m1.call_clock({ constructor: () => 1.0, big: () => [], [sym]: 1 }), TypeError);
+let seenThis = 'unset';
+const clk = {
+  constructor(...args) { seenThis = this; return -0.0; },
+  big: () => [1, 2],
+};
+assert.ok(Object.is(m1.call_clock(clk), 0.0));
+assert.equal(seenThis, undefined);
+const mutated = { constructor: () => 4.0, big: () => [] };
+let hits = 0;
+const storeSnap = { tag: () => { hits++; mutated.constructor = () => 99.0; return 1; }, write: (v) => v };
+assert.equal(m1.call_alias(storeSnap), 2);
+assert.equal(hits, 1);
+assert.throws(() => m1.call_clock({ constructor: () => { throw new TypeError('reentrant call'); }, big: () => [] }), /capability trap/);
+assert.throws(() => m1.call_clock({ constructor: () => { throw 'raw'; }, big: () => [] }), /capability trap/);
+assert.throws(() => m1.call_clock({ constructor: () => {
+  try { m1.pure_id(); } catch (e) { assert.match(e.message, /reentrant call/); }
+  return 2.0;
+}, big: () => [] }), /reentrant call/);
+assert.equal(m1.pure_id(5), 5);
+assert.equal(m1.call_clock({ constructor: () => m2.pure_id(9), big: () => [] }), 9.0);
+assert.throws(() => m1.call_clock({ constructor: () => NaN, big: () => [] }), RangeError);
+assert.throws(() => m1.call_clock({ constructor: () => Promise.resolve(1.0), big: () => [] }), TypeError);
+assert.throws(() => m1.call_clock({ constructor: () => null, big: () => [] }), TypeError);
+assert.throws(() => m1.read_big({ constructor: () => 0.0, big: () => [1, 2, 3] }, Array(65532).fill(0)), /budget exhausted/);
+let sideEffect = 0;
+const sideStore = { tag: () => 1, write: (v) => { sideEffect = v; return v; } };
+assert.throws(() => m1.write_then_read(sideStore, { constructor: () => { throw new Error('boom'); }, big: () => [] }), /capability trap/);
+assert.equal(sideEffect, 7);
+const src = { tag: () => 10, write: () => { throw new Error('src write'); } };
+const dst = { tag: () => { throw new Error('dst tag'); }, write: (v) => v + 5 };
+assert.equal(m1.use_two(src, dst), 16);
+assert.throws(() => m1.eval_order(sideStore, 0, 1), RangeError);
 """
