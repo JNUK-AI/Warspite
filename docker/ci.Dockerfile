@@ -55,6 +55,9 @@ RUN for tool in clang++ clang-format g++ gcov cmake doxygen node nm java syster;
     done \
     && python3 -m coverage --version
 
+LABEL org.opencontainers.image.source="https://github.com/JNUK-AI/Warspite" \
+      org.opencontainers.image.description="Warspite CI verification toolchain (Fedora 44, Clang C++23, syster, Z3, TLC)"
+
 ENV VANGUARD_TOOLS_DIR=/opt/vanguard-tools \
     CXX=/usr/bin/clang++ \
     ASAN_OPTIONS=detect_leaks=0

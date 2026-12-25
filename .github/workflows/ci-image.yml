@@ -30,14 +30,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push toolchain image
+      - name: Build toolchain image
         run: |
           IMAGE="ghcr.io/jnuk-ai/warspite-ci"
-          SHA_TAG="${IMAGE}:${{ github.sha }}"
-          LATEST_TAG="${IMAGE}:latest"
-          docker build -f docker/ci.Dockerfile -t "$SHA_TAG" -t "$LATEST_TAG" .
-          docker push "$SHA_TAG"
-          docker push "$LATEST_TAG"
+          docker build -f docker/ci.Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            -t "${IMAGE}:${{ github.sha }}" -t "${IMAGE}:latest" .
 
       - name: Print provisioned toolchain lock for review
         run: |
@@ -51,3 +49,9 @@ jobs:
             docker run --rm "ghcr.io/jnuk-ai/warspite-ci:${{ github.sha }}" cat /opt/vanguard-tools/toolchain.lock
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push toolchain image
+        run: |
+          IMAGE="ghcr.io/jnuk-ai/warspite-ci"
+          docker push "${IMAGE}:${{ github.sha }}"
+          docker push "${IMAGE}:latest"
