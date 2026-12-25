@@ -569,7 +569,7 @@ public:
 int main(int argc, char** argv)
 {
     if (argc != 2) {
-        std::cerr << "usage: warspite file.wsp | -\n";
+        std::cerr << "usage: warspite file.ws | -\n";
         return 2;
     }
     try {

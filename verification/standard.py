@@ -99,6 +99,17 @@ def audit(root):
     return tests
 
 
+def informative_path(rel, suffix):
+    if rel in {'.gitignore', '.gitmodules', 'models/sysml/warspite_requirements.sysml',
+               'models/sysml/warspite_verification.sysml'}:
+        return True
+    if rel == 'tools/vanguard' or rel.startswith('tools/vanguard/'):
+        return True
+    if rel.startswith('docs/assets/') and suffix in {'.webp', '.svg', '.png'}:
+        return True
+    return suffix == '.md' and not rel.startswith('src/')
+
+
 def audit_files(root,known):
     for folder in root.iterdir():
         if folder.name in {'.git', '.agents', '.aws', '.codex', 'build', '__pycache__'}:
@@ -107,12 +118,7 @@ def audit_files(root,known):
             if not path.is_file() or '__pycache__' in path.parts:
                 continue
             rel = path.relative_to(root).as_posix()
-            if rel == 'tools/vanguard' or rel.startswith('tools/vanguard/'):
-                continue
-            if rel in known or rel in {'.gitignore', '.gitmodules', 'models/sysml/warspite_requirements.sysml',
-                                      'models/sysml/warspite_verification.sysml'}:
-                continue
-            require(path.suffix == '.md' and not rel.startswith('src/'), f'untraced file {rel}')
+            require(rel in known or informative_path(rel, path.suffix), f'untraced file {rel}')
 
 
 def run():

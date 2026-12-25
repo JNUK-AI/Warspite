@@ -231,7 +231,7 @@ For a binary operator, the right operand includes only binary operators of highe
 
 ### 7.2 Command line
 
-The compiler accepts one argument. This argument is a file path or a single dash for standard input. The table assumes that the host streams operate correctly and the host has sufficient resources.
+The compiler accepts one argument. This argument is a file path or a single dash for standard input. Source files use the file extension `.ws`. The table assumes that the host streams operate correctly and the host has sufficient resources.
 
 | Condition | Exit status | Standard output | Standard error |
 | --- | --- | --- | --- |

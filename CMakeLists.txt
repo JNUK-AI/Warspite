@@ -15,7 +15,7 @@ endif()
 
 # SPEC sections 5, 7.2 and 8. Run the actual compiler from this build.
 enable_testing()
-add_test(NAME cart_module COMMAND warspite "${CMAKE_CURRENT_SOURCE_DIR}/examples/cart.wsp")
+add_test(NAME cart_module COMMAND warspite "${CMAKE_CURRENT_SOURCE_DIR}/examples/cart.ws")
 set_tests_properties(cart_module PROPERTIES TIMEOUT 10 PASS_REGULAR_EXPRESSION "as shipping" LABELS "compiler")
 
 set(WARSPITE_VANGUARD_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tools/vanguard" CACHE PATH "Path to Vanguard checkout")

@@ -27,6 +27,14 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'untraced file'):
             audit(self.root)
         orphan.unlink()
+        (self.root / 'docs/assets').mkdir(parents=True, exist_ok=True)
+        (self.root / 'docs/assets/warspite-emblem.webp').write_bytes(b'RIFF')
+        audit(self.root)
+        asset_orphan = self.root / 'docs/assets/orphan.py'
+        asset_orphan.write_text('x = 1\n')
+        with self.assertRaisesRegex(ValueError, 'untraced file'):
+            audit(self.root)
+        asset_orphan.unlink()
         (self.root / 'src/compiler/orphan.hpp').write_text('void orphan();')
         with self.assertRaisesRegex(ValueError, 'untraced file'):
             audit(self.root)

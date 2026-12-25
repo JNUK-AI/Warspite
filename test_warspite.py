@@ -12,12 +12,14 @@ class Tests(unittest.TestCase):
             return subprocess.run([compiler_path(), *args], input=data, capture_output=True, timeout=10)
 
         for result, status in [(invoke(), 2), (invoke('a', 'b'), 2),
-                               (invoke('examples/cart.wsp/missing'), 1),
+                               (invoke('examples/cart.ws/missing'), 1),
                                (invoke('-', data=b'fn'), 1)]:
             self.assertEqual(result.returncode, status)
             self.assertTrue(result.stderr)
             self.assertFalse(result.stdout)
-        path = Path('examples/cart.wsp')
+            if status == 2:
+                self.assertIn(b'file.ws | -', result.stderr)
+        path = Path('examples/cart.ws')
         result = invoke(path)
         self.assertEqual(result.returncode, 0)
         self.assertIn(b'export { $$shipping as shipping };', result.stdout)
@@ -72,7 +74,7 @@ class Tests(unittest.TestCase):
 
     def test_module(self):
         """REQ-WS-005 REQ-WS-006 REQ-WS-007"""
-        source = Path(__file__).with_name('examples').joinpath('cart.wsp').read_text()
+        source = Path(__file__).with_name('examples').joinpath('cart.ws').read_text()
         source += r"""
 fn class(x: int) -> int { return 10 - 2 - 3 * x; }
 fn square(x: int) -> int { return x * x; }

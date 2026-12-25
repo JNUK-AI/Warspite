@@ -6584,7 +6584,7 @@
       "arguments": [],
       "input": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "diagnostic": "94969dd2a6aa53a4378cabd044050b7613fa6b7910c08ca44256d3693184d7ea",
+      "diagnostic": "6e98eef9f09472a95a4014de69e27e4c8adef4a202b06656116e924fe54547aa",
       "kind": "stream"
     },
     {
@@ -6597,7 +6597,7 @@
       ],
       "input": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "diagnostic": "94969dd2a6aa53a4378cabd044050b7613fa6b7910c08ca44256d3693184d7ea",
+      "diagnostic": "6e98eef9f09472a95a4014de69e27e4c8adef4a202b06656116e924fe54547aa",
       "kind": "stream"
     },
     {
@@ -6605,11 +6605,11 @@
       "position": 12,
       "status": 1,
       "arguments": [
-        "examples/cart.wsp/missing"
+        "examples/cart.ws/missing"
       ],
       "input": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "diagnostic": "d72c19d9a6011e130f6bd7474fc0b9e592302f809c667a2c84cb52f878c43383",
+      "diagnostic": "a90c27dfc8bbe4e0008740c362b2d5e9617e31600c8745b2abf4b498507cc7d3",
       "kind": "absent"
     },
     {
@@ -6629,7 +6629,7 @@
       "position": 14,
       "status": 0,
       "arguments": [
-        "examples/cart.wsp"
+        "examples/cart.ws"
       ],
       "input": "ca7e7e2c807909b19cb6a57e026cd60fb24151a9a6a278c89dbdcd4243f93e1c",
       "output": "401c2b766632c9d8c88d3e680d65b8c85dc03815c3516322a8c0cc8d85de2077",

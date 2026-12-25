@@ -1,9 +1,34 @@
-# Warspite · language experiment 0.1
+![Warspite emblem](docs/assets/warspite-emblem.webp)
 
-Read [WS-000 Issue 0.16](WS-000.md) for the rules for writing and maintaining standards. The [verification record](verification/WS-000.md) explains the proof limits and review status. The [Issue 0.16 results](docs/reviews/WS-000-0.16-verification.md) list the regression evidence and release blockers.
+# Warspite
 
-The [language standard](SPEC.md) takes precedence over every implementation. Follow the [development rules](AGENTS.md). An unresolved behaviour or missing trace blocks conformance.
-Can a model write a small piece of application logic correctly from a signature, a few examples and one page of rules? Warspite starts with functions that take data and return data. A browser or server supplies the data and handles effects.
+**Warspite** is an experimental programming language and clean-slate strawman for replacing JavaScript in the modern world. It targets full functional parity with JavaScript whilst being engineered from first principles for efficiency, architectural cleanliness, deterministic safety, and long-term expansion.
+
+Warspite is also built deliberately for **AI-era software engineering**. JavaScript's implicit type coercions, `null`/`undefined` traps, ambient global authority, and accumulated historical quirks make both human maintenance and AI code generation error-prone. Warspite replaces those hazards with a compact unambiguous grammar, explicit function signatures, checked arithmetic, zero ambient authority, and machine-checked contracts — enabling humans and AI agents to generate, compose, and formally verify code without silent wrong answers.
+
+The draft language specification lives in [SPEC.md](SPEC.md) (`0.1`). The meta-standard [WS-000.md](WS-000.md) (`Issue 0.16` draft), [verification record](verification/WS-000.md), and [Issue 0.16 results](docs/reviews/WS-000-0.16-verification.md) govern how standards are written, proved, and reviewed. Contributors should follow [AGENTS.md](AGENTS.md).
+
+## Architectural Principles
+
+- **Coercion-free determinism:** Static types (`int`, `bool`, `text`, and homogeneous lists `[T]`), explicit boolean conditions, fixed left-to-right evaluation order, no `null` or `undefined`, and checked signed 32-bit integer arithmetic (`RangeError` on overflow instead of silent precision loss or `NaN`).
+- **AI-friendly local reasoning:** Explicit function signatures let a person or AI model call and review helpers from their interface alone without reading bodies. Inferred locals (`let` for immutable values, `var` for mutable bindings, both requiring immediate initialisation) cut visual and token clutter. Forward-only calls make call cycles impossible, and a small EBNF grammar eliminates syntactic ambiguity.
+- **Zero ambient authority and bounded execution:** Functions are pure data-in, data-out computations unless the host explicitly grants capabilities ([SPEC.md section 6](SPEC.md#6-foundation-contracts)). List inputs are snapshotted immutably without unchecked indexing. A compile-time nesting cap (`128` levels) protects the parser stack, and a per-invocation budget (`65536` charged events) bounds execution against runaway loops.
+- **Pragmatic migration path beyond JavaScript:** The C++23 compiler ([src/compiler/main.cpp](src/compiler/main.cpp)) currently emits self-contained ECMAScript modules (`.mjs`) so applications and AI agents can adopt Warspite incrementally in browsers and Node.js. Language semantics remain independent of JavaScript to support future native and bytecode backends under the same specification.
+
+## Quick Start
+
+The compiler requires C++23 and CMake 3.20 or later, with no Python or Node.js runtime dependency at compile time. Node.js 22 is used below to execute the emitted module.
+
+```sh
+cmake -S . -B build
+cmake --build build
+build/warspite examples/cart.ws > build/cart.mjs
+node --input-type=module -e 'import {shipping} from "./build/cart.mjs"; console.log(shipping([2500, 2499], false))'
+```
+
+Expected output is `495`; passing `[2500, 2500]` returns `0`. Warspite source files use the `.ws` extension. Use `build/warspite -` to compile from standard input. Keep `.ws` files as the source of truth rather than editing emitted `.mjs` files.
+
+The example in [examples/cart.ws](examples/cart.ws) demonstrates checked integer arithmetic (using minor currency units to avoid floating-point rounding), immutable `let` and mutable `var` locals, list iteration without unchecked indexing, and deterministic evaluation order:
 
 ```text
 fn subtotal(items: [int]) -> int {
@@ -23,65 +48,35 @@ fn shipping(items: [int], member: bool) -> int {
 }
 ```
 
-Amounts are cents. Refunds reduce the subtotal. Shipping is free for members, nonpositive orders and orders of at least $50. Checking the sum first means even a member's order must have a valid subtotal.
+Because `let total = subtotal(items);` executes before the conditional short-circuit, Warspite validates every list element and checks intermediate addition overflow even when `member` is `true` — rejecting corrupt inputs deterministically rather than masking them.
 
-## Try it
+## Roadmap Towards Full Parity
 
-The compiler uses C++23 and CMake 3.20 or later. It emits standalone ES modules. Compilation requires no Python or Node.js. The example uses Node.js 22 to run the result.
+Version `0.1` deliberately starts small whilst locking down safety contracts, proof obligations, and conformance testing. The planned expansion tracks both functional parity with JavaScript and measurable AI-engineering outcomes:
 
-```sh
-cmake -S . -B build
-cmake --build build
-build/warspite examples/cart.wsp > build/cart.mjs
-node --input-type=module -e 'import {shipping} from "./build/cart.mjs"; console.log(shipping([2500, 2499], false))'
-```
-
-Expect 495. Add one cent and the result becomes 0. A browser can import the same module from a module script. The generated file is self-contained. Keep the .wsp file as the source of truth.
-
-Use `build/warspite -` for standard input. The compiler rejects more than 128 nested blocks or 128 active expression parser calls. These implementation limits protect the parser stack. The invocation budget applies separately to generated code.
-
-## Writing guide for people and models
-
-- Write the function signature first. Give quantities names that convey their units. Put helpers above callers. All functions are public.
-- Choose int, bool, text or a list of one of these. Lists come from the caller. Use a loop to read them. There is no indexing.
-- Use let for a value and var for a changing local. Initialize both immediately. End simple statements with a semicolon.
-- Test a boolean directly. Compare a number explicitly. Return a value on every path.
-- Supply boundary examples alongside each task. For a threshold, test both sides and equality. Include empty inputs and consider intermediate overflow.
-- When a task needs an unsupported operation, identify the missing feature. The language has no implicit host API.
-
-See the [draft specification](SPEC.md), [example](examples/cart.wsp), [C++ compiler](src/compiler/main.cpp) and [tests](test_warspite.py).
-
-## Design bets to test
-
-Explicit signatures let a model call a helper without reading its body. Inferred locals keep repetitive type names out of the implementation. Fixed evaluation order and checked arithmetic give reviewers a concrete answer when two expressions fail. Restricting calls to earlier functions makes call cycles impossible and costs some freedom in organizing code.
-
-The current target is a gradual migration from JavaScript. Start with pricing, filters expressed as predicates, and validation. JavaScript still owns events, network calls, storage and rendering. The largest immediate gap is representing real application data.
-
-| Next experiment | Decision it should inform |
+| Milestone | Decision or Capability |
 | --- | --- |
-| Implement a form validator with named records and tagged results | Can errors carry useful data without exceptions, null or unchecked field access? |
-| Give a browser component a typed event and have it return state and requested actions | Can the host grant only the effects the component needs? |
-| Run the same examples on a second interpreter | Which rules accidentally depend on JavaScript? |
+| **Named records and tagged results** | Represent structured application data and typed errors without `null`, exceptions, or unchecked field access. |
+| **Capability-typed host effects** | Express UI events, network calls, storage, and rendering via explicit host capability grants instead of ambient globals. |
+| **Second non-JavaScript backend** | Run the same conformance suite on an independent interpreter or bytecode engine to prove backend independence under the shared `SysML` contract. |
+| **Controlled AI and runtime benchmarks** | Compare matched tasks against JavaScript and TypeScript using fixed models, tokenisers, prompts, retry budgets, and hidden tests — measuring first-pass correctness, repair tokens, silent-wrong-answer rates, cold start, memory, and warm latency. |
 
-Before expanding syntax, compare matched tasks against JavaScript and TypeScript. Fix the model, tokenizer, task prompts, examples, retry budget and hidden tests. Count first-pass correctness, total tokens including repairs and documentation, and silent wrong answers. Measure cold start, generated bytes, peak memory and warm latency at several input sizes. Time host validation separately and report budget failures. Publish failures and environment details. No efficiency advantage has been established.
+For long-lived software, semantic versioning and executable conformance examples must evolve together. Declaring `1.0` requires explicit version selection, independent conformance suites, and a migration path for breaking changes.
 
-For long-lived programs, keep versioned semantics and executable examples together. Before declaring 1.0, require a version-selection mechanism, independent conformance tests and a migration path for breaking changes. This draft can still change.
+## Verification
 
-## Vanguard leads language changes
+After cloning with `git submodule update --init`, `sh verify.sh` builds the compiler, extracts Doxygen XML symbol traces, validates the [SysML requirements](models/sysml/warspite_requirements.sysml) and [verification traces](models/sysml/warspite_verification.sysml) against [SPEC.md](SPEC.md), runs the `Z3` proofs, and executes the Python and Node conformance tests ([test_warspite.py](test_warspite.py), [test_foundations.py](test_foundations.py)). Setting `WARSPITE_SANITISE=ON` repeats the test suite on a separate `AddressSanitizer` and `UndefinedBehaviorSanitizer` build. The [traceability matrix](build/verification/traceability_matrix.md) reports requirement-to-evidence links. See [AGENTS.md](AGENTS.md) for the contributor workflow and tooling setup.
 
-Start with the [standard](SPEC.md). Resolve gaps there before updating the [SysML requirements](models/sysml/warspite_requirements.sysml). Cite the relevant clause. Add a [verification trace](models/sysml/warspite_verification.sysml), a failing example and the expected outcome before implementing the rule. Bind compiler symbols with Doxygen `@par Satisfies` sections. Keep the same requirements when adding a new backend so both implementations answer to the same contract.
-
-Run `sh verify.sh` from the project. It builds the compiler, generates Doxygen XML, runs Vanguard and executes tests with Python and Node. Set `WARSPITE_SANITISE=ON` to repeat the tests on a separate build with AddressSanitizer and UndefinedBehaviorSanitizer. This needs a compiler with both runtimes installed and `nm` to inspect the binary. Only the complete run can support release review. Require both stages to pass. The [matrix](build/verification/traceability_matrix.md) reports evidence links. It does not record the subsequent test run.
-
-The script expects the [Vanguard](https://github.com/JNUK-AI/Vanguard.git) 1.1.1 submodule in `tools/vanguard` (run `git submodule update --init tools/vanguard` after cloning) or `VANGUARD_DIR`. It requires revision `eae7e342a2ea447452ddf55796b77f170fc13114`. CMake registers the Vanguard CTest gates through `tools/vanguard/cmake/VanguardGates.cmake`. Set VANGUARD_TOOLS_DIR to a provisioned tool directory if it differs from Vanguard's .cache/verify-tools. The [Warspite lock](verification/toolchain.lock) pins the local Syster, Z3 and TLC builds for Python 3.14. Review platform changes before updating those pins.
-
-The [Z3 check](verification/smt/integer_range.py) extracts the emitted bounds and compares their interval with lossless signed narrowing from 64 to 32 bits. It requires a valid input and a counterexample for an upper bound increased by one. This proves the interval property under integer semantics. It does not prove JavaScript evaluation, guard placement, or the compiler as a whole. Nine requirements have runtime evidence alone. Four further proofs cover the [foundation contracts](SPEC.md#6-foundation-contracts).
-
-| Property | Solver obligation | Deliberate fault |
+| Property | Solver Obligation (`Z3`) | Deliberate Fault Variant |
 | --- | --- | --- |
-| [Resource bound](verification/smt/budget.py) | Initialisation and preservation of the shared counter invariant | Admit an event at zero |
-| [Snapshot safety](verification/smt/memory.py) | Preserve every validated prefix element and input storage | Read one past the end or write input |
-| [Determinism](verification/smt/determinism.py) | Exactly one control action for every modelled event and state | Evaluate both OR paths on true |
-| [Authority](verification/smt/authority.py) | No host dispatch with empty grants | Allow unresolved calls to escape |
+| [Integer range](verification/smt/integer_range.py) | Emitted bounds match lossless signed narrowing from 64-bit to 32-bit integers | Raise the upper bound by one |
+| [Resource bound](verification/smt/budget.py) | Initialisation and preservation of the `65536` charged-event counter invariant | Admit an event at zero |
+| [Snapshot safety](verification/smt/memory.py) | Preserve every validated prefix element and original input storage | Read one past the end or mutate input |
+| [Determinism](verification/smt/determinism.py) | Exactly one control action for every modelled event and state | Evaluate both OR paths on `true` |
+| [Authority](verification/smt/authority.py) | No host dispatch permitted with empty capability grants | Allow unresolved calls to escape |
 
-Each check requires an unsatisfiable counterexample query, a satisfiable witness and a satisfiable faulty case. The scripts also check representative compiler output or rejection behaviour. These are model proofs with runtime regression tests. They do not establish that every generated module implements the model. The C++ compiler, proof encoding, JavaScript engine and supported host environment remain trusted. Keep the compiler and runtime tests in the same verification run.
+Each proof requires an unsatisfiable counterexample query, a satisfiable witness, and a satisfiable faulty case alongside representative compiler regression checks. These are model proofs paired with runtime tests — they do not prove that every emitted module implements the model. The C++ compiler, proof encoding, JavaScript engine, and host environment remain part of the trusted computing base.
+
+## Naming
+
+**Warspite** is named after **HMS *Warspite* (03)** (*"The Grand Old Lady"*, motto *Belli Dura Despicio* — *"I despise the hard knocks of war"*), in keeping with the [JNUK-AI](https://github.com/JNUK-AI) Royal Navy naming tradition. Like the battleship, the project pairs resilience under heavy loads with clean foundational engineering designed for thorough modernisation over time — replacing fragile legacy conventions with precision, determinism, and verifiable safety.

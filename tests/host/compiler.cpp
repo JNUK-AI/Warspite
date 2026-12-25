@@ -77,8 +77,8 @@ int run()
     if (!rejected(blocks + "if true {}" + string(127, '}') + "return 1;}"))
         return 1;
     char command[] { "warspite" };
-    char missing[] { "examples/cart.wsp/missing" };
-    char cart[] { "examples/cart.wsp" };
+    char missing[] { "examples/cart.ws/missing" };
+    char cart[] { "examples/cart.ws" };
     char* invalid[] = { command, missing, nullptr };
     char* valid[] = { command, cart, nullptr };
     if ((warspiteCommand(1, invalid) != 2) || (warspiteCommand(2, invalid) != 1))
