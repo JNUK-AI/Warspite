@@ -1,6 +1,7 @@
 # Normative clause numbers for support code and configuration.
 [files]
 "CMakeLists.txt" = ["18"]
+"LICENSE" = ["18"]
 "Doxyfile" = ["18"]
 "vanguard.toml" = ["18"]
 "verify.sh" = ["18"]

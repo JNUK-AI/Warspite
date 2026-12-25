@@ -80,3 +80,7 @@ Each proof requires an unsatisfiable counterexample query, a satisfiable witness
 ## Naming
 
 **Warspite** is named after **HMS *Warspite* (03)** (*"The Grand Old Lady"*, motto *Belli Dura Despicio* — *"I despise the hard knocks of war"*), in keeping with the [JNUK-AI](https://github.com/JNUK-AI) Royal Navy naming tradition. Like the battleship, the project pairs resilience under heavy loads with clean foundational engineering designed for thorough modernisation over time — replacing fragile legacy conventions with precision, determinism, and verifiable safety.
+
+## Licence
+
+Warspite (including its compiler, standards, models, and proofs) is released under the [MIT License](LICENSE). ECMAScript modules emitted by the Warspite compiler, including embedded runtime guards, are unencumbered by Warspite's copyright notice requirement.
