@@ -1,12 +1,12 @@
 /// Tests of the compiler on the host.
 namespace host {
 /// @par Satisfies
-/// REQ-WS-001-033 REQ-WS-001-066 REQ-WS-001-052 REQ-WS-001-017
+/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-089 REQ-WS-001-017
 int run();
 }
 
 /// @par Satisfies
-/// REQ-WS-001-033 REQ-WS-001-066 REQ-WS-001-052 REQ-WS-001-017
+/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-089 REQ-WS-001-017
 int main()
 {
     return host::run();
@@ -20,7 +20,7 @@ int main()
 namespace host {
 
 /// @par Satisfies
-/// REQ-WS-001-019 REQ-WS-001-054 REQ-WS-001-056 REQ-WS-001-024 REQ-WS-001-053 REQ-WS-001-033 REQ-WS-001-055
+/// REQ-WS-001-019 REQ-WS-001-091 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-093 REQ-WS-001-033 REQ-WS-001-055
 bool rejected(const std::string& source)
 {
     try {
@@ -32,7 +32,7 @@ bool rejected(const std::string& source)
 }
 
 /// @par Satisfies
-/// REQ-WS-001-019 REQ-WS-001-054 REQ-WS-001-056 REQ-WS-001-024 REQ-WS-001-053 REQ-WS-001-055
+/// REQ-WS-001-019 REQ-WS-001-091 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-093 REQ-WS-001-055
 bool allRejected(const std::vector<const char*>& cases)
 {
     for (const char* source : cases) {
@@ -44,7 +44,7 @@ bool allRejected(const std::vector<const char*>& cases)
 }
 
 /// @par Satisfies
-/// REQ-WS-001-019 REQ-WS-001-054 REQ-WS-001-056 REQ-WS-001-024 REQ-WS-001-053 REQ-WS-001-055
+/// REQ-WS-001-019 REQ-WS-001-091 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-093 REQ-WS-001-055
 bool invalidSources()
 {
     return allRejected({ "", "\xff", "\xc2", "\xed\xa0\x80", "\xe0\x80\x80", "\xf0\x80\x80\x80", "\xf4\x90\x80\x80",
@@ -68,7 +68,7 @@ bool invalidSources()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-053 REQ-WS-001-054 REQ-WS-001-055 REQ-WS-001-067 REQ-WS-001-068 REQ-WS-001-069
+/// REQ-WS-001-093 REQ-WS-001-091 REQ-WS-001-055 REQ-WS-001-067 REQ-WS-001-098 REQ-WS-001-069
 bool invalidCapabilities()
 {
     return allRejected({ "fn capability() -> int { return 0; }",
@@ -95,7 +95,7 @@ bool invalidCapabilities()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-019 REQ-WS-001-054 REQ-WS-001-056 REQ-WS-001-024 REQ-WS-001-053 REQ-WS-001-055
+/// REQ-WS-001-019 REQ-WS-001-091 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-093 REQ-WS-001-055
 bool invalidStatements()
 {
     for (const char* statement : { "return 01;", "return 2147483648;", "return 01i64;", "return 9223372036854775808i64;",
@@ -111,7 +111,7 @@ bool invalidStatements()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-056 REQ-WS-001-064 REQ-WS-001-065 REQ-WS-001-050
+/// REQ-WS-001-092 REQ-WS-001-064 REQ-WS-001-097 REQ-WS-001-050
 bool invalidTypeCases()
 {
     return allRejected({ "fn f(a: f64, b: f64) -> bool { return a == b; }",
@@ -138,7 +138,7 @@ bool invalidTypeCases()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-020 REQ-WS-001-026 REQ-WS-001-057 REQ-WS-001-060 REQ-WS-001-053 REQ-WS-001-064
+/// REQ-WS-001-020 REQ-WS-001-026 REQ-WS-001-090 REQ-WS-001-092 REQ-WS-001-093 REQ-WS-001-064
 bool validSources()
 {
     const std::string source = "// line\r\nrecord Pair { a: i64, b: f64, }\r"
@@ -174,28 +174,33 @@ bool validSources()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-067 REQ-WS-001-082 REQ-WS-001-069 REQ-WS-001-070
+/// REQ-WS-001-067 REQ-WS-001-098 REQ-WS-001-069 REQ-WS-001-088
 bool validCapabilities()
 {
     const std::string source = "record Pair { a: i64, b: f64 }\n"
                                "capability Clock { fn now_ms() -> i64; fn snap(snap: int, then: int) -> Pair; }\n"
-                               "capability Store { fn ping() -> int; fn put(k: text, v: int) -> int; }\n"
+                               "capability Store { fn ping() -> int; fn put(k: text, v: int) -> int; fn send(bs: bytes, n: int) -> bytes; }\n"
                                "fn zero_pure() -> int { return 1; }\n"
                                "fn pair_caps(a: Store, b: Store) -> int { return a.ping() + b.put(\"k\", zero_pure()); }\n"
-                               "fn use_caps(c: Clock, s: Store) -> i64 { let t = c.now_ms(); let p = c.snap(pair_caps(s, s), 2); return t + p.a; }";
+                               "fn use_caps(c: Clock, s: Store) -> i64 { let t = c.now_ms(); let p = c.snap(pair_caps(s, s), 2); let r = s.send(Bytes::empty(), 1); return t + p.a + I64::from_int(Bytes::len(r)); }";
     const std::string module = compiler::Compiler { }.compile(source);
     return module.contains("const $Caps = {") && module.contains("function $CallCap(") && module.contains("Object.create(null)");
 }
 
 /// @par Satisfies
-/// REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085 REQ-WS-001-071
+/// REQ-WS-001-099 REQ-WS-001-084 REQ-WS-001-100 REQ-WS-001-089 REQ-WS-001-102 REQ-WS-001-103
 bool invalidCollections()
 {
     const std::string deep = std::string(127, '[') + "int" + std::string(127, ']');
     return allRejected({
                "record List { x: int } fn f() -> int { return 1; }",
+               "record Bytes { x: int } fn f() -> int { return 1; }",
+               "record Map { x: int } fn f() -> int { return 1; }",
+               "fn bytes() -> int { return 0; }",
                "fn f() -> int { let x = List { a: 1 }; return 0; }",
                "fn f() -> int { let x = Text { a: 1 }; return 0; }",
+               "fn f() -> int { let x = Bytes { a: 1 }; return 0; }",
+               "fn f() -> int { let x = Map { a: 1 }; return 0; }",
                "fn f() -> int { return List::Variant; }",
                "fn f() -> [int] { return []; }",
                "fn f() -> [int] { return List::empty(); }",
@@ -207,31 +212,51 @@ bool invalidCollections()
                "fn f() -> text { return \"a\" + \"b\"; }",
                "fn f(a: [f64], b: [f64]) -> bool { return a == b; }",
                "record R { v: f64 } fn f(a: Option<R>, b: Option<R>) -> bool { return a == b; }",
+               "fn f() -> bytes { return Bytes::empty; }",
+               "fn f() -> bytes { return Bytes::empty(1); }",
+               "fn f() -> bytes { return Bytes::nope(); }",
+               "fn f() -> Option<bytes> { return Bytes::from_list(); }",
+               "fn f() -> bytes { return Bytes<int>::empty(); }",
+               "fn f() -> Map<int, int> { return Map::empty(); }",
+               "fn f() -> Map<int, int> { return Map<int, int>::empty; }",
+               "fn f() -> Map<int, int> { return Map<int, int>::nope(); }",
+               "fn f() -> int { return Map::len(); }",
+               "fn f() -> int { return Map::len(42); }",
+               "fn f(m: Map<int, int, int>) -> int { return 0; }",
+               "fn f(m: Option<Map<f64, int>>) -> int { return 0; }",
+               "fn f(m: [Map<[int], int>]) -> int { return 0; }",
+               "fn f(m: Map<int, f64>) -> bool { return m == m; }",
+               "capability C { fn a() -> int; } fn f(m: Map<int, C>) -> int { return 0; }",
+               "capability C { fn a() -> int; } fn f(m: Map<C, int>) -> int { return 0; }",
            })
         && rejected("fn f() -> int { let x = Option<" + deep + ">::None; return 0; }")
+        && rejected("fn f() -> int { let x = Map<int, " + deep + ">::empty(); return 0; }")
         && rejected("fn f(x: " + deep + ") -> int { let y = [x]; return 0; }")
         && rejected("fn f(x: " + deep + ") -> int { let y = List::slice(x, 0, 0); return 0; }");
 }
 
 /// @par Satisfies
-/// REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085 REQ-WS-001-086
+/// REQ-WS-001-099 REQ-WS-001-084 REQ-WS-001-100 REQ-WS-001-101 REQ-WS-001-102 REQ-WS-001-103 REQ-WS-001-104
 bool validCollections()
 {
-    std::string dag = "record R0 { a: int, b: int }\n";
+    std::string dag = "record R0 { a: int, b: bytes, m: Map<int, text> }\n";
     for (int i = 1; i <= 40; ++i) {
         const std::string prev = "R" + std::to_string(i - 1);
         dag += "record R" + std::to_string(i) + " { a: " + prev + ", b: " + prev + " }\n";
     }
-    dag += "union TokenKind { List, Text }\n"
+    dag += "union TokenKind { List, Text, Bytes, Map }\n"
            "fn same(x: R40, y: R40) -> bool { return x == y; }\n"
            "fn ops(s: text) -> Option<[int]> { let e = List<int>::empty(); let xs = [Text::len(s), 1,]; let ys = List::push(xs, 2); let zs = List::concat(e, ys); let ok = List::is_empty(zs); let h = List::get(zs, 0); return List::slice(zs, 0, List::len(zs)); }\n"
+           "fn bops(s: text) -> Option<text> { let e = Bytes::empty(); let bp = Bytes::push(e, 65); let bl = Bytes::from_list([65, 66]); let n = Bytes::len(e) + List::len(Bytes::to_list(e)); let empty = Bytes::is_empty(e); let g = Bytes::get(e, 0); let sl = Bytes::slice(e, 0, 0); let u = Bytes::from_utf8(s); let c = Bytes::concat(e, e); return Bytes::to_utf8(c); }\n"
+           "fn mops(m: Map<int, bytes>) -> bool { let e = Map<int, bytes>::empty(); let m1 = Map::set(e, 1, Bytes::empty()); let m2 = Map::remove(m1, 2); let h = Map::contains_key(m2, 1); let g = Map::get(m2, 1); let ks = Map::keys(m2); let vs = Map::values(m2); let n = Map::len(m2); let em = Map::is_empty(e); return (m == m2) && h && em; }\n"
            "fn euro() -> text { return \"\xe2\x82\xac\"; }";
     const std::string module = compiler::Compiler { }.compile(dag);
-    return module.contains("function $ChargeN(") && module.contains("function $Eq(") && module.contains("function $text(");
+    return module.contains("function $ChargeN(") && module.contains("function $Eq(") && module.contains("function $text(")
+        && module.contains("function $CheckBytes(") && module.contains("function $CheckMap(") && module.contains("function $Out(");
 }
 
 /// @par Satisfies
-/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-071
+/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-089
 bool checkDepthLimits()
 {
     const std::string prefix = "fn f() -> int { return ";
@@ -279,7 +304,7 @@ bool checkCli()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-071 REQ-WS-001-017
+/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-089 REQ-WS-001-017
 int run()
 {
     if (!invalidSources() || !invalidCapabilities() || !invalidStatements() || !invalidTypeCases() || !invalidCollections()) {

@@ -310,7 +310,10 @@ def language_inventory(output):
                     'verification/smt/capability_boundary.py',
                     'verification/smt/collection_bounds.py',
                     'verification/smt/structural_equality.py',
-                    'src/compiler/runtime.hpp','src/compiler/lexer.hpp',
+                    'verification/smt/bytes_utf8.py',
+                    'verification/smt/canonical_map.py',
+                    'src/compiler/runtime.hpp','src/compiler/runtime_collections.hpp',
+                    'src/compiler/lexer.hpp',
                     'src/compiler/types.hpp','src/compiler/expr.hpp',
                     'src/compiler/collections.hpp',
                     'src/compiler/calls.hpp','src/compiler/parser.hpp',
@@ -323,8 +326,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==52,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(52 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==55,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(55 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 

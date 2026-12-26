@@ -15,7 +15,7 @@ namespace compiler {
 
 /// Emit the module-level type descriptor table for user records and unions.
 /// @par Satisfies
-/// REQ-WS-001-075
+/// REQ-WS-001-093
 inline std::string emitTypesTable(const ModuleEnv& env)
 {
     std::string out = "const $Types = {";
@@ -25,9 +25,9 @@ inline std::string emitTypesTable(const ModuleEnv& env)
             const std::string& name = env.typeOrder[i];
             const TypeDecl& decl = env.types.at(name);
             if (decl.isRecord) {
-                appendRecordSpec(out, name, decl.fields);
+                appendRecordSpec(out, name, decl.fields, decl.boundaryClone);
             } else {
-                appendUnionSpec(out, name, decl.variants);
+                appendUnionSpec(out, name, decl.variants, decl.boundaryClone);
             }
             out += (i + 1 < env.typeOrder.size()) ? ",\n" : "\n";
         }
@@ -38,7 +38,7 @@ inline std::string emitTypesTable(const ModuleEnv& env)
 
 /// Emit the disjoint module-level capability operation table.
 /// @par Satisfies
-/// REQ-WS-001-075
+/// REQ-WS-001-093
 inline std::string emitCapsTable(const ModuleEnv& env)
 {
     std::string out = "const $Caps = {";
@@ -56,7 +56,7 @@ inline std::string emitCapsTable(const ModuleEnv& env)
 
 /// Emit one exported wrapper with non-reentrancy and arity guards.
 /// @par Satisfies
-/// REQ-WS-001-075
+/// REQ-WS-001-093
 inline void emitFunctionWrapper(
     std::string& bodyOut,
     const ModuleEnv& env,
@@ -70,14 +70,19 @@ inline void emitFunctionWrapper(
     bodyOut += "  $Active = true;\n  try {\n";
     bodyOut += "    if (arguments.length !== " + std::to_string(env.locals.size()) + ") throw new TypeError(\"argument count\");\n";
     bodyOut += "    const b = {left: 65536};\n";
-    bodyOut += "    return $" + env.currentFunction + "(" + checks + ");\n";
+    const std::string call = "$" + env.currentFunction + "(" + checks + ")";
+    if (needsBoundaryClone(env, env.resultType)) {
+        bodyOut += "    return $Out(b, " + call + ", \"" + env.resultType + "\");\n";
+    } else {
+        bodyOut += "    return " + call + ";\n";
+    }
     bodyOut += "  } finally {\n    $Active = false;\n    $Reentered = false;\n  }\n}\n";
 }
 
 /// Parse one function declaration and emit its exported wrapper and checked
 /// body.
 /// @par Satisfies
-/// REQ-WS-001-075
+/// REQ-WS-001-093
 inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
 {
     lex.need("fn");
@@ -121,7 +126,7 @@ inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
     env.functions.emplace(env.currentFunction, std::move(sig));
 }
 
-/// Compile Warspite 0.4 source modules into standalone ECMAScript modules.
+/// Compile Warspite 0.5 source modules into standalone ECMAScript modules.
 /// @par Satisfies
 /// REQ-WS-001-017
 class Compiler final {

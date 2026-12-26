@@ -26,15 +26,15 @@ def check_lowering():
         'const out = Object.create(null);',
         'Object.defineProperty(out, k, {',
         'return Object.freeze(out);',
-        'raw = Reflect.apply(cap[op], undefined, args);',
+        'raw = Reflect.apply(cap[op], undefined, outArgs);',
         'throw new TypeError($Reentered ? "reentrant call" : "capability trap");',
         'if ($Reentered) throw new TypeError("reentrant call");',
         'return $Check(b, raw, returnType);',
     ):
         if token not in js:
-            raise ValueError('Missing 0.3 capability boundary lowering token: ' + token)
+            raise ValueError('Missing 0.5 capability boundary lowering token: ' + token)
     # Verify return $Check executes strictly outside the Reflect.apply try/catch block.
-    call_body = js.split('function $CallCap(b, cap, op, args, returnType) {', 1)[1].split('\n}', 1)[0]
+    call_body = js.split('function $CallCap(b, cap, op, args, argTypes, returnType) {', 1)[1].split('\n}', 1)[0]
     catch_idx = call_body.index('} catch')
     reent_idx = call_body.index('if ($Reentered)')
     check_idx = call_body.index('return $Check(b, raw, returnType);')

@@ -57,8 +57,12 @@ struct TypeDecl final {
     std::vector<std::pair<std::string, std::string>> variants;
     /// True when every nested scalar leaf excludes f64.
     /// @par Satisfies
-    /// REQ-WS-001-085
+    /// REQ-WS-001-100
     bool equatable = true;
+    /// True when any nested value requires outgoing boundary cloning.
+    /// @par Satisfies
+    /// REQ-WS-001-100
+    bool boundaryClone = false;
 };
 
 /// Describe one user-declared capability interface of synchronous host
@@ -110,16 +114,24 @@ struct ModuleEnv final {
     std::string resultType;
     /// Counter for fresh match scrutinee temporaries inside one function.
     /// @par Satisfies
-    /// REQ-WS-001-080
+    /// REQ-WS-001-097
     std::size_t matchCounter = 0;
 };
 
-/// Return true when a token names one of the five scalar types.
+/// Return true when a token names one of the six scalar types.
 /// @par Satisfies
-/// REQ-WS-001-080
+/// REQ-WS-001-097
 inline bool isScalarType(const std::string& tok)
 {
-    return (tok == "int") || (tok == "i64") || (tok == "f64") || (tok == "bool") || (tok == "text");
+    return (tok == "int") || (tok == "i64") || (tok == "f64") || (tok == "bool") || (tok == "text") || (tok == "bytes");
+}
+
+/// Return true when a token names a valid associative map key type.
+/// @par Satisfies
+/// REQ-WS-001-100
+inline bool isMapKeyType(const std::string& tok)
+{
+    return (tok == "int") || (tok == "i64") || (tok == "bool") || (tok == "text") || (tok == "bytes");
 }
 
 /// Consume a valid lowercase value name and enforce scope freshness when
@@ -156,7 +168,7 @@ inline void checkWritableBinding(const Lexer& lex, const ModuleEnv& env,
 
 /// Return true when a name refers to a declared capability interface.
 /// @par Satisfies
-/// REQ-WS-001-082
+/// REQ-WS-001-098
 inline bool isCapabilityType(const ModuleEnv& env, const std::string& typeStr)
 {
     return env.capabilities.contains(typeStr);
@@ -165,7 +177,7 @@ inline bool isCapabilityType(const ModuleEnv& env, const std::string& typeStr)
 /// Return true when an UpperCamelCase name is already declared as a type or
 /// capability.
 /// @par Satisfies
-/// REQ-WS-001-082
+/// REQ-WS-001-098
 inline bool isDeclaredTypeOrCap(const ModuleEnv& env, const std::string& name)
 {
     return env.types.contains(name) || env.capabilities.contains(name);
@@ -184,7 +196,7 @@ inline void requireDataBindingType(const Lexer& lex, const ModuleEnv& env,
 
 /// Enforce the 128-level maximum nesting depth for composite type expressions.
 /// @par Satisfies
-/// REQ-WS-001-071
+/// REQ-WS-001-089
 inline void checkTypeDepth(const Lexer& lex, std::size_t nextDepth)
 {
     if (nextDepth > 128) {
@@ -194,7 +206,7 @@ inline void checkTypeDepth(const Lexer& lex, std::size_t nextDepth)
 
 /// Compute the maximum syntactic nesting depth of a canonical type string.
 /// @par Satisfies
-/// REQ-WS-001-071
+/// REQ-WS-001-089
 inline std::size_t measureTypeDepth(const std::string& typeStr)
 {
     std::size_t depth = 0;
@@ -219,7 +231,7 @@ inline std::size_t measureTypeDepth(const std::string& typeStr)
 /// Reject constructed or inferred composite type strings deeper than 128
 /// levels.
 /// @par Satisfies
-/// REQ-WS-001-071
+/// REQ-WS-001-089
 inline void checkConstructedTypeDepth(const Lexer& lex,
     const std::string& typeStr)
 {
@@ -228,16 +240,17 @@ inline void checkConstructedTypeDepth(const Lexer& lex,
     }
 }
 
-/// Split the top-level arguments of a canonical Result type string.
+/// Split the top-level arguments of a canonical Result or Map type string.
 /// @par Satisfies
-/// REQ-WS-001-080
-inline bool splitResultType(const std::string& typeStr, std::string& okType,
-    std::string& errType)
+/// REQ-WS-001-097
+inline bool splitBinaryType(const std::string& typeStr,
+    const std::string& prefix, std::string& firstOut,
+    std::string& secondOut)
 {
-    if (!typeStr.starts_with("Result<") || !typeStr.ends_with(">")) {
+    if (!typeStr.starts_with(prefix) || !typeStr.ends_with(">")) {
         return false;
     }
-    const std::string inner = typeStr.substr(7, typeStr.size() - 8);
+    const std::string inner = typeStr.substr(prefix.size(), typeStr.size() - prefix.size() - 1);
     int depth = 0;
     for (std::size_t i = 0; i < inner.size(); ++i) {
         const char ch = inner[i];
@@ -247,13 +260,13 @@ inline bool splitResultType(const std::string& typeStr, std::string& okType,
             --depth;
         } else if ((ch == ',') && (depth == 0)) {
             const std::size_t start = inner.find_first_not_of(' ', i + 1);
-            okType.assign(inner, 0, i);
+            firstOut.assign(inner, 0, i);
             if (start == std::string::npos) {
-                errType.clear();
+                secondOut.clear();
             } else {
-                errType.assign(inner, start, std::string::npos);
+                secondOut.assign(inner, start, std::string::npos);
             }
-            return !okType.empty() && !errType.empty();
+            return !firstOut.empty() && !secondOut.empty();
         } else {
             // Keep scanning until a top-level comma separates both arguments.
         }
@@ -263,15 +276,15 @@ inline bool splitResultType(const std::string& typeStr, std::string& okType,
 
 /// State entry for iterative parsing of nested composite type expressions.
 /// @par Satisfies
-/// REQ-WS-001-080
+/// REQ-WS-001-097
 struct TypeFrame final {
-    /// Constructor kind code: 0 list, 1 option, 2 result first, 3 result second.
+    /// Constructor kind: 0 list, 1 option, 2/3 result, 4/5 map.
     /// @par Satisfies
-    /// REQ-WS-001-080
+    /// REQ-WS-001-097
     int kind = 0;
-    /// Completed first argument when kind equals 3.
+    /// Completed first argument when kind equals 3 or 5.
     /// @par Satisfies
-    /// REQ-WS-001-080
+    /// REQ-WS-001-097
     std::string first;
 };
 
@@ -295,7 +308,7 @@ inline std::string parseTypeLeaf(Lexer& lex, const ModuleEnv& env)
 
 /// Advance past one opening composite type constructor or leaf type.
 /// @par Satisfies
-/// REQ-WS-001-080
+/// REQ-WS-001-097
 inline bool openTypeStep(Lexer& lex, const ModuleEnv& env,
     std::vector<TypeFrame>& stack, std::string& current)
 {
@@ -316,6 +329,12 @@ inline bool openTypeStep(Lexer& lex, const ModuleEnv& env,
         stack.push_back(TypeFrame { 2, { } });
         return true;
     }
+    if (lex.token == "Map") {
+        lex.advance();
+        lex.need("<");
+        stack.push_back(TypeFrame { 4, { } });
+        return true;
+    }
     current = parseTypeLeaf(lex, env);
     return false;
 }
@@ -323,7 +342,7 @@ inline bool openTypeStep(Lexer& lex, const ModuleEnv& env,
 /// Parse one type expression iteratively while enforcing the 128-level depth
 /// limit.
 /// @par Satisfies
-/// REQ-WS-001-080
+/// REQ-WS-001-097
 inline std::string parseType(Lexer& lex, const ModuleEnv& env)
 {
     std::vector<TypeFrame> stack;
@@ -345,22 +364,26 @@ inline std::string parseType(Lexer& lex, const ModuleEnv& env)
         } else if (frame.kind == 1) {
             lex.need(">");
             current = "Option<" + current + ">";
-        } else if (frame.kind == 2) {
+        } else if ((frame.kind == 2) || (frame.kind == 4)) {
+            if ((frame.kind == 4) && !isMapKeyType(current)) {
+                lex.fail("invalid map key type " + current);
+            }
             lex.need(",");
-            frame.kind = 3;
+            frame.kind = (frame.kind == 2) ? 3 : 5;
             frame.first = std::move(current);
             stack.push_back(std::move(frame));
             expectingType = true;
         } else {
             lex.need(">");
-            current = "Result<" + frame.first + ", " + current + ">";
+            const std::string head = (frame.kind == 3) ? "Result<" : "Map<";
+            current = head + frame.first + ", " + current + ">";
         }
     }
 }
 
 /// Enqueue direct child types of one composite type or verify leaf equatability.
 /// @par Satisfies
-/// REQ-WS-001-085
+/// REQ-WS-001-100
 inline bool stepEquatableType(const ModuleEnv& env, const std::string& cur,
     std::vector<std::string>& pending)
 {
@@ -372,22 +395,23 @@ inline bool stepEquatableType(const ModuleEnv& env, const std::string& cur,
         pending.push_back(cur.substr(7, cur.size() - 8));
         return true;
     }
-    std::string okT;
-    std::string errT;
-    if (splitResultType(cur, okT, errT)) {
-        pending.push_back(std::move(okT));
-        pending.push_back(std::move(errT));
+    std::string firstT;
+    std::string secondT;
+    if (splitBinaryType(cur, "Result<", firstT, secondT)
+        || splitBinaryType(cur, "Map<", firstT, secondT)) {
+        pending.push_back(std::move(firstT));
+        pending.push_back(std::move(secondT));
         return true;
     }
     if (env.types.contains(cur)) {
         return env.types.at(cur).equatable;
     }
-    return (cur == "int") || (cur == "i64") || (cur == "bool") || (cur == "text");
+    return isMapKeyType(cur);
 }
 
 /// Return true when a canonical type contains no f64 leaf at any depth.
 /// @par Satisfies
-/// REQ-WS-001-085
+/// REQ-WS-001-100
 inline bool isEquatable(const ModuleEnv& env, const std::string& typeStr)
 {
     std::vector<std::string> pending { typeStr };
@@ -401,10 +425,56 @@ inline bool isEquatable(const ModuleEnv& env, const std::string& typeStr)
     return true;
 }
 
+/// Enqueue direct child types or return true when a type requires cloning.
+/// @par Satisfies
+/// REQ-WS-001-100
+inline bool stepBoundaryCloneType(const ModuleEnv& env, const std::string& cur,
+    std::vector<std::string>& pending)
+{
+    if ((cur == "bytes") || cur.starts_with("Map<")) {
+        return true;
+    }
+    if (cur.starts_with("[")) {
+        pending.push_back(cur.substr(1, cur.size() - 2));
+        return false;
+    }
+    if (cur.starts_with("Option<")) {
+        pending.push_back(cur.substr(7, cur.size() - 8));
+        return false;
+    }
+    std::string okT;
+    std::string errT;
+    if (splitBinaryType(cur, "Result<", okT, errT)) {
+        pending.push_back(std::move(okT));
+        pending.push_back(std::move(errT));
+        return false;
+    }
+    if (env.types.contains(cur)) {
+        return env.types.at(cur).boundaryClone;
+    }
+    return false;
+}
+
+/// Return true when a canonical type contains bytes or Map at any depth.
+/// @par Satisfies
+/// REQ-WS-001-100
+inline bool needsBoundaryClone(const ModuleEnv& env, const std::string& typeStr)
+{
+    std::vector<std::string> pending { typeStr };
+    while (!pending.empty()) {
+        const std::string cur = std::move(pending.back());
+        pending.pop_back();
+        if (stepBoundaryCloneType(env, cur, pending)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// Parse one function parameter type allowing a declared capability name at top
 /// level.
 /// @par Satisfies
-/// REQ-WS-001-082
+/// REQ-WS-001-098
 inline std::string parseParamType(Lexer& lex, const ModuleEnv& env)
 {
     const std::string tok = lex.token;
@@ -443,6 +513,9 @@ inline void parseRecordDecl(Lexer& lex, ModuleEnv& env)
         const std::string ft = parseType(lex, env);
         if (!isEquatable(env, ft)) {
             decl.equatable = false;
+        }
+        if (needsBoundaryClone(env, ft)) {
+            decl.boundaryClone = true;
         }
         decl.fields.emplace_back(field, ft);
         if (!lex.take(",")) {
@@ -484,6 +557,9 @@ inline void parseUnionDecl(Lexer& lex, ModuleEnv& env)
             payload = parseType(lex, env);
             if (!isEquatable(env, payload)) {
                 decl.equatable = false;
+            }
+            if (needsBoundaryClone(env, payload)) {
+                decl.boundaryClone = true;
             }
             lex.need(")");
         }
@@ -599,7 +675,7 @@ inline bool findRecordField(const ModuleEnv& env, const std::string& recType,
 
 /// Look up a variant payload for built-in Option and Result types.
 /// @par Satisfies
-/// REQ-WS-001-080
+/// REQ-WS-001-097
 inline bool lookupBuiltinVariant(const std::string& typeStr,
     const std::string& variant, bool& hasPayload,
     std::string& payloadType, bool& matched)
@@ -620,7 +696,7 @@ inline bool lookupBuiltinVariant(const std::string& typeStr,
     }
     std::string okT;
     std::string errT;
-    if (splitResultType(typeStr, okT, errT)) {
+    if (splitBinaryType(typeStr, "Result<", okT, errT)) {
         if ((variant == "Ok") || (variant == "Err")) {
             hasPayload = true;
             payloadType = (variant == "Ok") ? okT : errT;

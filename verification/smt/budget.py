@@ -32,7 +32,7 @@ for token in (
     'for (const [k, ft] of spec.fields) {\n      $Charge(b);',
     'if (!$Plain(x)) throw new TypeError("expected union");\n  $Charge(b);',
     'for (const k of ops) {\n    $Charge(b);',
-    'function $CallCap(b, cap, op, args, returnType) {\n  $Charge(b);',
+    'function $CallCap(b, cap, op, args, argTypes, returnType) {\n  $Charge(b);',
     'return $read_clock(b, _c);',
     'if ($M0.tag === "Some") {',
 ):
@@ -74,3 +74,13 @@ prove('charge_n_04',
       And(bulk_dom, left == 10, used == 65526, bulk_n == 10, bulk_next_left == 0),
       And(bulk_dom, left == 10, used == 65526, bulk_n == 11,
           Not(invariant(left - bulk_n, used + bulk_n))))
+# 0.5 outgoing $Out clone, pre-scan from_list, and absent-key Map::remove conservation.
+out_n = Ints('out_n')[0]
+out_ok = out_n <= bulk_next_left
+out_next_left = If(out_ok, bulk_next_left - out_n, bulk_next_left)
+out_next_used = If(out_ok, bulk_next_used + out_n, bulk_next_used)
+prove('out_clone_05',
+      And(bulk_dom, out_n >= 0, out_n <= 65536, Not(invariant(out_next_left, out_next_used))),
+      And(bulk_dom, left == 20, used == 65516, bulk_n == 10, out_n == 10, out_next_left == 0),
+      And(bulk_dom, left == 20, used == 65516, bulk_n == 10, out_n == 11,
+          Not(invariant(bulk_next_left - out_n, bulk_next_used + out_n))))

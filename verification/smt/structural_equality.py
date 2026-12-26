@@ -11,6 +11,8 @@ record Entry { tag: text, value: int }
 record Pair { first: [int], second: [int] }
 fn same_entry(a: Entry, b: Entry) -> bool { return a == b; }
 fn same_pair(a: Pair, b: Pair) -> bool { return a == b; }
+fn same_bytes(a: bytes, b: bytes) -> bool { return a == b; }
+fn same_map(a: Map<text, bytes>, b: Map<text, bytes>) -> bool { return a == b; }
 """
 
 
@@ -19,12 +21,14 @@ def check_lowering():
     for token in (
         'function $Eq(b, left, right, type) {',
         'const stack = [];',
-        '$SplitResult(',
+        '$SplitPair(',
         '$Eq(b, _a, _b, "Entry")',
         '$Eq(b, _a, _b, "Pair")',
+        '$Eq(b, _a, _b, "bytes")',
+        '$Eq(b, _a, _b, "Map<text, bytes>")',
     ):
         if token not in js:
-            raise ValueError('Missing 0.4 structural equality lowering token: ' + token)
+            raise ValueError('Missing 0.5 structural equality lowering token: ' + token)
     eq_body = js.split('function $Eq(b, left, right, type) {', 1)[1].split('\nfunction ', 1)[0]
     if 'left === right' in eq_body or 'if (a === c) return true' in eq_body:
         raise ValueError('$Eq must not short-circuit on object reference identity')
@@ -32,6 +36,7 @@ def check_lowering():
         'fn f(a: f64, b: f64) -> bool { return a == b; }',
         'record R { x: f64 } fn f(a: Option<R>, b: Option<R>) -> bool { return a == b; }',
         'union U { A(f64), B } fn f(a: [U], b: [U]) -> bool { return a == b; }',
+        'fn f(a: Map<text, f64>, b: Map<text, f64>) -> bool { return a == b; }',
     ):
         try:
             compile_source(bad)

@@ -26,13 +26,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.stdout, invoke('-', data=path.read_bytes()).stdout)
 
     def test_grammar(self):
-        """REQ-WS-001-073"""
+        """REQ-WS-001-091"""
         for source in ['', 'fn a() -> int { return 1 }', 'fn a(,) -> int { return 1; }']:
             with self.assertRaises(Invalid):
                 compile_source(source)
 
     def test_depth_boundary(self):
-        """REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-071"""
+        """REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-089"""
         for n in (127, 128):
             for body in ['(' * n + '1' + ')' * n, '-' * n + '1']:
                 source = 'fn f() -> int { return ' + body + '; }'
@@ -71,7 +71,7 @@ class Tests(unittest.TestCase):
         compile_source("fn f() -> f64 { return 1.0e-400; }")
 
     def test_rejections(self):
-        """REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-024 REQ-WS-001-074 REQ-WS-001-062 REQ-WS-001-036"""
+        """REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-024 REQ-WS-001-092 REQ-WS-001-062 REQ-WS-001-036"""
         for body, error in [
             ('return true;', 'expected int'),
             ('return f();', 'forward call'),
@@ -88,7 +88,7 @@ class Tests(unittest.TestCase):
                 compile_source('fn f() -> int {' + body + '}')
 
     def test_module(self):
-        """REQ-WS-001-026 REQ-WS-001-027 REQ-WS-001-075 REQ-WS-001-079"""
+        """REQ-WS-001-026 REQ-WS-001-027 REQ-WS-001-093 REQ-WS-001-079"""
         source = Path(__file__).with_name('examples').joinpath('cart.ws').read_text()
         source += r"""
 fn class(x: int) -> int { return 10 - 2 - 3 * x; }
@@ -129,7 +129,7 @@ assert.ok(Object.isFrozen(ys));
         contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
 
     def test_source_tokens(self):
-        """REQ-WS-001-019 REQ-WS-001-072 REQ-WS-001-004"""
+        """REQ-WS-001-019 REQ-WS-001-090 REQ-WS-001-004"""
         for data, message in [
             (b'// \xff', b'invalid UTF-8'),
             (b'\xef\xbb\xbffn f() -> int { return 0; }', b'BOM'),
@@ -142,7 +142,7 @@ assert.ok(Object.isFrozen(ys));
             self.assertFalse(result.stdout)
 
     def test_02_static_types(self):
-        """REQ-WS-001-020 REQ-WS-001-072 REQ-WS-001-073 REQ-WS-001-055 REQ-WS-001-024 REQ-WS-001-074 REQ-WS-001-033 REQ-WS-001-062 REQ-WS-001-036 REQ-WS-001-039 REQ-WS-001-041 REQ-WS-001-045 REQ-WS-001-064 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-080 REQ-WS-001-050 REQ-WS-001-071"""
+        """REQ-WS-001-020 REQ-WS-001-090 REQ-WS-001-091 REQ-WS-001-055 REQ-WS-001-024 REQ-WS-001-092 REQ-WS-001-033 REQ-WS-001-062 REQ-WS-001-036 REQ-WS-001-039 REQ-WS-001-041 REQ-WS-001-045 REQ-WS-001-064 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-097 REQ-WS-001-050 REQ-WS-001-089"""
         valid = """
 record LineItem { sku: text, cents: i64, weight_kg: f64, }
 union Quote { Priced(i64), Free, }
@@ -182,7 +182,7 @@ fn unwrap(r: Result<Quote, text>) -> Option<i64> {
                 compile_source(bad)
 
     def test_02_runtime_types(self):
-        """REQ-WS-001-038 REQ-WS-001-039 REQ-WS-001-040 REQ-WS-001-041 REQ-WS-001-042 REQ-WS-001-043 REQ-WS-001-044 REQ-WS-001-045 REQ-WS-001-064 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-080 REQ-WS-001-050"""
+        """REQ-WS-001-038 REQ-WS-001-039 REQ-WS-001-040 REQ-WS-001-041 REQ-WS-001-042 REQ-WS-001-043 REQ-WS-001-044 REQ-WS-001-045 REQ-WS-001-064 REQ-WS-001-047 REQ-WS-001-048 REQ-WS-001-097 REQ-WS-001-050"""
         js = compile_source(RUNTIME_02_SOURCE)
         from verification.driver import ASSERTIONS
         from verification import contracts
@@ -194,7 +194,7 @@ fn unwrap(r: Result<Quote, text>) -> Option<i64> {
         contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
 
     def test_03_static_capabilities(self):
-        """REQ-WS-001-072 REQ-WS-001-073 REQ-WS-001-055 REQ-WS-001-074 REQ-WS-001-062 REQ-WS-001-079 REQ-WS-001-064 REQ-WS-001-080 REQ-WS-001-081 REQ-WS-001-067 REQ-WS-001-082 REQ-WS-001-069"""
+        """REQ-WS-001-090 REQ-WS-001-091 REQ-WS-001-055 REQ-WS-001-092 REQ-WS-001-062 REQ-WS-001-079 REQ-WS-001-064 REQ-WS-001-097 REQ-WS-001-081 REQ-WS-001-067 REQ-WS-001-098 REQ-WS-001-069"""
         valid = """
 record Snap { unix_ms: i64 }
 capability Clock {
@@ -243,7 +243,7 @@ fn zero_arg_ok(c: Clock) -> i64 { return """ + '(' * 127 + 'c.now_ms()' + ')' * 
                 compile_source(bad)
 
     def test_03_runtime_capabilities(self):
-        """REQ-WS-001-075 REQ-WS-001-069 REQ-WS-001-070"""
+        """REQ-WS-001-093 REQ-WS-001-069 REQ-WS-001-088"""
         js = compile_source(RUNTIME_03_SOURCE)
         from verification.driver import ASSERTIONS
         from verification import contracts
@@ -255,7 +255,7 @@ fn zero_arg_ok(c: Clock) -> i64 { return """ + '(' * 127 + 'c.now_ms()' + ')' * 
         contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
 
     def test_04_static_collections(self):
-        """REQ-WS-001-071 REQ-WS-001-072 REQ-WS-001-073 REQ-WS-001-074 REQ-WS-001-079 REQ-WS-001-080 REQ-WS-001-081 REQ-WS-001-082 REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085"""
+        """REQ-WS-001-089 REQ-WS-001-090 REQ-WS-001-091 REQ-WS-001-092 REQ-WS-001-079 REQ-WS-001-097 REQ-WS-001-081 REQ-WS-001-098 REQ-WS-001-099 REQ-WS-001-084 REQ-WS-001-100"""
         compile_source('union TokenKind { List, Text } fn f() -> TokenKind { return TokenKind::List; }')
         compile_source('fn f() -> [int] { return [1, 2,]; }')
         compile_source('fn f() -> [int] { return ' + '(' * 127 + 'List<int>::empty()' + ')' * 127 + '; }')
@@ -306,13 +306,75 @@ fn zero_arg_ok(c: Clock) -> i64 { return """ + '(' * 127 + 'c.now_ms()' + ')' * 
                 compile_source(bad)
 
     def test_04_runtime_collections(self):
-        """REQ-WS-001-075 REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085 REQ-WS-001-086"""
+        """REQ-WS-001-093 REQ-WS-001-099 REQ-WS-001-084 REQ-WS-001-100 REQ-WS-001-101"""
         js = compile_source(RUNTIME_04_SOURCE)
         from verification.driver import ASSERTIONS
         from verification import contracts
         result = subprocess.run(
             ['node', '--input-type=module'],
             input=ASSERTIONS + (RUNTIME_04_CHECKS % json.dumps(js)),
+            text=True, check=True, timeout=10, stdout=subprocess.PIPE,
+        )
+        contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
+
+    def test_05_static_bytes_maps(self):
+        """REQ-WS-001-089 REQ-WS-001-090 REQ-WS-001-091 REQ-WS-001-092 REQ-WS-001-097 REQ-WS-001-098 REQ-WS-001-099 REQ-WS-001-100 REQ-WS-001-102 REQ-WS-001-103"""
+        compile_source('union PayloadKind { Bytes, Map } fn f() -> PayloadKind { return PayloadKind::Bytes; }')
+        compile_source('fn f() -> Option<bytes> { return Option<bytes>::Some(Bytes::empty()); }')
+        compile_source('fn f() -> Result<Map<text, bytes>, text> { return Result<Map<text, bytes>, text>::Ok(Map<text, bytes>::empty()); }')
+        compile_source('fn f(m: Map<bytes, [int]>) -> [bytes] { return Map::keys(m); }')
+        compile_source('fn f() -> [bytes] { return List<bytes>::empty(); }')
+        compile_source('fn f() -> [bytes] { return [Bytes::empty()]; }')
+        # 40-level directed acyclic record graph for both isEquatable and needsBoundaryClone.
+        dag = ['record R0 { a: bytes, b: Map<int, text> }']
+        for i in range(1, 41):
+            dag.append(f'record R{i} {{ a: R{i - 1}, b: R{i - 1} }}')
+        dag.append('fn same(x: R40, y: R40) -> bool { return x == y; }')
+        compile_source('\n'.join(dag))
+        deep128 = '[' * 127 + 'int' + ']' * 127
+        for bad in [
+            'fn bytes() -> int { return 0; }',
+            'record Bytes { x: int } fn f() -> int { return 0; }',
+            'union Map { A } fn f() -> int { return 0; }',
+            'fn f(x: Bytes) -> int { return 0; }',
+            'fn f(x: Map) -> int { return 0; }',
+            'fn f(x: Map<int>) -> int { return 0; }',
+            'fn f(x: Map<int, int, int>) -> int { return 0; }',
+            'fn f(x: Map<f64, int>) -> int { return 0; }',
+            'fn f(x: Option<Map<f64, int>>) -> int { return 0; }',
+            'fn f(x: [Map<[int], int>]) -> int { return 0; }',
+            'fn f(x: Map<[int], int>) -> int { return 0; }',
+            'fn f(x: Map<Option<int>, int>) -> int { return 0; }',
+            'capability C { fn p() -> int; } fn f(m: Map<int, C>) -> int { return 0; }',
+            'capability C { fn p() -> int; } fn f(m: Map<C, int>) -> int { return 0; }',
+            'fn f() -> bytes { return Bytes<int>::empty(); }',
+            'fn f() -> bytes { return Bytes::empty; }',
+            'fn f() -> bytes { return Bytes::empty(1); }',
+            'fn f() -> Option<bytes> { return Bytes::from_list(); }',
+            'fn f() -> int { let x = Bytes { a: 1 }; return 0; }',
+            'fn f() -> int { let x = Map { a: 1 }; return 0; }',
+            'fn f() -> int { return Bytes::Variant; }',
+            'fn f() -> int { return Map::Variant; }',
+            'fn f() -> Map<int, int> { return Map::empty(); }',
+            'fn f() -> Map<int, int> { return Map<int, int>::empty; }',
+            'fn f(m: Map<int, int>) -> int { return Map<int, int>::len(m); }',
+            'fn f() -> int { return Map::len(); }',
+            'fn f() -> int { return Map::len(42); }',
+            'fn f(a: bytes, b: bytes) -> bytes { return a + b; }',
+            'fn f(a: Map<text, f64>, b: Map<text, f64>) -> bool { return a == b; }',
+            f'fn f() -> int {{ let x = Map<int, {deep128}>::empty(); return 0; }}',
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(Invalid):
+                compile_source(bad)
+
+    def test_05_runtime_bytes_maps(self):
+        """REQ-WS-001-093 REQ-WS-001-102 REQ-WS-001-103 REQ-WS-001-104 REQ-WS-001-101"""
+        js = compile_source(RUNTIME_05_SOURCE)
+        from verification.driver import ASSERTIONS
+        from verification import contracts
+        result = subprocess.run(
+            ['node', '--input-type=module'],
+            input=ASSERTIONS + (RUNTIME_05_CHECKS % json.dumps(js)),
             text=True, check=True, timeout=10, stdout=subprocess.PIPE,
         )
         contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
@@ -574,4 +636,128 @@ assert.throws(() => m.eq_list_zero(Array(65527).fill(0), shared, copy), /budget 
 // Exponential concat traps cleanly via $ChargeN without OOM.
 assert.throws(() => m.blow_text('ab'), /budget exhausted/);
 assert.throws(() => m.eval_list_order(0, 1), RangeError);
+"""
+
+RUNTIME_05_SOURCE = """
+capability Sink { fn send(b: bytes, x: int) -> int; }
+capability MapSink { fn inspect(m: Map<bytes, [int]>) -> int; }
+fn id_bytes(bs: bytes) -> bytes { return bs; }
+fn id_map(m: Map<bytes, [int]>) -> Map<bytes, [int]> { return m; }
+fn map_keys(m: Map<bytes, int>) -> [bytes] { return Map::keys(m); }
+fn map_vals(m: Map<bytes, int>) -> [int] { return Map::values(m); }
+fn map_eq(a: Map<bytes, int>, b: Map<bytes, int>) -> bool { return a == b; }
+fn map_set_get(m: Map<text, int>, k: text, v: int) -> Option<int> {
+  return Map::get(Map::set(m, k, v), k);
+}
+fn map_remove_zero(pad: [int], m: Map<int, int>, k: int) -> Map<int, int> {
+  return Map::remove(m, k);
+}
+fn map_eq_bytes_zero(pad: [int], a: Map<bytes, int>, b: Map<bytes, int>) -> bool {
+  return a == b;
+}
+fn bytes_from_list(xs: [int]) -> Option<bytes> { return Bytes::from_list(xs); }
+fn bytes_from_list_zero(pad: [int], xs: [int]) -> Option<bytes> { return Bytes::from_list(xs); }
+fn bytes_to_list(bs: bytes) -> [int] { return Bytes::to_list(bs); }
+fn bytes_push(bs: bytes, v: int) -> Option<bytes> { return Bytes::push(bs, v); }
+fn bytes_slice(bs: bytes, s: int, e: int) -> Option<bytes> { return Bytes::slice(bs, s, e); }
+fn bytes_utf8_enc(s: text) -> Option<bytes> { return Bytes::from_utf8(s); }
+fn bytes_utf8_dec(bs: bytes) -> Option<text> { return Bytes::to_utf8(bs); }
+fn bytes_enc_trap(pad: [int], s: text) -> Option<bytes> { return Bytes::from_utf8(s); }
+fn send_after_div(s: Sink, bs: bytes, d: int) -> int { return s.send(bs, 1 / d); }
+fn cap_mutate_bytes(s: Sink, bs: bytes) -> bytes {
+  let ignored = s.send(bs, 1);
+  return bs;
+}
+fn cap_mutate_map(s: MapSink, m: Map<bytes, [int]>) -> Map<bytes, [int]> {
+  let ignored = s.inspect(m);
+  return m;
+}
+fn blow_dag(bs: bytes) -> [[[[[[[[[[bytes]]]]]]]]]] {
+  let a = [bs, bs];
+  let b = [a, a];
+  let c = [b, b];
+  let d = [c, c];
+  let e = [d, d];
+  let f = [e, e];
+  let g = [f, f];
+  let h = [g, g];
+  let i = [h, h];
+  return [i, i];
+}
+fn zero_fast_paths(pad: [int]) -> bool {
+  let e = Bytes::empty();
+  let m = Map<bytes, int>::empty();
+  return Bytes::is_empty(e) && Bytes::len(e) == 0 && Map::is_empty(m) && Map::len(m) == 0 && !Map::contains_key(m, e);
+}
+"""
+
+RUNTIME_05_CHECKS = """
+const m = await import('data:text/javascript,' + encodeURIComponent(%s));
+// B01: hostile own buffer/length getters never invoked; SAB spoof, detached views, Buffer, fake views rejected.
+let getterFired = false;
+const evil = new Uint8Array([1]);
+Object.defineProperty(evil, 'buffer', { get() { getterFired = true; throw new Error('boom'); } });
+Object.defineProperty(evil, 'length', { get() { getterFired = true; return 0; } });
+assert.throws(() => m.id_bytes(evil), TypeError);
+assert.equal(getterFired, false);
+const sabSpoof = new Uint8Array(new SharedArrayBuffer(16));
+Object.defineProperty(sabSpoof, 'buffer', { value: new ArrayBuffer(0) });
+Object.defineProperty(sabSpoof, 'length', { value: 0 });
+assert.throws(() => m.id_bytes(sabSpoof), TypeError);
+for (const sz of [0, 4]) {
+  const ab = new ArrayBuffer(sz);
+  const det = new Uint8Array(ab);
+  ab.transfer();
+  assert.throws(() => m.id_bytes(det), TypeError);
+}
+assert.throws(() => m.id_bytes(Buffer.from([1, 2])), TypeError);
+assert.throws(() => m.id_bytes(Object.create(Uint8Array.prototype)), TypeError);
+assert.throws(() => m.id_bytes(Object.defineProperty(new Uint8Array([1]), 'x', { value: 1 })), TypeError);
+assert.throws(() => m.id_map(Object.create(Map.prototype)), TypeError);
+assert.throws(() => m.id_map(Object.defineProperty(new Map(), 'x', { value: 1 })), TypeError);
+// B02: duplicate Uint8Array keys rejected; reversed insertion orders yield identical canonical output.
+const kA = new Uint8Array([1, 2]), kB = new Uint8Array([1, 2]);
+assert.throws(() => m.map_keys(new Map([[kA, 1], [kB, 2]])), /duplicate map key/);
+const m1 = new Map([[new Uint8Array([2]), 20], [new Uint8Array([1]), 10]]);
+const m2 = new Map([[new Uint8Array([1]), 10], [new Uint8Array([2]), 20]]);
+assert.deepEqual(m.map_keys(m1).map(b => [...b]), [[1], [2]]);
+assert.deepEqual(m.map_keys(m2).map(b => [...b]), [[1], [2]]);
+assert.deepEqual(m.map_vals(m1), [10, 20]);
+assert.equal(m.map_eq(m1, m2), true);
+// B03: pre-scan Bytes::from_list trap; absent-key Map::remove at b.left_after_search===0; Map<bytes,V> unequal key-len 0 byte units.
+assert.throws(() => m.bytes_from_list_zero(Array(65533).fill(0), [0, 0, 0, 256]), /budget exhausted/);
+assert.deepEqual(m.bytes_from_list([]), { tag: 'Some', value: new Uint8Array(0) });
+assert.deepEqual(m.bytes_from_list([0, 255]), { tag: 'Some', value: new Uint8Array([0, 255]) });
+assert.deepEqual(m.bytes_from_list([256]), { tag: 'None' });
+// map_remove_zero: $Check(pad) + $Check(m: 1) + entry(1) + probe(1) + remove(0) + $Out(1) = pad + 4 -> exact b.left === 0.
+assert.equal(m.map_remove_zero(Array(65532).fill(0), new Map([[1, 10]]), 2).size, 1);
+// map_eq_bytes_zero: $Check(pad) + (entry 1 + 1-byte key 1) + (entry 1 + 2-byte key 2) + entry(1) + $Eq step(1) -> pad + 7.
+assert.equal(m.map_eq_bytes_zero(Array(65529).fill(0), new Map([[new Uint8Array([1]), 1]]), new Map([[new Uint8Array([1, 2]), 1]])), false);
+// B04: cap.send(big_bytes, 1/0) traps with division RangeError before $Out; callback/caller mutations isolated; DAG blowup trapped.
+assert.throws(() => m.send_after_div({ send: () => 0 }, new Uint8Array(10), 0), RangeError);
+const outB = m.cap_mutate_bytes({ send: (b) => { b[0] = 99; return 1; } }, new Uint8Array([7, 8]));
+assert.deepEqual([...outB], [7, 8]);
+const outM = m.cap_mutate_map({ inspect: (mp) => { mp.clear(); return 1; } }, new Map([[new Uint8Array([3]), [4]]]));
+assert.equal(outM.size, 1);
+const retB = m.id_bytes(new Uint8Array([5]));
+retB[0] = 42;
+assert.throws(() => m.blow_dag(new Uint8Array(100)), /budget exhausted/);
+// B05: pure ES2022 RFC 3629 UTF-8 round-trip, U+0000, U+FEFF, unpaired surrogates, invalid bytes, 65535-byte decode, non-mutating euro trap.
+for (const s of ['', 'hi', '\\u0000\\uFEFFé€😀']) {
+  const enc = m.bytes_utf8_enc(s);
+  assert.equal(enc.tag, 'Some');
+  assert.deepEqual(m.bytes_utf8_dec(enc.value), { tag: 'Some', value: s });
+}
+assert.deepEqual(m.bytes_utf8_enc('\\uD800'), { tag: 'None' });
+assert.deepEqual(m.bytes_utf8_enc('\\uDC00'), { tag: 'None' });
+for (const bad of [[0xC0, 0xAF], [0xED, 0xA0, 0x80], [0xF4, 0x90, 0x80, 0x80], [0xC2]]) {
+  assert.deepEqual(m.bytes_utf8_dec(new Uint8Array(bad)), { tag: 'None' });
+}
+// euro = 1 UTF-16 unit, 3 UTF-8 bytes; pad = 65533 -> $Check(65533) + entry(1) = 65534 -> left = 2 < 3 -> traps!
+assert.throws(() => m.bytes_enc_trap(Array(65533).fill(0), '€'), /budget exhausted/);
+assert.equal(m.zero_fast_paths(Array(65535).fill(0)), true);
+assert.deepEqual(m.bytes_push(new Uint8Array([1]), 256), { tag: 'None' });
+assert.deepEqual(m.bytes_slice(new Uint8Array([1, 2]), 2, 1), { tag: 'None' });
+assert.deepEqual(m.bytes_to_list(new Uint8Array([9, 10])), [9, 10]);
+assert.deepEqual(m.map_set_get(new Map(), 'k', 42), { tag: 'Some', value: 42 });
 """

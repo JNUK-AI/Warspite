@@ -1,0 +1,2911 @@
+{
+  "document": "WS-001",
+  "issue": "0.4",
+  "status": "Draft",
+  "previous": {
+    "issue": "0.3",
+    "path": "history/WS-001/0.3/WS-001.md",
+    "register": "history/WS-001/0.3/ws001-register.json",
+    "digest": "4cfde00ba971e8646401d55eae5856a8e7705d043961cc40b5766a77c791398d"
+  },
+  "text": "b98ff047aeb573c1d21afc202d15de0f477ce411079b0f6461b9503a4691f9cd",
+  "vanguard_revision": "6c92c11bd4d3f6366bbc37bd6878d08f41dd72ec",
+  "compatibility": "Incompatible",
+  "retained": [
+    "REQ-WS-001-004",
+    "REQ-WS-001-017",
+    "REQ-WS-001-019",
+    "REQ-WS-001-020",
+    "REQ-WS-001-024",
+    "REQ-WS-001-026",
+    "REQ-WS-001-027",
+    "REQ-WS-001-033",
+    "REQ-WS-001-035",
+    "REQ-WS-001-036",
+    "REQ-WS-001-038",
+    "REQ-WS-001-039",
+    "REQ-WS-001-040",
+    "REQ-WS-001-041",
+    "REQ-WS-001-042",
+    "REQ-WS-001-043",
+    "REQ-WS-001-044",
+    "REQ-WS-001-045",
+    "REQ-WS-001-047",
+    "REQ-WS-001-048",
+    "REQ-WS-001-050",
+    "REQ-WS-001-055",
+    "REQ-WS-001-059",
+    "REQ-WS-001-062",
+    "REQ-WS-001-064",
+    "REQ-WS-001-067",
+    "REQ-WS-001-069",
+    "REQ-WS-001-070"
+  ],
+  "retired": [
+    "REQ-WS-001-052",
+    "REQ-WS-001-053",
+    "REQ-WS-001-054",
+    "REQ-WS-001-056",
+    "REQ-WS-001-057",
+    "REQ-WS-001-058",
+    "REQ-WS-001-060",
+    "REQ-WS-001-061",
+    "REQ-WS-001-063",
+    "REQ-WS-001-065",
+    "REQ-WS-001-066",
+    "REQ-WS-001-068"
+  ],
+  "replacement": {
+    "REQ-WS-001-052": "REQ-WS-001-071",
+    "REQ-WS-001-053": "REQ-WS-001-072",
+    "REQ-WS-001-054": "REQ-WS-001-073",
+    "REQ-WS-001-056": "REQ-WS-001-074",
+    "REQ-WS-001-057": "REQ-WS-001-075",
+    "REQ-WS-001-058": "REQ-WS-001-076",
+    "REQ-WS-001-060": "REQ-WS-001-077",
+    "REQ-WS-001-061": "REQ-WS-001-078",
+    "REQ-WS-001-063": "REQ-WS-001-079",
+    "REQ-WS-001-065": "REQ-WS-001-080",
+    "REQ-WS-001-066": "REQ-WS-001-081",
+    "REQ-WS-001-068": "REQ-WS-001-082"
+  },
+  "replacement_plan": [
+    {
+      "criterion": "REQ-WS-001-052/2",
+      "old": "accept",
+      "new_criterion": "REQ-WS-001-071/3",
+      "new": "reject",
+      "input": "Option<DeepList>::None constructs depth 129 above the 128-level limit."
+    },
+    {
+      "criterion": "REQ-WS-001-053/4",
+      "old": "accept",
+      "new_criterion": "REQ-WS-001-072/4",
+      "new": "reject",
+      "input": "record List { x: int } fn f() -> int { return 1; }"
+    },
+    {
+      "criterion": "REQ-WS-001-054/3",
+      "old": "reject",
+      "new_criterion": "REQ-WS-001-073/3",
+      "new": "accept",
+      "input": "fn f() -> [int] { return [1, 2]; }"
+    },
+    {
+      "criterion": "REQ-WS-001-056/4",
+      "old": "reject",
+      "new_criterion": "REQ-WS-001-074/4",
+      "new": "accept",
+      "input": "fn f(a: [int], b: [int]) -> bool { return a == b; }"
+    },
+    {
+      "criterion": "REQ-WS-001-057/5",
+      "old": "unspecified",
+      "new_criterion": "REQ-WS-001-075/5",
+      "new": "reject",
+      "input": "Text input exceeding 2147483647 UTF-16 code units traps with RangeError.",
+      "missing_rule": "Issue 0.3 did not specify a maximum UTF-16 code-unit length for text inputs."
+    },
+    {
+      "criterion": "REQ-WS-001-058/3",
+      "old": "unspecified",
+      "new_criterion": "REQ-WS-001-076/3",
+      "new": "reject",
+      "input": "Bulk allocation exceeding remaining budget traps without mutating remaining units.",
+      "missing_rule": "Issue 0.3 did not define bulk collection or text allocation charges."
+    },
+    {
+      "criterion": "REQ-WS-001-060/3",
+      "old": "unspecified",
+      "new_criterion": "REQ-WS-001-077/3",
+      "new": "accept",
+      "input": "Composite equality traverses values identically without branching on object identity.",
+      "missing_rule": "Issue 0.3 did not define composite structural equality traversal."
+    },
+    {
+      "criterion": "REQ-WS-001-061/2",
+      "old": "reject",
+      "new_criterion": "REQ-WS-001-078/2",
+      "new": "accept",
+      "input": "fn f(s: text) -> int { return Text::len(s); }"
+    },
+    {
+      "criterion": "REQ-WS-001-063/2",
+      "old": "unspecified",
+      "new_criterion": "REQ-WS-001-079/2",
+      "new": "accept",
+      "input": "List literal elements evaluate strictly left to right before freezing.",
+      "missing_rule": "Issue 0.3 excluded list literals from expressions."
+    },
+    {
+      "criterion": "REQ-WS-001-065/2",
+      "old": "unspecified",
+      "new_criterion": "REQ-WS-001-080/2",
+      "new": "reject",
+      "input": "fn f() -> Option<List> { return Option<List>::None; }",
+      "missing_rule": "Issue 0.3 did not reserve List and Text as qualifier-only names."
+    },
+    {
+      "criterion": "REQ-WS-001-066/2",
+      "old": "unspecified",
+      "new_criterion": "REQ-WS-001-081/2",
+      "new": "accept",
+      "input": "List<int>::empty() wrapped in 127 parentheses compiles at expression depth 128.",
+      "missing_rule": "Issue 0.3 excluded List<T>::empty() from expressions."
+    },
+    {
+      "criterion": "REQ-WS-001-068/3",
+      "old": "unspecified",
+      "new_criterion": "REQ-WS-001-082/3",
+      "new": "reject",
+      "input": "capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { let xs = [c]; return 0; }",
+      "missing_rule": "Issue 0.3 excluded list literals and collection intrinsics."
+    }
+  ],
+  "additional": [
+    "REQ-WS-001-083",
+    "REQ-WS-001-084",
+    "REQ-WS-001-085",
+    "REQ-WS-001-086"
+  ],
+  "entries": {
+    "REQ-WS-001-019": {
+      "section": 1,
+      "owner": "source_encoding",
+      "output": "UTF-8 validation result",
+      "sentence": "The compiler shall reject invalid `UTF-8` input.",
+      "criterion_digests": {
+        "REQ-WS-001-019/1": "3e00de5d2aef4a62ebbeb49b3a8914b1943216c608db27b33244e22718184d6e",
+        "REQ-WS-001-019/2": "9cc96054a30fabdaade98f83fe7e28166d70e7ffa273961127dfe1a297d02e3c",
+        "REQ-WS-001-019/3": "b6e2d2cb43c8fe637718b6550b04459911f82b566e046eccd059260ed011c846"
+      },
+      "component": "src/compiler/lexer.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "source_encoding text and criteria remain unchanged in Issue 0.4.",
+      "reason": "source_encoding text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-019/1",
+        "REQ-WS-001-019/2",
+        "REQ-WS-001-019/3"
+      ],
+      "affected": [
+        "REQ-WS-001-019/1",
+        "REQ-WS-001-019/2",
+        "REQ-WS-001-019/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-019/1": [
+            "REQ-WS-001-019/1"
+          ],
+          "REQ-WS-001-019/2": [
+            "REQ-WS-001-019/2"
+          ],
+          "REQ-WS-001-019/3": [
+            "REQ-WS-001-019/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-019/1": [
+            "REQ-WS-001-019/1"
+          ],
+          "REQ-WS-001-019/2": [
+            "REQ-WS-001-019/2"
+          ],
+          "REQ-WS-001-019/3": [
+            "REQ-WS-001-019/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-035": {
+      "section": 2,
+      "owner": "line_ending_normalisation",
+      "output": "Normalised LF source text",
+      "sentence": "The compiler shall replace carriage return sequences with single line feeds before tokenisation.",
+      "criterion_digests": {
+        "REQ-WS-001-035/1": "e4f25564aca7de69e14e1a51ea9d30af8ac24d46289b4dc31c9b4b76f4eca44c"
+      },
+      "component": "src/compiler/lexer.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "line_ending_normalisation text and criteria remain unchanged in Issue 0.4.",
+      "reason": "line_ending_normalisation text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-035/1"
+      ],
+      "affected": [
+        "REQ-WS-001-035/1"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-035/1": [
+            "REQ-WS-001-035/1"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-035/1": [
+            "REQ-WS-001-035/1"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-020": {
+      "section": 3,
+      "owner": "source_syntax",
+      "output": "Maximal-munch token stream",
+      "sentence": "The compiler shall select the longest valid token at each source position.",
+      "criterion_digests": {
+        "REQ-WS-001-020/1": "2bd188c805c1f16f36922b1783d92f25d71d27d28633ea47c7dc1b60ab93998a",
+        "REQ-WS-001-020/2": "d8b319674f2e1504bfab1bc3724d44b9634ab084538da204924fc5f0802da706",
+        "REQ-WS-001-020/3": "b192ad23a0e0330eac69319767e12aca19dcba4c98263124ef7417e3fb075735",
+        "REQ-WS-001-020/4": "b0b100dbea2f503c5e9843693acb362ab566bad98f31f5b0072f38eaafa92846"
+      },
+      "component": "src/compiler/lexer.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "source_syntax text and criteria remain unchanged in Issue 0.4.",
+      "reason": "source_syntax text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-020/1",
+        "REQ-WS-001-020/2",
+        "REQ-WS-001-020/3",
+        "REQ-WS-001-020/4"
+      ],
+      "affected": [
+        "REQ-WS-001-020/1",
+        "REQ-WS-001-020/2",
+        "REQ-WS-001-020/3",
+        "REQ-WS-001-020/4"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-020/1": [
+            "REQ-WS-001-020/1"
+          ],
+          "REQ-WS-001-020/2": [
+            "REQ-WS-001-020/2"
+          ],
+          "REQ-WS-001-020/3": [
+            "REQ-WS-001-020/3"
+          ],
+          "REQ-WS-001-020/4": [
+            "REQ-WS-001-020/4"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-020/1": [
+            "REQ-WS-001-020/1"
+          ],
+          "REQ-WS-001-020/2": [
+            "REQ-WS-001-020/2"
+          ],
+          "REQ-WS-001-020/3": [
+            "REQ-WS-001-020/3"
+          ],
+          "REQ-WS-001-020/4": [
+            "REQ-WS-001-020/4"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-036": {
+      "section": 4,
+      "owner": "numeric_literals",
+      "output": "Validated numeric literal value",
+      "sentence": "The compiler shall reject malformed or out-of-range numeric literals.",
+      "criterion_digests": {
+        "REQ-WS-001-036/1": "a93de40dee4f323bc7508610888f3c7fe002bb153274ee17da316be71d622791",
+        "REQ-WS-001-036/2": "75d0600352cba76a8ddef6fc0e8751528bbc8dedcb1663d7f5b2c5ea7a281228",
+        "REQ-WS-001-036/3": "ea259a736668b88b0b71abd479001040cd9d8b59941df8d9ccf9351d855b29aa",
+        "REQ-WS-001-036/4": "73ef0c7511fef464a3de8c0c13350ef965bf9575fc73c617957ab6f4c09e8840",
+        "REQ-WS-001-036/5": "1b294c8d348101d0519c15286f62b0305cdbf98f5616f4b9553a77c1705320f6",
+        "REQ-WS-001-036/6": "75c5f3734488e0985a560dd3315b866882336bf20a32f27ff3502d183151fb3f"
+      },
+      "component": "src/compiler/lexer.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "numeric_literals text and criteria remain unchanged in Issue 0.4.",
+      "reason": "numeric_literals text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-036/1",
+        "REQ-WS-001-036/2",
+        "REQ-WS-001-036/3",
+        "REQ-WS-001-036/4",
+        "REQ-WS-001-036/5",
+        "REQ-WS-001-036/6"
+      ],
+      "affected": [
+        "REQ-WS-001-036/1",
+        "REQ-WS-001-036/2",
+        "REQ-WS-001-036/3",
+        "REQ-WS-001-036/4",
+        "REQ-WS-001-036/5",
+        "REQ-WS-001-036/6"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-036/1": [
+            "REQ-WS-001-036/1"
+          ],
+          "REQ-WS-001-036/2": [
+            "REQ-WS-001-036/2"
+          ],
+          "REQ-WS-001-036/3": [
+            "REQ-WS-001-036/3"
+          ],
+          "REQ-WS-001-036/4": [
+            "REQ-WS-001-036/4"
+          ],
+          "REQ-WS-001-036/5": [
+            "REQ-WS-001-036/5"
+          ],
+          "REQ-WS-001-036/6": [
+            "REQ-WS-001-036/6"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-036/1": [
+            "REQ-WS-001-036/1"
+          ],
+          "REQ-WS-001-036/2": [
+            "REQ-WS-001-036/2"
+          ],
+          "REQ-WS-001-036/3": [
+            "REQ-WS-001-036/3"
+          ],
+          "REQ-WS-001-036/4": [
+            "REQ-WS-001-036/4"
+          ],
+          "REQ-WS-001-036/5": [
+            "REQ-WS-001-036/5"
+          ],
+          "REQ-WS-001-036/6": [
+            "REQ-WS-001-036/6"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-072": {
+      "section": 5,
+      "owner": "name_syntax",
+      "output": "Name and keyword check result",
+      "sentence": "The compiler shall reject invalid value names, type names, or reserved names.",
+      "criterion_digests": {
+        "REQ-WS-001-072/1": "a3ca8724c9eb0ea03f72fec7f53a1d26ff1ec18e89c391c44847057e8b7f4fd0",
+        "REQ-WS-001-072/2": "d183e61b99f04a781ba729e7604f73b0e36ae6651cacebe505a1c38e47e448ff",
+        "REQ-WS-001-072/3": "e5e5d31b7fa4decd27cf398f851d0c781d87d8a8c7848c50070e3bed9e7dcb91",
+        "REQ-WS-001-072/4": "566a2ac1d37904ac7b4274455b91318cdd913f029b968a2d0f1a4c0416f41fd6",
+        "REQ-WS-001-072/5": "d18c86bd814ee268f7f9f20624dfe2d28b72b609f9fb49dc6d7377ebe90947d4"
+      },
+      "component": "src/compiler/lexer.hpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-053",
+      "difference": {
+        "criterion": "REQ-WS-001-053/4",
+        "old": "accept",
+        "new_criterion": "REQ-WS-001-072/4",
+        "new": "reject",
+        "input": "record List { x: int } fn f() -> int { return 1; }"
+      },
+      "reason": "record List { x: int } fn f() -> int { return 1; }",
+      "previous_criteria": [
+        "REQ-WS-001-053/1",
+        "REQ-WS-001-053/2",
+        "REQ-WS-001-053/3",
+        "REQ-WS-001-053/4",
+        "REQ-WS-001-053/5"
+      ],
+      "affected": [
+        "REQ-WS-001-072/1",
+        "REQ-WS-001-072/2",
+        "REQ-WS-001-072/3",
+        "REQ-WS-001-072/4",
+        "REQ-WS-001-072/5"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-072/1": [
+            "REQ-WS-001-053/1"
+          ],
+          "REQ-WS-001-072/2": [
+            "REQ-WS-001-053/2"
+          ],
+          "REQ-WS-001-072/3": [
+            "REQ-WS-001-053/3"
+          ],
+          "REQ-WS-001-072/4": [
+            "REQ-WS-001-053/4"
+          ],
+          "REQ-WS-001-072/5": [
+            "REQ-WS-001-053/5"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-053/1": [
+            "REQ-WS-001-072/1"
+          ],
+          "REQ-WS-001-053/2": [
+            "REQ-WS-001-072/2"
+          ],
+          "REQ-WS-001-053/3": [
+            "REQ-WS-001-072/3"
+          ],
+          "REQ-WS-001-053/4": [
+            "REQ-WS-001-072/4"
+          ],
+          "REQ-WS-001-053/5": [
+            "REQ-WS-001-072/5"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-053/4",
+            "REQ-WS-001-072/4"
+          ],
+          [
+            "REQ-WS-001-053/5",
+            "REQ-WS-001-072/5"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-004": {
+      "section": 6,
+      "owner": "text_syntax",
+      "output": "Text literal value",
+      "sentence": "The compiler shall reject invalid text literals.",
+      "criterion_digests": {
+        "REQ-WS-001-004/1": "6bf6cb61a6eb3ee697bbf207f9e40e907164e93b5aff740054a5dcb7ac3cf145",
+        "REQ-WS-001-004/2": "d4baeb68e3a9894917a5daade27a863b74593ff27e49c711aa500bd62c6ab12a",
+        "REQ-WS-001-004/3": "9ee4bcd59a0730a2fdac08d414cd0c8b6b558d015e08221480e298cf73f91fba",
+        "REQ-WS-001-004/4": "2ad0a9cb3b8cf7e0272ccf0a1a257135ed144bfd01964aca6c2d4b0a574f3bb2"
+      },
+      "component": "src/compiler/lexer.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "text_syntax text and criteria remain unchanged in Issue 0.4.",
+      "reason": "text_syntax text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-004/1",
+        "REQ-WS-001-004/2",
+        "REQ-WS-001-004/3",
+        "REQ-WS-001-004/4"
+      ],
+      "affected": [
+        "REQ-WS-001-004/1",
+        "REQ-WS-001-004/2",
+        "REQ-WS-001-004/3",
+        "REQ-WS-001-004/4"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-004/1": [
+            "REQ-WS-001-004/1"
+          ],
+          "REQ-WS-001-004/2": [
+            "REQ-WS-001-004/2"
+          ],
+          "REQ-WS-001-004/3": [
+            "REQ-WS-001-004/3"
+          ],
+          "REQ-WS-001-004/4": [
+            "REQ-WS-001-004/4"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-004/1": [
+            "REQ-WS-001-004/1"
+          ],
+          "REQ-WS-001-004/2": [
+            "REQ-WS-001-004/2"
+          ],
+          "REQ-WS-001-004/3": [
+            "REQ-WS-001-004/3"
+          ],
+          "REQ-WS-001-004/4": [
+            "REQ-WS-001-004/4"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-073": {
+      "section": 7,
+      "owner": "grammar",
+      "output": "Parsed Warspite 0.2 module",
+      "sentence": "The compiler shall reject modules that do not obey the defined grammar.",
+      "criterion_digests": {
+        "REQ-WS-001-073/1": "b309772a34f6e7c108219881a66d4d24a5f1a595c7e2878eeb816a527caf97e9",
+        "REQ-WS-001-073/2": "cb1b686c56aea44bb740d163921cdd1b9adf3ac4b75049279efd7aae001ea299",
+        "REQ-WS-001-073/3": "4e0d5a87247825ab38804de121d71696fca25d3f16d5c103cb87ede027510830",
+        "REQ-WS-001-073/4": "b49a41f29a83c864187f0010a262101f75c1edbc438253e420dd314213562457",
+        "REQ-WS-001-073/5": "0385da319d15cd73001bb3ed5faf141ae0cea9bcfd491d24cb146d96367e2b3d",
+        "REQ-WS-001-073/6": "eb6c82719a9db757f6940d1ef971de89161b738357cc35a8b296a7adfa9cc412",
+        "REQ-WS-001-073/7": "01e548e834cf7465b46e9a9ab15955fc2e25852c0d6df65bfef4e3affb7f2c47",
+        "REQ-WS-001-073/8": "c531faa70e7db93e93a395b1d2e1c80aa2f71658d0237dd2047d281dea099f0c",
+        "REQ-WS-001-073/9": "f749ac55f1304e9ddefd46e8a642f85dbdc0acf920a22af53f8d43158e26c0b4",
+        "REQ-WS-001-073/10": "de5be1b0a6688aac9764f42ea0e9695e6dd4b3c1f1b531c25ebb2602f566038b"
+      },
+      "component": "src/compiler/parser.hpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-054",
+      "difference": {
+        "criterion": "REQ-WS-001-054/3",
+        "old": "reject",
+        "new_criterion": "REQ-WS-001-073/3",
+        "new": "accept",
+        "input": "fn f() -> [int] { return [1, 2]; }"
+      },
+      "reason": "fn f() -> [int] { return [1, 2]; }",
+      "previous_criteria": [
+        "REQ-WS-001-054/1",
+        "REQ-WS-001-054/2",
+        "REQ-WS-001-054/3",
+        "REQ-WS-001-054/4",
+        "REQ-WS-001-054/5",
+        "REQ-WS-001-054/6",
+        "REQ-WS-001-054/7",
+        "REQ-WS-001-054/8",
+        "REQ-WS-001-054/9"
+      ],
+      "affected": [
+        "REQ-WS-001-073/1",
+        "REQ-WS-001-073/2",
+        "REQ-WS-001-073/3",
+        "REQ-WS-001-073/4",
+        "REQ-WS-001-073/5",
+        "REQ-WS-001-073/6",
+        "REQ-WS-001-073/7",
+        "REQ-WS-001-073/8",
+        "REQ-WS-001-073/9",
+        "REQ-WS-001-073/10"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-073/1": [
+            "REQ-WS-001-054/1"
+          ],
+          "REQ-WS-001-073/2": [
+            "REQ-WS-001-054/2"
+          ],
+          "REQ-WS-001-073/3": [
+            "REQ-WS-001-054/3"
+          ],
+          "REQ-WS-001-073/4": [
+            "REQ-WS-001-054/4"
+          ],
+          "REQ-WS-001-073/5": [
+            "REQ-WS-001-054/5"
+          ],
+          "REQ-WS-001-073/6": [
+            "REQ-WS-001-054/6"
+          ],
+          "REQ-WS-001-073/7": [
+            "REQ-WS-001-054/7"
+          ],
+          "REQ-WS-001-073/8": [
+            "REQ-WS-001-054/8"
+          ],
+          "REQ-WS-001-073/9": [],
+          "REQ-WS-001-073/10": [
+            "REQ-WS-001-054/9"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-054/1": [
+            "REQ-WS-001-073/1"
+          ],
+          "REQ-WS-001-054/2": [
+            "REQ-WS-001-073/2"
+          ],
+          "REQ-WS-001-054/3": [
+            "REQ-WS-001-073/3"
+          ],
+          "REQ-WS-001-054/4": [
+            "REQ-WS-001-073/4"
+          ],
+          "REQ-WS-001-054/5": [
+            "REQ-WS-001-073/5"
+          ],
+          "REQ-WS-001-054/6": [
+            "REQ-WS-001-073/6"
+          ],
+          "REQ-WS-001-054/7": [
+            "REQ-WS-001-073/7"
+          ],
+          "REQ-WS-001-054/8": [
+            "REQ-WS-001-073/8"
+          ],
+          "REQ-WS-001-054/9": [
+            "REQ-WS-001-073/10"
+          ]
+        },
+        "added": [
+          "REQ-WS-001-073/9"
+        ],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-054/6",
+            "REQ-WS-001-073/6"
+          ],
+          [
+            "REQ-WS-001-054/9",
+            "REQ-WS-001-073/10"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-055": {
+      "section": 8,
+      "owner": "binding_scope",
+      "output": "Value and type scope tables",
+      "sentence": "The compiler shall reject duplicate value names, type names, or capability names in visible scopes.",
+      "criterion_digests": {
+        "REQ-WS-001-055/1": "23aff2f81fdd278149aae7483b9fd051a35d25d0856874d0f489f87c8c7394fe",
+        "REQ-WS-001-055/2": "db7b7881eb37ecccc4d7bc8a578a65765ba5dfc3803f7ba69b9f26765e50f48a",
+        "REQ-WS-001-055/3": "d3ab94614a159dd660a4b3b9ca8fe0f18641823be5ae0587d1c94c3d0b93af7d",
+        "REQ-WS-001-055/4": "4050de817e1932389d4788e5c7986821d219a4aa77bd23f3f99a9e6b5de92f4d",
+        "REQ-WS-001-055/5": "ddb591619b12ba6dd0020777f1c8ff9bca471151f4bf4de83ec534fa85596634"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "binding_scope text and criteria remain unchanged in Issue 0.4.",
+      "reason": "binding_scope text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-055/1",
+        "REQ-WS-001-055/2",
+        "REQ-WS-001-055/3",
+        "REQ-WS-001-055/4",
+        "REQ-WS-001-055/5"
+      ],
+      "affected": [
+        "REQ-WS-001-055/1",
+        "REQ-WS-001-055/2",
+        "REQ-WS-001-055/3",
+        "REQ-WS-001-055/4",
+        "REQ-WS-001-055/5"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-055/1": [
+            "REQ-WS-001-055/1"
+          ],
+          "REQ-WS-001-055/2": [
+            "REQ-WS-001-055/2"
+          ],
+          "REQ-WS-001-055/3": [
+            "REQ-WS-001-055/3"
+          ],
+          "REQ-WS-001-055/4": [
+            "REQ-WS-001-055/4"
+          ],
+          "REQ-WS-001-055/5": [
+            "REQ-WS-001-055/5"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-055/1": [
+            "REQ-WS-001-055/1"
+          ],
+          "REQ-WS-001-055/2": [
+            "REQ-WS-001-055/2"
+          ],
+          "REQ-WS-001-055/3": [
+            "REQ-WS-001-055/3"
+          ],
+          "REQ-WS-001-055/4": [
+            "REQ-WS-001-055/4"
+          ],
+          "REQ-WS-001-055/5": [
+            "REQ-WS-001-055/5"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-062": {
+      "section": 9,
+      "owner": "binding_mutability",
+      "output": "Binding and field mutability check",
+      "sentence": "The compiler shall reject local capability bindings and assignment to an immutable binding or record field.",
+      "criterion_digests": {
+        "REQ-WS-001-062/1": "1ef78b61437a301c8b1de3c034e94dedab76b4a15b471b43d6b77695e7f2eda8",
+        "REQ-WS-001-062/2": "d24c4229a5eb63ccd75486849687c201bf639ffac1c3eec95750cd85e705388e",
+        "REQ-WS-001-062/3": "0d7240a46cf9ed258596ec31ef3acfb196de6d56afb06ca277bf0b5b3a698bb2",
+        "REQ-WS-001-062/4": "77912776297231a86b535abde939c561694a9b3db45956d5f82b6c0f3164d168"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "binding_mutability text and criteria remain unchanged in Issue 0.4.",
+      "reason": "binding_mutability text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-062/1",
+        "REQ-WS-001-062/2",
+        "REQ-WS-001-062/3",
+        "REQ-WS-001-062/4"
+      ],
+      "affected": [
+        "REQ-WS-001-062/1",
+        "REQ-WS-001-062/2",
+        "REQ-WS-001-062/3",
+        "REQ-WS-001-062/4"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-062/1": [
+            "REQ-WS-001-062/1"
+          ],
+          "REQ-WS-001-062/2": [
+            "REQ-WS-001-062/2"
+          ],
+          "REQ-WS-001-062/3": [
+            "REQ-WS-001-062/3"
+          ],
+          "REQ-WS-001-062/4": [
+            "REQ-WS-001-062/4"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-062/1": [
+            "REQ-WS-001-062/1"
+          ],
+          "REQ-WS-001-062/2": [
+            "REQ-WS-001-062/2"
+          ],
+          "REQ-WS-001-062/3": [
+            "REQ-WS-001-062/3"
+          ],
+          "REQ-WS-001-062/4": [
+            "REQ-WS-001-062/4"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-024": {
+      "section": 10,
+      "owner": "control_flow",
+      "output": "Block and function return check",
+      "sentence": "The compiler shall reject functions that can finish without a return statement.",
+      "criterion_digests": {
+        "REQ-WS-001-024/1": "f5a0d2412adcff7fdaeec17dbae1c7da84a3b1a8d1b8000b8aae3bdd6f1bf4a3",
+        "REQ-WS-001-024/2": "a478834242f254b02b99df6a903e1df440c09a0fa6d8731c58fe62ce490a2e6b",
+        "REQ-WS-001-024/3": "54d467e1807a3c2d6dc5f190a42a128832dc34792351a354ad44cb424e0bc591",
+        "REQ-WS-001-024/4": "f7bcd013d05696d8728102d1ca3f24637189b1728aa9fef9d657ff7f4e8a187b",
+        "REQ-WS-001-024/5": "61686052d4bca15410ce1f24daf42e7091f26f604a4f74b26ecae9d9c7cff470"
+      },
+      "component": "src/compiler/parser.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "control_flow text and criteria remain unchanged in Issue 0.4.",
+      "reason": "control_flow text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-024/1",
+        "REQ-WS-001-024/2",
+        "REQ-WS-001-024/3",
+        "REQ-WS-001-024/4",
+        "REQ-WS-001-024/5"
+      ],
+      "affected": [
+        "REQ-WS-001-024/1",
+        "REQ-WS-001-024/2",
+        "REQ-WS-001-024/3",
+        "REQ-WS-001-024/4",
+        "REQ-WS-001-024/5"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-024/1": [
+            "REQ-WS-001-024/1"
+          ],
+          "REQ-WS-001-024/2": [
+            "REQ-WS-001-024/2"
+          ],
+          "REQ-WS-001-024/3": [
+            "REQ-WS-001-024/3"
+          ],
+          "REQ-WS-001-024/4": [
+            "REQ-WS-001-024/4"
+          ],
+          "REQ-WS-001-024/5": [
+            "REQ-WS-001-024/5"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-024/1": [
+            "REQ-WS-001-024/1"
+          ],
+          "REQ-WS-001-024/2": [
+            "REQ-WS-001-024/2"
+          ],
+          "REQ-WS-001-024/3": [
+            "REQ-WS-001-024/3"
+          ],
+          "REQ-WS-001-024/4": [
+            "REQ-WS-001-024/4"
+          ],
+          "REQ-WS-001-024/5": [
+            "REQ-WS-001-024/5"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-074": {
+      "section": 11,
+      "owner": "type_safety",
+      "output": "Typed Warspite 0.2 expression",
+      "sentence": "The compiler shall reject expressions, calls, or assignments with incompatible types.",
+      "criterion_digests": {
+        "REQ-WS-001-074/1": "0b200e3fda68266f1a902ec306314470fb76f74f7ec7352a88c1abde6fdcb2ca",
+        "REQ-WS-001-074/2": "44abf6116a29146fee363ddf732b2416a18c7bc0ee9a05e8a3b3d0d8e6413b48",
+        "REQ-WS-001-074/3": "1d281e691edd03e6f12bc3d9e5b8ec9c2b5905242919d213d5c5937c67e7a5c2",
+        "REQ-WS-001-074/4": "1f60a80c8b14ea7167c827709019af0ac1f7be84aaf1140d8b01cc177819cc5e",
+        "REQ-WS-001-074/5": "3b51083771e0536f068c89c6fe22793bd4253a40c42b7edeabf5f360c56dc31b",
+        "REQ-WS-001-074/6": "9a60d6139af190da51690b5ad6f6628ddd17c9bf1dc3a37be0c02773565b2292"
+      },
+      "component": "src/compiler/collections.hpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-056",
+      "difference": {
+        "criterion": "REQ-WS-001-056/4",
+        "old": "reject",
+        "new_criterion": "REQ-WS-001-074/4",
+        "new": "accept",
+        "input": "fn f(a: [int], b: [int]) -> bool { return a == b; }"
+      },
+      "reason": "fn f(a: [int], b: [int]) -> bool { return a == b; }",
+      "previous_criteria": [
+        "REQ-WS-001-056/1",
+        "REQ-WS-001-056/2",
+        "REQ-WS-001-056/3",
+        "REQ-WS-001-056/4",
+        "REQ-WS-001-056/5",
+        "REQ-WS-001-056/6"
+      ],
+      "affected": [
+        "REQ-WS-001-074/1",
+        "REQ-WS-001-074/2",
+        "REQ-WS-001-074/3",
+        "REQ-WS-001-074/4",
+        "REQ-WS-001-074/5",
+        "REQ-WS-001-074/6"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-074/1": [
+            "REQ-WS-001-056/1"
+          ],
+          "REQ-WS-001-074/2": [
+            "REQ-WS-001-056/2"
+          ],
+          "REQ-WS-001-074/3": [
+            "REQ-WS-001-056/3"
+          ],
+          "REQ-WS-001-074/4": [
+            "REQ-WS-001-056/4"
+          ],
+          "REQ-WS-001-074/5": [
+            "REQ-WS-001-056/5"
+          ],
+          "REQ-WS-001-074/6": [
+            "REQ-WS-001-056/6"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-056/1": [
+            "REQ-WS-001-074/1"
+          ],
+          "REQ-WS-001-056/2": [
+            "REQ-WS-001-074/2"
+          ],
+          "REQ-WS-001-056/3": [
+            "REQ-WS-001-074/3"
+          ],
+          "REQ-WS-001-056/4": [
+            "REQ-WS-001-074/4"
+          ],
+          "REQ-WS-001-056/5": [
+            "REQ-WS-001-074/5"
+          ],
+          "REQ-WS-001-056/6": [
+            "REQ-WS-001-074/6"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-056/1",
+            "REQ-WS-001-074/1"
+          ],
+          [
+            "REQ-WS-001-056/2",
+            "REQ-WS-001-074/2"
+          ],
+          [
+            "REQ-WS-001-056/4",
+            "REQ-WS-001-074/4"
+          ],
+          [
+            "REQ-WS-001-056/5",
+            "REQ-WS-001-074/5"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-079": {
+      "section": 12,
+      "owner": "evaluation_order",
+      "output": "Left-to-right short-circuit order",
+      "sentence": "The compiler shall preserve left-to-right operand evaluation and logical short-circuiting.",
+      "criterion_digests": {
+        "REQ-WS-001-079/1": "1c2090e3dcc285176ce64d51d6411991d805c08240904d2d417c5041eb2cc25e",
+        "REQ-WS-001-079/2": "e7a2a92830878baf3a88666afdecda14957a34e83a67d09a61923204a3750965",
+        "REQ-WS-001-079/3": "2b0962b6eeb6f73f6495852b26daefc1fc6fc180da3e457a83e6fcf15fd6827e"
+      },
+      "component": "src/compiler/expr.hpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-063",
+      "difference": {
+        "criterion": "REQ-WS-001-063/2",
+        "old": "unspecified",
+        "new_criterion": "REQ-WS-001-079/2",
+        "new": "accept",
+        "input": "List literal elements evaluate strictly left to right before freezing.",
+        "missing_rule": "Issue 0.3 excluded list literals from expressions."
+      },
+      "reason": "List literal elements evaluate strictly left to right before freezing.",
+      "previous_criteria": [
+        "REQ-WS-001-063/1",
+        "REQ-WS-001-063/2",
+        "REQ-WS-001-063/3"
+      ],
+      "affected": [
+        "REQ-WS-001-079/1",
+        "REQ-WS-001-079/2",
+        "REQ-WS-001-079/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-079/1": [
+            "REQ-WS-001-063/1"
+          ],
+          "REQ-WS-001-079/2": [
+            "REQ-WS-001-063/2"
+          ],
+          "REQ-WS-001-079/3": [
+            "REQ-WS-001-063/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-063/1": [
+            "REQ-WS-001-079/1"
+          ],
+          "REQ-WS-001-063/2": [
+            "REQ-WS-001-079/2"
+          ],
+          "REQ-WS-001-063/3": [
+            "REQ-WS-001-079/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-063/2",
+            "REQ-WS-001-079/2"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-026": {
+      "section": 13,
+      "owner": "checked_arithmetic",
+      "output": "int and i64 arithmetic guard emission",
+      "sentence": "The compiler shall emit range checks for each `int` and `i64` arithmetic operation.",
+      "criterion_digests": {
+        "REQ-WS-001-026/1": "7c0e1e62d07fa8b3fe290faba7ad33a6ade4db063b31addd8b4c34ae7a1a46eb",
+        "REQ-WS-001-026/2": "888a906bfbc6cfa599bff56a11467e80768cfee6ec9e120aa2785fa3707530a1"
+      },
+      "component": "src/compiler/expr.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "checked_arithmetic text and criteria remain unchanged in Issue 0.4.",
+      "reason": "checked_arithmetic text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-026/1",
+        "REQ-WS-001-026/2"
+      ],
+      "affected": [
+        "REQ-WS-001-026/1",
+        "REQ-WS-001-026/2"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-026/1": [
+            "REQ-WS-001-026/1"
+          ],
+          "REQ-WS-001-026/2": [
+            "REQ-WS-001-026/2"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-026/1": [
+            "REQ-WS-001-026/1"
+          ],
+          "REQ-WS-001-026/2": [
+            "REQ-WS-001-026/2"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-038": {
+      "section": 14,
+      "owner": "integer_division_remainder",
+      "output": "Integer / and % trap helpers",
+      "sentence": "The integer division helpers shall trap zero divisors and signed minimum overflow.",
+      "criterion_digests": {
+        "REQ-WS-001-038/1": "47891cb46653856fe2dfdb8c14ba38e6b6c9ddaf911052324311c82ac72bba8f",
+        "REQ-WS-001-038/2": "c4f832d2de4f713d0c0fcb6f3909c61d7c6ca302b642aed7c8708585682f3fba",
+        "REQ-WS-001-038/3": "f658d50582bd453d5ec0a59c45d7afa154e12c1410cae3fb512cb874f87584a3"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/i64_arithmetic.py",
+      "test": "test_warspite.py",
+      "retention_basis": "integer_division_remainder text and criteria remain unchanged in Issue 0.4.",
+      "reason": "integer_division_remainder text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-038/1",
+        "REQ-WS-001-038/2",
+        "REQ-WS-001-038/3"
+      ],
+      "affected": [
+        "REQ-WS-001-038/1",
+        "REQ-WS-001-038/2",
+        "REQ-WS-001-038/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-038/1": [
+            "REQ-WS-001-038/1"
+          ],
+          "REQ-WS-001-038/2": [
+            "REQ-WS-001-038/2"
+          ],
+          "REQ-WS-001-038/3": [
+            "REQ-WS-001-038/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-038/1": [
+            "REQ-WS-001-038/1"
+          ],
+          "REQ-WS-001-038/2": [
+            "REQ-WS-001-038/2"
+          ],
+          "REQ-WS-001-038/3": [
+            "REQ-WS-001-038/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-039": {
+      "section": 15,
+      "owner": "f64_operator_restrictions",
+      "output": "f64 equality and remainder rejection",
+      "sentence": "The compiler shall reject equality and remainder operators on `f64` operands.",
+      "criterion_digests": {
+        "REQ-WS-001-039/1": "384f7b967d30dc943f96fd79400c6aaaca12e02170d6aa7ed8351d9ccc70274d",
+        "REQ-WS-001-039/2": "19fa6ed709f5b6707cc8db4b76ca93b23e94ac3a2df1b6b41895c27aff03380c",
+        "REQ-WS-001-039/3": "0c8a9ba7d02fe1587e4b690f3e2408bcd9d24ad56e1cfcbe75718aafcf888809"
+      },
+      "component": "src/compiler/expr.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "f64_operator_restrictions text and criteria remain unchanged in Issue 0.4.",
+      "reason": "f64_operator_restrictions text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-039/1",
+        "REQ-WS-001-039/2",
+        "REQ-WS-001-039/3"
+      ],
+      "affected": [
+        "REQ-WS-001-039/1",
+        "REQ-WS-001-039/2",
+        "REQ-WS-001-039/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-039/1": [
+            "REQ-WS-001-039/1"
+          ],
+          "REQ-WS-001-039/2": [
+            "REQ-WS-001-039/2"
+          ],
+          "REQ-WS-001-039/3": [
+            "REQ-WS-001-039/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-039/1": [
+            "REQ-WS-001-039/1"
+          ],
+          "REQ-WS-001-039/2": [
+            "REQ-WS-001-039/2"
+          ],
+          "REQ-WS-001-039/3": [
+            "REQ-WS-001-039/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-040": {
+      "section": 16,
+      "owner": "f64_runtime_execution",
+      "output": "Canonical finite f64 runtime ops",
+      "sentence": "The floating-point runtime shall produce canonical finite `IEEE-754` results for arithmetic and tolerance operations.",
+      "criterion_digests": {
+        "REQ-WS-001-040/1": "90c10ca787b25e5c4cc587ad8e7a3f230b70651aea74b383b9111e9af696ef63",
+        "REQ-WS-001-040/2": "95be9e9ecaefc4901401445b4289aab8a085d42e2af109b5a8831a3f2510ef8c",
+        "REQ-WS-001-040/3": "f3e53798f2e6dab524da67833f3796868b056d76105227f5dd02a2c1d1b282c8",
+        "REQ-WS-001-040/4": "063cdc6be18321eb85b6da4bf40abf62615deebecb2419855b33bf256605456e"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/f64_finite.py",
+      "test": "test_warspite.py",
+      "retention_basis": "f64_runtime_execution text and criteria remain unchanged in Issue 0.4.",
+      "reason": "f64_runtime_execution text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-040/1",
+        "REQ-WS-001-040/2",
+        "REQ-WS-001-040/3",
+        "REQ-WS-001-040/4"
+      ],
+      "affected": [
+        "REQ-WS-001-040/1",
+        "REQ-WS-001-040/2",
+        "REQ-WS-001-040/3",
+        "REQ-WS-001-040/4"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-040/1": [
+            "REQ-WS-001-040/1"
+          ],
+          "REQ-WS-001-040/2": [
+            "REQ-WS-001-040/2"
+          ],
+          "REQ-WS-001-040/3": [
+            "REQ-WS-001-040/3"
+          ],
+          "REQ-WS-001-040/4": [
+            "REQ-WS-001-040/4"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-040/1": [
+            "REQ-WS-001-040/1"
+          ],
+          "REQ-WS-001-040/2": [
+            "REQ-WS-001-040/2"
+          ],
+          "REQ-WS-001-040/3": [
+            "REQ-WS-001-040/3"
+          ],
+          "REQ-WS-001-040/4": [
+            "REQ-WS-001-040/4"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-041": {
+      "section": 17,
+      "owner": "conversion_rejection",
+      "output": "Explicit numeric conversion check",
+      "sentence": "The compiler shall reject automatic conversions between `int`, `i64`, and `f64`.",
+      "criterion_digests": {
+        "REQ-WS-001-041/1": "df53b88452ab2499c4a6454828ec12a24c3e9963453d01a87ebf7b3d0bfdbd10",
+        "REQ-WS-001-041/2": "87a77d83a316bb5c08ccc807917c4c2229a50a63e69601a77392fd1cd3d3e185"
+      },
+      "component": "src/compiler/calls.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "conversion_rejection text and criteria remain unchanged in Issue 0.4.",
+      "reason": "conversion_rejection text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-041/1",
+        "REQ-WS-001-041/2"
+      ],
+      "affected": [
+        "REQ-WS-001-041/1",
+        "REQ-WS-001-041/2"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-041/1": [
+            "REQ-WS-001-041/1"
+          ],
+          "REQ-WS-001-041/2": [
+            "REQ-WS-001-041/2"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-041/1": [
+            "REQ-WS-001-041/1"
+          ],
+          "REQ-WS-001-041/2": [
+            "REQ-WS-001-041/2"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-042": {
+      "section": 18,
+      "owner": "runtime_conversions",
+      "output": "Ties-to-even and range conversion helpers",
+      "sentence": "The conversion helpers shall enforce ties-to-even rounding and target integer range bounds.",
+      "criterion_digests": {
+        "REQ-WS-001-042/1": "001aee22f62d0177e29e885ea4f261e2fa263f57417a75e4d5e462e26cbce762",
+        "REQ-WS-001-042/2": "44d4a3ff3b1ef47a66645f3182422f5e62d60ed656aefc29b54759fee0f82bde",
+        "REQ-WS-001-042/3": "9cf0e54db076ddeed070bf7e8cb3379596f47fea7dcdeebe7d317a30ee10bbd9"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/f64_finite.py",
+      "test": "test_warspite.py",
+      "retention_basis": "runtime_conversions text and criteria remain unchanged in Issue 0.4.",
+      "reason": "runtime_conversions text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-042/1",
+        "REQ-WS-001-042/2",
+        "REQ-WS-001-042/3"
+      ],
+      "affected": [
+        "REQ-WS-001-042/1",
+        "REQ-WS-001-042/2",
+        "REQ-WS-001-042/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-042/1": [
+            "REQ-WS-001-042/1"
+          ],
+          "REQ-WS-001-042/2": [
+            "REQ-WS-001-042/2"
+          ],
+          "REQ-WS-001-042/3": [
+            "REQ-WS-001-042/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-042/1": [
+            "REQ-WS-001-042/1"
+          ],
+          "REQ-WS-001-042/2": [
+            "REQ-WS-001-042/2"
+          ],
+          "REQ-WS-001-042/3": [
+            "REQ-WS-001-042/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-027": {
+      "section": 19,
+      "owner": "integer_range",
+      "output": "Integer TypeError and 32-bit guard",
+      "sentence": "The integer guard shall accept only signed 32-bit integer values from `Number` inputs.",
+      "criterion_digests": {
+        "REQ-WS-001-027/1": "205a0f0b3b86eb8b89c39756651ddb7ae60540a4ba5d0b77aa18627ee29c6699",
+        "REQ-WS-001-027/2": "88d6b8da1e8743240a5598d8ddeb86c9fa28baba2bc4abf525cd8a318870f100",
+        "REQ-WS-001-027/3": "cfd61f4edd26d121622d12457fb95af11a2329dac563c8bf5eb72791cbc0219c"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/integer_range.py",
+      "test": "test_warspite.py",
+      "retention_basis": "integer_range text and criteria remain unchanged in Issue 0.4.",
+      "reason": "integer_range text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-027/1",
+        "REQ-WS-001-027/2",
+        "REQ-WS-001-027/3"
+      ],
+      "affected": [
+        "REQ-WS-001-027/1",
+        "REQ-WS-001-027/2",
+        "REQ-WS-001-027/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-027/1": [
+            "REQ-WS-001-027/1"
+          ],
+          "REQ-WS-001-027/2": [
+            "REQ-WS-001-027/2"
+          ],
+          "REQ-WS-001-027/3": [
+            "REQ-WS-001-027/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-027/1": [
+            "REQ-WS-001-027/1"
+          ],
+          "REQ-WS-001-027/2": [
+            "REQ-WS-001-027/2"
+          ],
+          "REQ-WS-001-027/3": [
+            "REQ-WS-001-027/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-043": {
+      "section": 20,
+      "owner": "i64_range_guard",
+      "output": "Signed 64-bit BigInt range guard",
+      "sentence": "The signed 64-bit integer guard shall accept only signed 64-bit values from `BigInt` inputs.",
+      "criterion_digests": {
+        "REQ-WS-001-043/1": "2a30598984c00239937e88e97ba3f7f96dcff4c53c3e10e07d722fd98ac7e69a",
+        "REQ-WS-001-043/2": "faac445e21d34785126e95977132c6e906917d049dd457f1e79b07bb840db2e5",
+        "REQ-WS-001-043/3": "a2dc3327c322d99e67b4f82b4e237d7c9635d5c92f763c284ed237ed08d0338d"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/i64_arithmetic.py",
+      "test": "test_warspite.py",
+      "retention_basis": "i64_range_guard text and criteria remain unchanged in Issue 0.4.",
+      "reason": "i64_range_guard text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-043/1",
+        "REQ-WS-001-043/2",
+        "REQ-WS-001-043/3"
+      ],
+      "affected": [
+        "REQ-WS-001-043/1",
+        "REQ-WS-001-043/2",
+        "REQ-WS-001-043/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-043/1": [
+            "REQ-WS-001-043/1"
+          ],
+          "REQ-WS-001-043/2": [
+            "REQ-WS-001-043/2"
+          ],
+          "REQ-WS-001-043/3": [
+            "REQ-WS-001-043/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-043/1": [
+            "REQ-WS-001-043/1"
+          ],
+          "REQ-WS-001-043/2": [
+            "REQ-WS-001-043/2"
+          ],
+          "REQ-WS-001-043/3": [
+            "REQ-WS-001-043/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-044": {
+      "section": 21,
+      "owner": "f64_range_guard",
+      "output": "Finite IEEE-754 f64 range guard",
+      "sentence": "The floating-point guard shall accept only finite `IEEE-754` `Number` inputs.",
+      "criterion_digests": {
+        "REQ-WS-001-044/1": "e21e21fa946cba91ed7777e27a0295c7a8141a2fdc62a6da6566f061a36df826",
+        "REQ-WS-001-044/2": "a712c922d52a2eead946fb617fdeda66b36d258a580d35a7d1f6f7ff4a107481",
+        "REQ-WS-001-044/3": "4be16c3e7969186e8f2cabb118958ad1763849bb57bf7be19dd2c731b6d24c28"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/f64_finite.py",
+      "test": "test_warspite.py",
+      "retention_basis": "f64_range_guard text and criteria remain unchanged in Issue 0.4.",
+      "reason": "f64_range_guard text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-044/1",
+        "REQ-WS-001-044/2",
+        "REQ-WS-001-044/3"
+      ],
+      "affected": [
+        "REQ-WS-001-044/1",
+        "REQ-WS-001-044/2",
+        "REQ-WS-001-044/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-044/1": [
+            "REQ-WS-001-044/1"
+          ],
+          "REQ-WS-001-044/2": [
+            "REQ-WS-001-044/2"
+          ],
+          "REQ-WS-001-044/3": [
+            "REQ-WS-001-044/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-044/1": [
+            "REQ-WS-001-044/1"
+          ],
+          "REQ-WS-001-044/2": [
+            "REQ-WS-001-044/2"
+          ],
+          "REQ-WS-001-044/3": [
+            "REQ-WS-001-044/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-045": {
+      "section": 22,
+      "owner": "record_declarations",
+      "output": "Acyclic record declaration check",
+      "sentence": "The compiler shall reject empty, cyclic, or reserved-field `record` declarations.",
+      "criterion_digests": {
+        "REQ-WS-001-045/1": "b9c19c214d2bcd9669b1590d09afb5fbe73601ba20cd9f046dc06e096199efa8",
+        "REQ-WS-001-045/2": "e1bd4457685419a6200f712631c7d0ed6d4db7632d3bff91070edf77f5786544",
+        "REQ-WS-001-045/3": "b946cfa2b38d2e790731f67f2801243447eba7adf79f887e422b56b3dd58f359"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "record_declarations text and criteria remain unchanged in Issue 0.4.",
+      "reason": "record_declarations text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-045/1",
+        "REQ-WS-001-045/2",
+        "REQ-WS-001-045/3"
+      ],
+      "affected": [
+        "REQ-WS-001-045/1",
+        "REQ-WS-001-045/2",
+        "REQ-WS-001-045/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-045/1": [
+            "REQ-WS-001-045/1"
+          ],
+          "REQ-WS-001-045/2": [
+            "REQ-WS-001-045/2"
+          ],
+          "REQ-WS-001-045/3": [
+            "REQ-WS-001-045/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-045/1": [
+            "REQ-WS-001-045/1"
+          ],
+          "REQ-WS-001-045/2": [
+            "REQ-WS-001-045/2"
+          ],
+          "REQ-WS-001-045/3": [
+            "REQ-WS-001-045/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-064": {
+      "section": 23,
+      "owner": "record_expressions",
+      "output": "Ordered record literal and field access",
+      "sentence": "The compiler shall reject invalid `record` literals, unknown field accesses, or record method calls.",
+      "criterion_digests": {
+        "REQ-WS-001-064/1": "cdbb41a1bba937c4ab20152fec9ad2662a29c277f129dbd48a9fc243347d28bb",
+        "REQ-WS-001-064/2": "a5585edf1ecb98eb0a5f87ed91e55fd58e7b045293c428468459c938d7e9ca10",
+        "REQ-WS-001-064/3": "38b3eba756eef796b0b0e3c00cb75809efafb8b6279a43452d975afd1d4fcd8b"
+      },
+      "component": "src/compiler/expr.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "record_expressions text and criteria remain unchanged in Issue 0.4.",
+      "reason": "record_expressions text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-064/1",
+        "REQ-WS-001-064/2",
+        "REQ-WS-001-064/3"
+      ],
+      "affected": [
+        "REQ-WS-001-064/1",
+        "REQ-WS-001-064/2",
+        "REQ-WS-001-064/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-064/1": [
+            "REQ-WS-001-064/1"
+          ],
+          "REQ-WS-001-064/2": [
+            "REQ-WS-001-064/2"
+          ],
+          "REQ-WS-001-064/3": [
+            "REQ-WS-001-064/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-064/1": [
+            "REQ-WS-001-064/1"
+          ],
+          "REQ-WS-001-064/2": [
+            "REQ-WS-001-064/2"
+          ],
+          "REQ-WS-001-064/3": [
+            "REQ-WS-001-064/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-047": {
+      "section": 24,
+      "owner": "union_declarations",
+      "output": "Acyclic union declaration check",
+      "sentence": "The compiler shall reject empty, duplicate-variant, or cyclic `union` declarations.",
+      "criterion_digests": {
+        "REQ-WS-001-047/1": "1dffc9c5ea77971ccd5097d83391cfad86b4d219b28d1d7d75292759ca988d40",
+        "REQ-WS-001-047/2": "82a89479ca8c81c4c292725568d869fbdb38ef89e30724b6f01292ba1e04f7ba",
+        "REQ-WS-001-047/3": "3f3b84d56634da463c7ceb98185c3961db1edcc4cd1e3ebb522345c633092bae"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "union_declarations text and criteria remain unchanged in Issue 0.4.",
+      "reason": "union_declarations text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-047/1",
+        "REQ-WS-001-047/2",
+        "REQ-WS-001-047/3"
+      ],
+      "affected": [
+        "REQ-WS-001-047/1",
+        "REQ-WS-001-047/2",
+        "REQ-WS-001-047/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-047/1": [
+            "REQ-WS-001-047/1"
+          ],
+          "REQ-WS-001-047/2": [
+            "REQ-WS-001-047/2"
+          ],
+          "REQ-WS-001-047/3": [
+            "REQ-WS-001-047/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-047/1": [
+            "REQ-WS-001-047/1"
+          ],
+          "REQ-WS-001-047/2": [
+            "REQ-WS-001-047/2"
+          ],
+          "REQ-WS-001-047/3": [
+            "REQ-WS-001-047/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-048": {
+      "section": 25,
+      "owner": "variant_construction",
+      "output": "Union, Option, and Result constructors",
+      "sentence": "The compiler shall reject invalid union, `Option`, or `Result` variant constructors.",
+      "criterion_digests": {
+        "REQ-WS-001-048/1": "f63583682686fd1026c4ba85f1b82ef61bf2e58755272e1affafa47805d5737f",
+        "REQ-WS-001-048/2": "2191a0e60a234fa590186e0046afe16790def1c15ad5f2d4b69e42d43d65cd41",
+        "REQ-WS-001-048/3": "d09d4b6469540b3000be32c6ed7ddc64f0f24b12b2ec534ed51e37f0f989335c"
+      },
+      "component": "src/compiler/expr.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "variant_construction text and criteria remain unchanged in Issue 0.4.",
+      "reason": "variant_construction text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-048/1",
+        "REQ-WS-001-048/2",
+        "REQ-WS-001-048/3"
+      ],
+      "affected": [
+        "REQ-WS-001-048/1",
+        "REQ-WS-001-048/2",
+        "REQ-WS-001-048/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-048/1": [
+            "REQ-WS-001-048/1"
+          ],
+          "REQ-WS-001-048/2": [
+            "REQ-WS-001-048/2"
+          ],
+          "REQ-WS-001-048/3": [
+            "REQ-WS-001-048/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-048/1": [
+            "REQ-WS-001-048/1"
+          ],
+          "REQ-WS-001-048/2": [
+            "REQ-WS-001-048/2"
+          ],
+          "REQ-WS-001-048/3": [
+            "REQ-WS-001-048/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-080": {
+      "section": 26,
+      "owner": "option_result_types",
+      "output": "Parameterised Option and Result types",
+      "sentence": "The compiler shall validate data type arguments on `Option` and `Result` type expressions.",
+      "criterion_digests": {
+        "REQ-WS-001-080/1": "2aa2e8bdc6fe4a4ff5bc5f999a04a3ffe135a16d3cf73e40e96576331bb94d5e",
+        "REQ-WS-001-080/2": "f17233f5b81c7ef5c816ffe98a8eb03cbd2c896cd7dcca94b29768b8aeab5460"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-065",
+      "difference": {
+        "criterion": "REQ-WS-001-065/2",
+        "old": "unspecified",
+        "new_criterion": "REQ-WS-001-080/2",
+        "new": "reject",
+        "input": "fn f() -> Option<List> { return Option<List>::None; }",
+        "missing_rule": "Issue 0.3 did not reserve List and Text as qualifier-only names."
+      },
+      "reason": "fn f() -> Option<List> { return Option<List>::None; }",
+      "previous_criteria": [
+        "REQ-WS-001-065/1",
+        "REQ-WS-001-065/2"
+      ],
+      "affected": [
+        "REQ-WS-001-080/1",
+        "REQ-WS-001-080/2"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-080/1": [
+            "REQ-WS-001-065/1"
+          ],
+          "REQ-WS-001-080/2": [
+            "REQ-WS-001-065/2"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-065/1": [
+            "REQ-WS-001-080/1"
+          ],
+          "REQ-WS-001-065/2": [
+            "REQ-WS-001-080/2"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-065/1",
+            "REQ-WS-001-080/1"
+          ],
+          [
+            "REQ-WS-001-065/2",
+            "REQ-WS-001-080/2"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-050": {
+      "section": 27,
+      "owner": "match_exhaustiveness",
+      "output": "Exhaustive match statement check",
+      "sentence": "The compiler shall reject non-exhaustive, duplicate, or redundant `match` arms.",
+      "criterion_digests": {
+        "REQ-WS-001-050/1": "563af39a9d53a44e3e5e002ac0633889cc884b6a04d30c583e680d1fe2bea9e8",
+        "REQ-WS-001-050/2": "30aaaf5e15157e175f5756756d81f3ff5fb49c9fbc577156813dee0ce9b4dace",
+        "REQ-WS-001-050/3": "05e523bd7cea4ac1db511628b36abc9167c73afe3455a47fee2aa5ffc45b0454",
+        "REQ-WS-001-050/4": "0dcc7d7a5bd29e9d00653c339cd79d4d0c36bd2e267c123b8588a37282d43dc5"
+      },
+      "component": "src/compiler/parser.hpp",
+      "proof": "verification/smt/match_determinism.py",
+      "test": "test_warspite.py",
+      "retention_basis": "match_exhaustiveness text and criteria remain unchanged in Issue 0.4.",
+      "reason": "match_exhaustiveness text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-050/1",
+        "REQ-WS-001-050/2",
+        "REQ-WS-001-050/3",
+        "REQ-WS-001-050/4"
+      ],
+      "affected": [
+        "REQ-WS-001-050/1",
+        "REQ-WS-001-050/2",
+        "REQ-WS-001-050/3",
+        "REQ-WS-001-050/4"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-050/1": [
+            "REQ-WS-001-050/1"
+          ],
+          "REQ-WS-001-050/2": [
+            "REQ-WS-001-050/2"
+          ],
+          "REQ-WS-001-050/3": [
+            "REQ-WS-001-050/3"
+          ],
+          "REQ-WS-001-050/4": [
+            "REQ-WS-001-050/4"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-050/1": [
+            "REQ-WS-001-050/1"
+          ],
+          "REQ-WS-001-050/2": [
+            "REQ-WS-001-050/2"
+          ],
+          "REQ-WS-001-050/3": [
+            "REQ-WS-001-050/3"
+          ],
+          "REQ-WS-001-050/4": [
+            "REQ-WS-001-050/4"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-067": {
+      "section": 28,
+      "owner": "capability_declarations",
+      "output": "Validated capability interface declaration",
+      "sentence": "The compiler shall reject empty, duplicate-operation, reserved-operation, or capability-typed `capability` declarations.",
+      "criterion_digests": {
+        "REQ-WS-001-067/1": "21eb84e5c106954547b2754c1dfbd2b46f179c61c22a39523b59040a1516814c",
+        "REQ-WS-001-067/2": "0a707b25995a57aa913c4add22264cce4743b59a9c6f13eb639e8cf34d74c571",
+        "REQ-WS-001-067/3": "8b08676028e0389b4e4336b50bac508bc35ae72b83709e96df886568a621d2a3"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "capability_declarations text and criteria remain unchanged in Issue 0.4.",
+      "reason": "capability_declarations text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-067/1",
+        "REQ-WS-001-067/2",
+        "REQ-WS-001-067/3"
+      ],
+      "affected": [
+        "REQ-WS-001-067/1",
+        "REQ-WS-001-067/2",
+        "REQ-WS-001-067/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-067/1": [
+            "REQ-WS-001-067/1"
+          ],
+          "REQ-WS-001-067/2": [
+            "REQ-WS-001-067/2"
+          ],
+          "REQ-WS-001-067/3": [
+            "REQ-WS-001-067/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-067/1": [
+            "REQ-WS-001-067/1"
+          ],
+          "REQ-WS-001-067/2": [
+            "REQ-WS-001-067/2"
+          ],
+          "REQ-WS-001-067/3": [
+            "REQ-WS-001-067/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-082": {
+      "section": 29,
+      "owner": "capability_confinement",
+      "output": "Second-class capability type confinement result",
+      "sentence": "The compiler shall reject `capability` types outside module function parameter lists.",
+      "criterion_digests": {
+        "REQ-WS-001-082/1": "7f102c2df2b873a52a2c3174e4134935f89a96ccb4a983d2d45f7f84f4428707",
+        "REQ-WS-001-082/2": "b7f7a7a4d8903c0922c0272c3a5d76df53d3ebec5608d0646f5d5fc93bf96874",
+        "REQ-WS-001-082/3": "1b4ea865ce729a82de3fdaeba79a42a1c61ff88163500ceb3a9ce01003227ef5"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "verification/smt/authority.py",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-068",
+      "difference": {
+        "criterion": "REQ-WS-001-068/3",
+        "old": "unspecified",
+        "new_criterion": "REQ-WS-001-082/3",
+        "new": "reject",
+        "input": "capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { let xs = [c]; return 0; }",
+        "missing_rule": "Issue 0.3 excluded list literals and collection intrinsics."
+      },
+      "reason": "capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { let xs = [c]; return 0; }",
+      "previous_criteria": [
+        "REQ-WS-001-068/1",
+        "REQ-WS-001-068/2",
+        "REQ-WS-001-068/3"
+      ],
+      "affected": [
+        "REQ-WS-001-082/1",
+        "REQ-WS-001-082/2",
+        "REQ-WS-001-082/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-082/1": [
+            "REQ-WS-001-068/1"
+          ],
+          "REQ-WS-001-082/2": [
+            "REQ-WS-001-068/2"
+          ],
+          "REQ-WS-001-082/3": [
+            "REQ-WS-001-068/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-068/1": [
+            "REQ-WS-001-082/1"
+          ],
+          "REQ-WS-001-068/2": [
+            "REQ-WS-001-082/2"
+          ],
+          "REQ-WS-001-068/3": [
+            "REQ-WS-001-082/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-068/2",
+            "REQ-WS-001-082/2"
+          ],
+          [
+            "REQ-WS-001-068/3",
+            "REQ-WS-001-082/3"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-069": {
+      "section": 30,
+      "owner": "capability_calls",
+      "output": "Validated capability receiver call expression",
+      "sentence": "The compiler shall validate receiver capability types, operation names, and argument types on capability calls.",
+      "criterion_digests": {
+        "REQ-WS-001-069/1": "bcd7538435fb82098ac8941b745eccce58e75326f328a841a98f507b02ab6dd0",
+        "REQ-WS-001-069/2": "78b9c71da8b1aac25b6247969ee0ef37e051afa85536ad9a2d05c8814d2fd165",
+        "REQ-WS-001-069/3": "3971a5817551be0a1b865f7413df5874db45f338f64b525e5606a05da8bc70ae"
+      },
+      "component": "src/compiler/calls.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "capability_calls text and criteria remain unchanged in Issue 0.4.",
+      "reason": "capability_calls text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-069/1",
+        "REQ-WS-001-069/2",
+        "REQ-WS-001-069/3"
+      ],
+      "affected": [
+        "REQ-WS-001-069/1",
+        "REQ-WS-001-069/2",
+        "REQ-WS-001-069/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-069/1": [
+            "REQ-WS-001-069/1"
+          ],
+          "REQ-WS-001-069/2": [
+            "REQ-WS-001-069/2"
+          ],
+          "REQ-WS-001-069/3": [
+            "REQ-WS-001-069/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-069/1": [
+            "REQ-WS-001-069/1"
+          ],
+          "REQ-WS-001-069/2": [
+            "REQ-WS-001-069/2"
+          ],
+          "REQ-WS-001-069/3": [
+            "REQ-WS-001-069/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-083": {
+      "section": 31,
+      "owner": "list_construction_and_intrinsics",
+      "output": "List construction and intrinsic check result",
+      "sentence": "The compiler shall reject empty untyped list literals, heterogeneous list elements, or invalid `List` calls.",
+      "criterion_digests": {
+        "REQ-WS-001-083/1": "7265fb4672d4845ecc2f4397b98f7b197d58bd9cd63a9b8b3b33bf79d13f929e",
+        "REQ-WS-001-083/2": "1994a4ff0a0a274943890da1928f5dbfa7ab9504f1f34a8c42f98f71ce4f35db",
+        "REQ-WS-001-083/3": "c827673433cbe6cf33639c4ccf29571c8e9efbab5f4ce0aa9dd83ca6c41dc200",
+        "REQ-WS-001-083/4": "1c1afccbd053a79997c613fc24c29f8b7ca39167858375f792fe875a878a8d19"
+      },
+      "component": "src/compiler/collections.hpp",
+      "proof": "none",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-084": {
+      "section": 32,
+      "owner": "text_intrinsics",
+      "output": "Text intrinsic check result",
+      "sentence": "The compiler shall validate argument counts and types on qualified `Text` intrinsic calls.",
+      "criterion_digests": {
+        "REQ-WS-001-084/1": "51122fc2411405b930d81394c2bfa35c7564698f7347e9b741e244645a78ace4",
+        "REQ-WS-001-084/2": "bfb2ce0d1846eb5533cbced5a48a36b30cab59da2732aa47993baa18a17d0c34",
+        "REQ-WS-001-084/3": "3705234a9842a405336f799bc33587b3513f28a3fdffbd247e875c140de6cfb4"
+      },
+      "component": "src/compiler/calls.hpp",
+      "proof": "none",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-085": {
+      "section": 33,
+      "owner": "composite_structural_equality",
+      "output": "Equatable composite equality check result",
+      "sentence": "The compiler shall reject equality operators on composite types that contain `f64` values.",
+      "criterion_digests": {
+        "REQ-WS-001-085/1": "7fa7bb51045dba1f034f61e3814eb7bee39a65c4550fe4785539316b0ab5e7c1",
+        "REQ-WS-001-085/2": "954cda7186800a81902df36b9111819087d58e5463bff416110a2db4338d9a63",
+        "REQ-WS-001-085/3": "46111f8082a158c5836785887f10027f0739b9d15a91eea86d7bec2b2802747b",
+        "REQ-WS-001-085/4": "ea3c40e7d6ec3f0840e089126e2c9fbd902fbb5b5b016f0edd083f49262a9609"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "verification/smt/structural_equality.py",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-086": {
+      "section": 34,
+      "owner": "collection_and_equality_runtime",
+      "output": "Collection and equality runtime outcome",
+      "sentence": "The collection runtime shall enforce allocation budgets, bounds checks, and structural equality traversal.",
+      "criterion_digests": {
+        "REQ-WS-001-086/1": "15818ca4816b93017a5ad158e095737e17e7b2533bb0993905b357e9ec2c508e",
+        "REQ-WS-001-086/2": "5b7e09f77210bc96b0fcd0a0b461d61cbbf5b9cab9b97d0033d990234daf91bc",
+        "REQ-WS-001-086/3": "ce76b8a7ca9ce7cd09d664e87cb65a4afdf53bcf93d68d814035f948b2e103f0",
+        "REQ-WS-001-086/4": "d78f01d795719a750c6a0e275aa74f6bc39dd4bbbc11a7af2b9a4f7e8447c026",
+        "REQ-WS-001-086/5": "34722692a4b90a719b773a87a37c67f12de3df5f3c280698421037bf453adbd1",
+        "REQ-WS-001-086/6": "5e6185a8f1c8cce8ff4f1c9149c24975492771fa65dafd4e50082c7f2577e529"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/collection_bounds.py",
+      "test": "test_warspite.py"
+    },
+    "REQ-WS-001-075": {
+      "section": 35,
+      "owner": "module_boundary",
+      "output": "Warspite 0.2 exported wrapper",
+      "sentence": "The compiler shall emit re-entrancy, argument count, and value checks for each exported function.",
+      "criterion_digests": {
+        "REQ-WS-001-075/1": "b87aeb97834c3e71f3a2fe864d248ad853e90c70f2ae926c4ea8eb4cd12351f6",
+        "REQ-WS-001-075/2": "a23df801bfca799672648ff8d9b8ad632dcb389c7b3e82edaf549d6167d5b33e",
+        "REQ-WS-001-075/3": "543435f31f51ed4f6e98b1b2c73a5e580ff19fe8308ab286ead9639de84ac0c6",
+        "REQ-WS-001-075/4": "28c58edb1521b365a991512ea88319cd35c9e3c1d485a559a96434b7735d6a99",
+        "REQ-WS-001-075/5": "6fb12e91c57e8b0ae7a7855025d7e5bc8c72a0428210f1f1cef75b5a7763fd17",
+        "REQ-WS-001-075/6": "91561490c931a39bef8c4450fe92425b07eb91d129db0a353f90c4efcfc10c7d",
+        "REQ-WS-001-075/7": "f530d2efb3ec443345f94e04dfa8dabcc28a9c32511f9b19e4950927ed3857e9"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-057",
+      "difference": {
+        "criterion": "REQ-WS-001-057/5",
+        "old": "unspecified",
+        "new_criterion": "REQ-WS-001-075/5",
+        "new": "reject",
+        "input": "Text input exceeding 2147483647 UTF-16 code units traps with RangeError.",
+        "missing_rule": "Issue 0.3 did not specify a maximum UTF-16 code-unit length for text inputs."
+      },
+      "reason": "Text input exceeding 2147483647 UTF-16 code units traps with RangeError.",
+      "previous_criteria": [
+        "REQ-WS-001-057/1",
+        "REQ-WS-001-057/2",
+        "REQ-WS-001-057/3",
+        "REQ-WS-001-057/4",
+        "REQ-WS-001-057/5",
+        "REQ-WS-001-057/6",
+        "REQ-WS-001-057/7"
+      ],
+      "affected": [
+        "REQ-WS-001-075/1",
+        "REQ-WS-001-075/2",
+        "REQ-WS-001-075/3",
+        "REQ-WS-001-075/4",
+        "REQ-WS-001-075/5",
+        "REQ-WS-001-075/6",
+        "REQ-WS-001-075/7"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-075/1": [
+            "REQ-WS-001-057/1"
+          ],
+          "REQ-WS-001-075/2": [
+            "REQ-WS-001-057/2"
+          ],
+          "REQ-WS-001-075/3": [
+            "REQ-WS-001-057/3"
+          ],
+          "REQ-WS-001-075/4": [
+            "REQ-WS-001-057/4"
+          ],
+          "REQ-WS-001-075/5": [
+            "REQ-WS-001-057/5"
+          ],
+          "REQ-WS-001-075/6": [
+            "REQ-WS-001-057/6"
+          ],
+          "REQ-WS-001-075/7": [
+            "REQ-WS-001-057/7"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-057/1": [
+            "REQ-WS-001-075/1"
+          ],
+          "REQ-WS-001-057/2": [
+            "REQ-WS-001-075/2"
+          ],
+          "REQ-WS-001-057/3": [
+            "REQ-WS-001-075/3"
+          ],
+          "REQ-WS-001-057/4": [
+            "REQ-WS-001-075/4"
+          ],
+          "REQ-WS-001-057/5": [
+            "REQ-WS-001-075/5"
+          ],
+          "REQ-WS-001-057/6": [
+            "REQ-WS-001-075/6"
+          ],
+          "REQ-WS-001-057/7": [
+            "REQ-WS-001-075/7"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-057/5",
+            "REQ-WS-001-075/5"
+          ],
+          [
+            "REQ-WS-001-057/6",
+            "REQ-WS-001-075/6"
+          ],
+          [
+            "REQ-WS-001-057/7",
+            "REQ-WS-001-075/7"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-076": {
+      "section": 36,
+      "owner": "resource_bound",
+      "output": "Warspite 0.2 invocation budget counter",
+      "sentence": "An invocation shall consume at most 65536 charged units across boundary, collection, call, and loop events.",
+      "criterion_digests": {
+        "REQ-WS-001-076/1": "d61516eeeb9100b700de69e999e37c9029474166a6289a86a40be44ec34687c6",
+        "REQ-WS-001-076/2": "93d44a2562f24c5b6e7a8165abe782b422e167f1c8d8ad0453b5217d99ebe141",
+        "REQ-WS-001-076/3": "ea4277e855db58453ca48c1dcd85ccde42579e2f9bda2e327992719a50b712ca",
+        "REQ-WS-001-076/4": "7255ab443373ab9934e3a52b7d034e1450539a26ff2d757bac82824a5c5a7c08"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/budget.py",
+      "test": "test_foundations.py",
+      "replaces": "REQ-WS-001-058",
+      "difference": {
+        "criterion": "REQ-WS-001-058/3",
+        "old": "unspecified",
+        "new_criterion": "REQ-WS-001-076/3",
+        "new": "reject",
+        "input": "Bulk allocation exceeding remaining budget traps without mutating remaining units.",
+        "missing_rule": "Issue 0.3 did not define bulk collection or text allocation charges."
+      },
+      "reason": "Bulk allocation exceeding remaining budget traps without mutating remaining units.",
+      "previous_criteria": [
+        "REQ-WS-001-058/1",
+        "REQ-WS-001-058/2",
+        "REQ-WS-001-058/3",
+        "REQ-WS-001-058/4",
+        "REQ-WS-001-058/5"
+      ],
+      "affected": [
+        "REQ-WS-001-076/1",
+        "REQ-WS-001-076/2",
+        "REQ-WS-001-076/3",
+        "REQ-WS-001-076/4"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-076/1": [
+            "REQ-WS-001-058/1"
+          ],
+          "REQ-WS-001-076/2": [
+            "REQ-WS-001-058/2"
+          ],
+          "REQ-WS-001-076/3": [
+            "REQ-WS-001-058/3"
+          ],
+          "REQ-WS-001-076/4": [
+            "REQ-WS-001-058/5"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-058/1": [
+            "REQ-WS-001-076/1"
+          ],
+          "REQ-WS-001-058/2": [
+            "REQ-WS-001-076/2"
+          ],
+          "REQ-WS-001-058/3": [
+            "REQ-WS-001-076/3"
+          ],
+          "REQ-WS-001-058/4": [],
+          "REQ-WS-001-058/5": [
+            "REQ-WS-001-076/4"
+          ]
+        },
+        "added": [],
+        "removed": [
+          "REQ-WS-001-058/4"
+        ],
+        "changed": [
+          [
+            "REQ-WS-001-058/2",
+            "REQ-WS-001-076/2"
+          ],
+          [
+            "REQ-WS-001-058/3",
+            "REQ-WS-001-076/3"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-059": {
+      "section": 37,
+      "owner": "memory_safety",
+      "output": "Frozen composite snapshot",
+      "sentence": "The boundary model shall preserve caller storage and copy only own data or function properties.",
+      "criterion_digests": {
+        "REQ-WS-001-059/1": "61960789b702d7edfdd754adac7ac7febb7e187ac7b0cc655ca19a64cff197c9",
+        "REQ-WS-001-059/2": "127bb687d13e69f924609002349b22c827e6e98921386fb1341cd754d2ab02c6",
+        "REQ-WS-001-059/3": "89fa501ef6e1371ce9a1ae893590a2ee166fce3e7da7806bd6c0db042e7365b7",
+        "REQ-WS-001-059/4": "2beb3ed9462a200f7dfd56c8c7517821aca66d0f5051c56c479cf1cb5f37b851",
+        "REQ-WS-001-059/5": "31fe078d58b4f7d696eca796984052913caab3e05d80116dded5f5cb11718cec",
+        "REQ-WS-001-059/6": "ea7d1a766c311bdeaef25ce4477219176bf4f44b0e688b5d9fb4b40b31639908"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/composite_snapshot.py",
+      "test": "test_foundations.py",
+      "retention_basis": "memory_safety text and criteria remain unchanged in Issue 0.4.",
+      "reason": "memory_safety text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-059/1",
+        "REQ-WS-001-059/2",
+        "REQ-WS-001-059/3",
+        "REQ-WS-001-059/4",
+        "REQ-WS-001-059/5",
+        "REQ-WS-001-059/6"
+      ],
+      "affected": [
+        "REQ-WS-001-059/1",
+        "REQ-WS-001-059/2",
+        "REQ-WS-001-059/3",
+        "REQ-WS-001-059/4",
+        "REQ-WS-001-059/5",
+        "REQ-WS-001-059/6"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-059/1": [
+            "REQ-WS-001-059/1"
+          ],
+          "REQ-WS-001-059/2": [
+            "REQ-WS-001-059/2"
+          ],
+          "REQ-WS-001-059/3": [
+            "REQ-WS-001-059/3"
+          ],
+          "REQ-WS-001-059/4": [
+            "REQ-WS-001-059/4"
+          ],
+          "REQ-WS-001-059/5": [
+            "REQ-WS-001-059/5"
+          ],
+          "REQ-WS-001-059/6": [
+            "REQ-WS-001-059/6"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-059/1": [
+            "REQ-WS-001-059/1"
+          ],
+          "REQ-WS-001-059/2": [
+            "REQ-WS-001-059/2"
+          ],
+          "REQ-WS-001-059/3": [
+            "REQ-WS-001-059/3"
+          ],
+          "REQ-WS-001-059/4": [
+            "REQ-WS-001-059/4"
+          ],
+          "REQ-WS-001-059/5": [
+            "REQ-WS-001-059/5"
+          ],
+          "REQ-WS-001-059/6": [
+            "REQ-WS-001-059/6"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-077": {
+      "section": 38,
+      "owner": "deterministic_execution",
+      "output": "Warspite 0.2 scheduled event transition",
+      "sentence": "The execution model shall give each state, scheduled event, and transcript step one outcome.",
+      "criterion_digests": {
+        "REQ-WS-001-077/1": "83abae6fc0be5af302f3a113d0c7f425693b19dc9664d7a53d8902c5d9c7a3e9",
+        "REQ-WS-001-077/2": "6d0e18f6a9c00305ae2fc85812209efb55d78a805950705329ffa81522f90070",
+        "REQ-WS-001-077/3": "df51b31f1532004a8153f3ffd65fef48d33669411e0956cd88d6a448ddc3c106",
+        "REQ-WS-001-077/4": "4d050e54f1d43159c684cd54c9eb8894396386624fb55b90dc4ea797e7fdea88",
+        "REQ-WS-001-077/5": "99f0eeba532bbdd0b6f13d85f201752e81dc06820b15e0433c339b44e7df4ba7"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/determinism.py",
+      "test": "test_foundations.py",
+      "replaces": "REQ-WS-001-060",
+      "difference": {
+        "criterion": "REQ-WS-001-060/3",
+        "old": "unspecified",
+        "new_criterion": "REQ-WS-001-077/3",
+        "new": "accept",
+        "input": "Composite equality traverses values identically without branching on object identity.",
+        "missing_rule": "Issue 0.3 did not define composite structural equality traversal."
+      },
+      "reason": "Composite equality traverses values identically without branching on object identity.",
+      "previous_criteria": [
+        "REQ-WS-001-060/1",
+        "REQ-WS-001-060/2",
+        "REQ-WS-001-060/3",
+        "REQ-WS-001-060/4",
+        "REQ-WS-001-060/5"
+      ],
+      "affected": [
+        "REQ-WS-001-077/1",
+        "REQ-WS-001-077/2",
+        "REQ-WS-001-077/3",
+        "REQ-WS-001-077/4",
+        "REQ-WS-001-077/5"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-077/1": [
+            "REQ-WS-001-060/1"
+          ],
+          "REQ-WS-001-077/2": [
+            "REQ-WS-001-060/2"
+          ],
+          "REQ-WS-001-077/3": [
+            "REQ-WS-001-060/3"
+          ],
+          "REQ-WS-001-077/4": [
+            "REQ-WS-001-060/4"
+          ],
+          "REQ-WS-001-077/5": [
+            "REQ-WS-001-060/5"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-060/1": [
+            "REQ-WS-001-077/1"
+          ],
+          "REQ-WS-001-060/2": [
+            "REQ-WS-001-077/2"
+          ],
+          "REQ-WS-001-060/3": [
+            "REQ-WS-001-077/3"
+          ],
+          "REQ-WS-001-060/4": [
+            "REQ-WS-001-077/4"
+          ],
+          "REQ-WS-001-060/5": [
+            "REQ-WS-001-077/5"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-060/4",
+            "REQ-WS-001-077/4"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-078": {
+      "section": 39,
+      "owner": "explicit_capabilities",
+      "output": "Zero-capability module and intrinsic dispatch",
+      "sentence": "The dispatch model shall permit host effects only through an explicit capability parameter.",
+      "criterion_digests": {
+        "REQ-WS-001-078/1": "a61a168619de28d16ede7dda8327e2efc2c6051d9be1ea5509c46851e84fb513",
+        "REQ-WS-001-078/2": "2139a96821422002f5be4db13fbf4e05ca1882d5827d4e60747410843293553d",
+        "REQ-WS-001-078/3": "4122d1c33d17f9fcaf90a134d6a340c2abcff16b5ff5a613ac3d480c2967754d",
+        "REQ-WS-001-078/4": "d42186414e022642936d865cb0e78bb49033845398f1e0b2e8731fd850b1aa40",
+        "REQ-WS-001-078/5": "fae4dc41a926deed4ddb549712721db66d0517915070ca2a6b351c94e3a21c66"
+      },
+      "component": "src/compiler/calls.hpp",
+      "proof": "verification/smt/authority.py",
+      "test": "test_foundations.py",
+      "replaces": "REQ-WS-001-061",
+      "difference": {
+        "criterion": "REQ-WS-001-061/2",
+        "old": "reject",
+        "new_criterion": "REQ-WS-001-078/2",
+        "new": "accept",
+        "input": "fn f(s: text) -> int { return Text::len(s); }"
+      },
+      "reason": "fn f(s: text) -> int { return Text::len(s); }",
+      "previous_criteria": [
+        "REQ-WS-001-061/1",
+        "REQ-WS-001-061/2",
+        "REQ-WS-001-061/3",
+        "REQ-WS-001-061/4",
+        "REQ-WS-001-061/5"
+      ],
+      "affected": [
+        "REQ-WS-001-078/1",
+        "REQ-WS-001-078/2",
+        "REQ-WS-001-078/3",
+        "REQ-WS-001-078/4",
+        "REQ-WS-001-078/5"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-078/1": [
+            "REQ-WS-001-061/1"
+          ],
+          "REQ-WS-001-078/2": [
+            "REQ-WS-001-061/2"
+          ],
+          "REQ-WS-001-078/3": [
+            "REQ-WS-001-061/3"
+          ],
+          "REQ-WS-001-078/4": [
+            "REQ-WS-001-061/4"
+          ],
+          "REQ-WS-001-078/5": [
+            "REQ-WS-001-061/5"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-061/1": [
+            "REQ-WS-001-078/1"
+          ],
+          "REQ-WS-001-061/2": [
+            "REQ-WS-001-078/2"
+          ],
+          "REQ-WS-001-061/3": [
+            "REQ-WS-001-078/3"
+          ],
+          "REQ-WS-001-061/4": [
+            "REQ-WS-001-078/4"
+          ],
+          "REQ-WS-001-061/5": [
+            "REQ-WS-001-078/5"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-061/2",
+            "REQ-WS-001-078/2"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-070": {
+      "section": 40,
+      "owner": "capability_runtime",
+      "output": "Contained synchronous capability call result",
+      "sentence": "The capability runtime shall reject re-entrant module calls, host exceptions, and invalid capability return values.",
+      "criterion_digests": {
+        "REQ-WS-001-070/1": "f4f3f162c448cd8111ad359a20c4acb5dba0fbf741c3bcde984e58979a8a2094",
+        "REQ-WS-001-070/2": "9c73e760337df4e64da7dc49ed92229f00f27418b2a0abb060833c8b3ee4db6c",
+        "REQ-WS-001-070/3": "8ba757622eb40396f38bc4e2041a143b4a3dddeba1463368a0e0f3878874b9fc",
+        "REQ-WS-001-070/4": "43f71fc2e1c859d3b91fc7b522b2221f073118118a97c518d4a5544cd5d5d3b9",
+        "REQ-WS-001-070/5": "de891e29836fdb140c634ad60988b83281dd74fefe653355dcd53320a5de3ecd",
+        "REQ-WS-001-070/6": "bd99656f00f0b5b4eec42a477a8b22ac9066b0ec45ca53b03f8d713ae9ec613c"
+      },
+      "component": "src/compiler/runtime.hpp",
+      "proof": "verification/smt/capability_boundary.py",
+      "test": "test_warspite.py",
+      "retention_basis": "capability_runtime text and criteria remain unchanged in Issue 0.4.",
+      "reason": "capability_runtime text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-070/1",
+        "REQ-WS-001-070/2",
+        "REQ-WS-001-070/3",
+        "REQ-WS-001-070/4",
+        "REQ-WS-001-070/5",
+        "REQ-WS-001-070/6"
+      ],
+      "affected": [
+        "REQ-WS-001-070/1",
+        "REQ-WS-001-070/2",
+        "REQ-WS-001-070/3",
+        "REQ-WS-001-070/4",
+        "REQ-WS-001-070/5",
+        "REQ-WS-001-070/6"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-070/1": [
+            "REQ-WS-001-070/1"
+          ],
+          "REQ-WS-001-070/2": [
+            "REQ-WS-001-070/2"
+          ],
+          "REQ-WS-001-070/3": [
+            "REQ-WS-001-070/3"
+          ],
+          "REQ-WS-001-070/4": [
+            "REQ-WS-001-070/4"
+          ],
+          "REQ-WS-001-070/5": [
+            "REQ-WS-001-070/5"
+          ],
+          "REQ-WS-001-070/6": [
+            "REQ-WS-001-070/6"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-070/1": [
+            "REQ-WS-001-070/1"
+          ],
+          "REQ-WS-001-070/2": [
+            "REQ-WS-001-070/2"
+          ],
+          "REQ-WS-001-070/3": [
+            "REQ-WS-001-070/3"
+          ],
+          "REQ-WS-001-070/4": [
+            "REQ-WS-001-070/4"
+          ],
+          "REQ-WS-001-070/5": [
+            "REQ-WS-001-070/5"
+          ],
+          "REQ-WS-001-070/6": [
+            "REQ-WS-001-070/6"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-033": {
+      "section": 41,
+      "owner": "translation_limits",
+      "output": "Block nesting depth check",
+      "sentence": "The compiler shall reject block nesting above 128 levels inside a function.",
+      "criterion_digests": {
+        "REQ-WS-001-033/1": "7aa6c544907e9509988214ae7510926f13659861b3645a77a65e9edce1295f9a",
+        "REQ-WS-001-033/2": "dbdcc28d85b1e1a81fdb7cb65a961ee9f7f8f6d092e4a576f54eaf11a57fa7a2"
+      },
+      "component": "src/compiler/parser.hpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "translation_limits text and criteria remain unchanged in Issue 0.4.",
+      "reason": "translation_limits text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-033/1",
+        "REQ-WS-001-033/2"
+      ],
+      "affected": [
+        "REQ-WS-001-033/1",
+        "REQ-WS-001-033/2"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-033/1": [
+            "REQ-WS-001-033/1"
+          ],
+          "REQ-WS-001-033/2": [
+            "REQ-WS-001-033/2"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-033/1": [
+            "REQ-WS-001-033/1"
+          ],
+          "REQ-WS-001-033/2": [
+            "REQ-WS-001-033/2"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-081": {
+      "section": 42,
+      "owner": "expression_nesting_limit",
+      "output": "Expression nesting depth check",
+      "sentence": "The compiler shall reject expression nesting above 128 levels inside a statement.",
+      "criterion_digests": {
+        "REQ-WS-001-081/1": "67dd310d821a405ac7c7d2ae34cda358f386b28cfa780300fe0163318f8ba7c5",
+        "REQ-WS-001-081/2": "4788007f2e70198c39b609b501383c67ddd9118c9f534220260165b20563c659",
+        "REQ-WS-001-081/3": "a91747fe0ae02d32c405fe74667dd147db86c5eae886b0c2287269b51c01ddb7"
+      },
+      "component": "src/compiler/expr.hpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-066",
+      "difference": {
+        "criterion": "REQ-WS-001-066/2",
+        "old": "unspecified",
+        "new_criterion": "REQ-WS-001-081/2",
+        "new": "accept",
+        "input": "List<int>::empty() wrapped in 127 parentheses compiles at expression depth 128.",
+        "missing_rule": "Issue 0.3 excluded List<T>::empty() from expressions."
+      },
+      "reason": "List<int>::empty() wrapped in 127 parentheses compiles at expression depth 128.",
+      "previous_criteria": [
+        "REQ-WS-001-066/1",
+        "REQ-WS-001-066/2",
+        "REQ-WS-001-066/3"
+      ],
+      "affected": [
+        "REQ-WS-001-081/1",
+        "REQ-WS-001-081/2",
+        "REQ-WS-001-081/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-081/1": [
+            "REQ-WS-001-066/1"
+          ],
+          "REQ-WS-001-081/2": [
+            "REQ-WS-001-066/2"
+          ],
+          "REQ-WS-001-081/3": [
+            "REQ-WS-001-066/3"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-066/1": [
+            "REQ-WS-001-081/1"
+          ],
+          "REQ-WS-001-066/2": [
+            "REQ-WS-001-081/2"
+          ],
+          "REQ-WS-001-066/3": [
+            "REQ-WS-001-081/3"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": [
+          [
+            "REQ-WS-001-066/2",
+            "REQ-WS-001-081/2"
+          ]
+        ]
+      }
+    },
+    "REQ-WS-001-071": {
+      "section": 43,
+      "owner": "type_nesting_limit",
+      "output": "Type nesting depth check",
+      "sentence": "The compiler shall reject type nesting above 128 levels in written or constructed types.",
+      "criterion_digests": {
+        "REQ-WS-001-071/1": "1afc380b1d68e43a2ee5b44b4ccfaf9d6f4dce5b21f77b566c8ed799d7fff5d8",
+        "REQ-WS-001-071/2": "7a051552b91ef449f9255c6cd9b7c377846a64e56b45b0acaa795096b073fbf5",
+        "REQ-WS-001-071/3": "cfdcb75f411087d8ee9a781f12301c4004c4e92bf747e0092394c845bede673a"
+      },
+      "component": "src/compiler/types.hpp",
+      "proof": "none",
+      "test": "test_warspite.py",
+      "replaces": "REQ-WS-001-052",
+      "difference": {
+        "criterion": "REQ-WS-001-052/2",
+        "old": "accept",
+        "new_criterion": "REQ-WS-001-071/3",
+        "new": "reject",
+        "input": "Option<DeepList>::None constructs depth 129 above the 128-level limit."
+      },
+      "reason": "Option<DeepList>::None constructs depth 129 above the 128-level limit.",
+      "previous_criteria": [
+        "REQ-WS-001-052/1",
+        "REQ-WS-001-052/2"
+      ],
+      "affected": [
+        "REQ-WS-001-071/1",
+        "REQ-WS-001-071/2",
+        "REQ-WS-001-071/3"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-071/1": [
+            "REQ-WS-001-052/1"
+          ],
+          "REQ-WS-001-071/2": [
+            "REQ-WS-001-052/2"
+          ],
+          "REQ-WS-001-071/3": []
+        },
+        "reverse": {
+          "REQ-WS-001-052/1": [
+            "REQ-WS-001-071/1"
+          ],
+          "REQ-WS-001-052/2": [
+            "REQ-WS-001-071/2"
+          ]
+        },
+        "added": [
+          "REQ-WS-001-071/3"
+        ],
+        "removed": [],
+        "changed": []
+      }
+    },
+    "REQ-WS-001-017": {
+      "section": 44,
+      "owner": "compiler_interface",
+      "output": "Compiler process exit",
+      "sentence": "The compiler shall report the specified exit status and output for each command line outcome.",
+      "criterion_digests": {
+        "REQ-WS-001-017/1": "e46a08c4fae1238163d6784bfb8f53d94ad7680d03d62569900662decc775ca5",
+        "REQ-WS-001-017/2": "30e3bcd0f857a98d915110d5e2fbee607168a6e3390c6fa29b6358eb98e9b404",
+        "REQ-WS-001-017/3": "98573bb9b180d3635406a3e718293f8cfed1787e6b498fa12fc73c09f93f47f0",
+        "REQ-WS-001-017/4": "c72dd4630aa421636e57b76f33deaf85ebd0fd0ba5b7d003edd56b404c245d2f"
+      },
+      "component": "src/compiler/main.cpp",
+      "proof": "",
+      "test": "test_warspite.py",
+      "retention_basis": "compiler_interface text and criteria remain unchanged in Issue 0.4.",
+      "reason": "compiler_interface text and criteria remain unchanged in Issue 0.4.",
+      "previous_criteria": [
+        "REQ-WS-001-017/1",
+        "REQ-WS-001-017/2",
+        "REQ-WS-001-017/3",
+        "REQ-WS-001-017/4"
+      ],
+      "affected": [
+        "REQ-WS-001-017/1",
+        "REQ-WS-001-017/2",
+        "REQ-WS-001-017/3",
+        "REQ-WS-001-017/4"
+      ],
+      "changes": {
+        "correspondence": {
+          "REQ-WS-001-017/1": [
+            "REQ-WS-001-017/1"
+          ],
+          "REQ-WS-001-017/2": [
+            "REQ-WS-001-017/2"
+          ],
+          "REQ-WS-001-017/3": [
+            "REQ-WS-001-017/3"
+          ],
+          "REQ-WS-001-017/4": [
+            "REQ-WS-001-017/4"
+          ]
+        },
+        "reverse": {
+          "REQ-WS-001-017/1": [
+            "REQ-WS-001-017/1"
+          ],
+          "REQ-WS-001-017/2": [
+            "REQ-WS-001-017/2"
+          ],
+          "REQ-WS-001-017/3": [
+            "REQ-WS-001-017/3"
+          ],
+          "REQ-WS-001-017/4": [
+            "REQ-WS-001-017/4"
+          ]
+        },
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    }
+  },
+  "operations": {
+    "compile": {
+      "0": {
+        "Input": "One readable UTF-8 source path or - stream containing a valid Warspite 0.3 module",
+        "Execution": "Validate UTF-8 without BOM, normalise line endings, lex, parse, check scopes, types, capabilities, confinement, acyclicity, exhaustiveness, returns, and nesting limits, then emit ECMAScript 2022 module text",
+        "Result": "Exit status 0, standalone ECMAScript module on standard output, empty standard error",
+        "Limit": "Block, expression, and type depth at most 128; int 0..2147483647; i64 0..9223372036854775807; finite binary64 f64 including subnormal underflow to 0.0",
+        "Error": "No error occurs in this case",
+        "Verification": "Execute test_warspite.Tests.test_interface and ctest cart_module with examples/cart.ws"
+      },
+      "1": {
+        "Input": "One argument that fails to open or contains invalid UTF-8, leading BOM, syntax, name, keyword, text literal, type, capability declaration, confinement, cycle, exhaustiveness, scope, return path, or nesting depth",
+        "Execution": "Stop at the first static error or file open failure and write diagnostic text to standard error",
+        "Result": "Exit status 1, empty standard output, error message on standard error",
+        "Limit": "Block, expression, or type depth above 128 fails; malformed numeric literal fails; capability keyword or non-parameter capability fails; redundant else fails",
+        "Error": "Static error or input open failure stops module emission with no partial output",
+        "Verification": "Execute test_warspite.Tests host rejection tests and test_interface"
+      },
+      "2": {
+        "Input": "Zero arguments or two or more command line arguments",
+        "Execution": "Check argument count before opening any file or reading standard input",
+        "Result": "Exit status 2, empty standard output, usage line on standard error",
+        "Limit": "Count equals 0 or count is at least 2",
+        "Error": "Argument count error takes priority over file access and parsing",
+        "Verification": "Execute test_warspite.Tests.test_interface with zero and two arguments"
+      }
+    },
+    "invoke": {
+      "ok": {
+        "Input": "Inactive module instance, exact argument count, valid scalars, ordinary arrays, plain composite objects, plain capability objects with own enumerable function slots, and sufficient budget",
+        "Execution": "Set $Active true, initialise counter to 65536, validate and snapshot data and capability arguments left to right, run body with shared counter and isolated host calls, freeze returned composites, reset flags in finally",
+        "Result": "Scalar value or frozen composite matching module semantics and host transcript; negative zero normalised to zero on int and f64",
+        "Limit": "Identity call with 65535 list elements consumes all 65536 units and succeeds; 21845 two-field records consume 65536 units and succeed; separate module instances keep independent flags and budgets",
+        "Error": "No error occurs in this case",
+        "Verification": "Execute test_warspite.Tests and test_foundations.Foundations tests"
+      },
+      "type_error": {
+        "Input": "Re-entrant call while $Active is true, wrong argument count, wrong primitive type, non-plain composite or capability object, wrong own-key count, unknown tag, inherited/accessor/non-enumerable/non-function slot, host-thrown exception, or invalid capability return such as Promise, object with then, null, or undefined",
+        "Execution": "Throw TypeError with reentrant call on re-entrancy (setting $Reentered true), argument count on arity mismatch, capability trap on host throw without re-entry, or invalid data error without invoking getters; discard incomplete snapshots; reset flags in finally",
+        "Result": "Uncatchable TypeError trap; caller storage unchanged; internal flags reset; already-completed external host effects remain committed without rollback",
+        "Limit": "Entry precedence checks $Active before arguments.length before 0-unit shape checks before 1-unit slot charges; $CallCap wraps only Reflect.apply in try/catch and checks $Reentered before post-call $Check",
+        "Error": "Swallowed host re-entrancy still aborts via $Reentered; host-thrown reentrant call message without re-entry maps to capability trap",
+        "Verification": "Execute test_warspite.Tests.test_03_runtime_capabilities, test_foundations.Foundations.test_storage, composite_snapshot.py, and capability_boundary.py"
+      },
+      "range_error": {
+        "Input": "Non-integer or out-of-range Number for int, out-of-range BigInt for i64, NaN or Infinity f64 on input or capability return, negative F64::near tolerance, arithmetic overflow, division by 0, MIN / -1, MIN % -1, or invalid narrowing/rounding conversion",
+        "Execution": "Raise RangeError immediately at argument check, post-call $Check outside try/catch, intrinsic call, or arithmetic operation; reset flags in finally",
+        "Result": "Uncatchable RangeError trap; no silent wrapping; earlier external host effects remain committed without rollback",
+        "Limit": "2^63 rounded to i64 fails; -2^63 rounded to i64 succeeds; F64::near uses exact real inequality |a - b| <= tolerance and traps negative tolerance",
+        "Error": "RangeError for bounds, non-finite f64, oversized text, arithmetic overflow, negative tolerance, or invalid conversion.",
+        "Verification": "Execute test_warspite.Tests, integer_range.py, i64_arithmetic.py, f64_finite.py, and capability_boundary.py"
+      },
+      "budget_exhausted": {
+        "Input": "Execution requiring more than 65536 list element checks, record field checks, union/Option/Result node checks, capability slot checks, capability calls, composite return checks, function entries, and loop iterations",
+        "Execution": "Check counter equals zero before each charged event and raise RangeError with message budget exhausted; reset flags in finally",
+        "Result": "Uncatchable RangeError trap with message budget exhausted; earlier external host effects remain committed without rollback",
+        "Limit": "65535 list elements succeed on identity; 65536 list elements fail before function body entry; 21846 two-field records fail; capability call at zero fails before host dispatch",
+        "Error": "RangeError with message budget exhausted leaving remaining units unchanged.",
+        "Verification": "Execute test_foundations.Foundations.test_budget, budget.py, composite_snapshot.py, and capability_boundary.py"
+      }
+    }
+  },
+  "limits": {
+    "block_depth": 128,
+    "expression_depth": 128,
+    "type_depth": 128,
+    "budget_units": 65536,
+    "text_code_units": 2147483647
+  }
+}

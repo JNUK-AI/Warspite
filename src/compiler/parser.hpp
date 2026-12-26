@@ -24,7 +24,7 @@ struct BlockFrame final {
     int kind = 0;
     /// Saved local bindings restored when leaving this block.
     /// @par Satisfies
-    /// REQ-WS-001-073
+    /// REQ-WS-001-091
     std::map<std::string, Local> savedLocals;
     /// True when the current block has already hit a guaranteed return.
     /// @par Satisfies
@@ -84,7 +84,7 @@ inline std::size_t openBlockDepth(const std::vector<BlockFrame>& stack)
 
 /// Emit one indented JavaScript output line.
 /// @par Satisfies
-/// REQ-WS-001-073
+/// REQ-WS-001-091
 inline void emitLine(std::string& output, std::size_t indent,
     const std::string& line)
 {
@@ -214,7 +214,7 @@ inline void openNextMatchArm(Lexer& lex, ModuleEnv& env,
 
 /// Open a for loop block inside the active frame.
 /// @par Satisfies
-/// REQ-WS-001-073
+/// REQ-WS-001-091
 inline void parseForStatement(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
@@ -240,7 +240,7 @@ inline void parseForStatement(Lexer& lex, ModuleEnv& env,
 
 /// Open an if, for, or match control-flow block inside the active frame.
 /// @par Satisfies
-/// REQ-WS-001-073
+/// REQ-WS-001-091
 inline bool parseControlStatement(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
@@ -280,7 +280,7 @@ inline bool parseControlStatement(Lexer& lex, ModuleEnv& env,
 
 /// Parse one statement at the top of the active block frame.
 /// @par Satisfies
-/// REQ-WS-001-073
+/// REQ-WS-001-091
 inline void parseStatement(Lexer& lex, ModuleEnv& env,
     std::vector<BlockFrame>& stack,
     std::string& output)
@@ -362,7 +362,7 @@ inline void closeBlockFrame(Lexer& lex, ModuleEnv& env,
 
 /// Parse one complete function body iteratively and enforce return checking.
 /// @par Satisfies
-/// REQ-WS-001-073
+/// REQ-WS-001-091
 inline bool parseFunctionBody(Lexer& lex, ModuleEnv& env, std::string& output)
 {
     lex.need("{");

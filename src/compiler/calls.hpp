@@ -56,14 +56,44 @@ inline bool resolveTextIntrinsic(const std::string& qualified,
     return true;
 }
 
-/// Resolve one qualified built-in intrinsic name for integer, floating-point,
-/// or text types.
+/// Resolve one qualified built-in Bytes intrinsic call signature and lowering.
+/// @par Satisfies
+/// REQ-WS-001-102
+inline bool resolveBytesIntrinsic(const std::string& qualified,
+    IntrinsicSpec& out)
+{
+    static const std::map<std::string, IntrinsicSpec> table = {
+        { "Bytes::empty", { { }, "bytes", "new Uint8Array(0)", "" } },
+        { "Bytes::len", { { "bytes" }, "int", "", ".length" } },
+        { "Bytes::is_empty", { { "bytes" }, "bool", "(", ".length === 0)" } },
+        { "Bytes::get", { { "bytes", "int" }, "Option<int>", "$BytesGet(", ")" } },
+        { "Bytes::push", { { "bytes", "int" }, "Option<bytes>", "$BytesPush(b, ", ")" } },
+        { "Bytes::from_list", { { "[int]" }, "Option<bytes>", "$BytesFromList(b, ", ")" } },
+        { "Bytes::to_list", { { "bytes" }, "[int]", "$BytesToList(b, ", ")" } },
+        { "Bytes::concat", { { "bytes", "bytes" }, "bytes", "$BytesConcat(b, ", ")" } },
+        { "Bytes::slice", { { "bytes", "int", "int" }, "Option<bytes>", "$BytesSlice(b, ", ")" } },
+        { "Bytes::from_utf8", { { "text" }, "Option<bytes>", "$BytesFromUtf8(b, ", ")" } },
+        { "Bytes::to_utf8", { { "bytes" }, "Option<text>", "$BytesToUtf8(b, ", ")" } },
+    };
+    const std::map<std::string, IntrinsicSpec>::const_iterator found = table.find(qualified);
+    if (found == table.end()) {
+        return false;
+    }
+    out = found->second;
+    return true;
+}
+
+/// Resolve one qualified built-in intrinsic name for numeric, text, or byte
+/// types.
 /// @par Satisfies
 /// REQ-WS-001-041
 inline bool resolveIntrinsic(const std::string& qualified, IntrinsicSpec& out)
 {
     if (qualified.starts_with("Text::")) {
         return resolveTextIntrinsic(qualified, out);
+    }
+    if (qualified.starts_with("Bytes::")) {
+        return resolveBytesIntrinsic(qualified, out);
     }
     static const std::map<std::string, IntrinsicSpec> table = {
         { "F64::abs", { { "f64" }, "f64", "$f64(Math.abs(", "))" } },
@@ -109,7 +139,7 @@ inline std::string formatIntrinsicCall(const std::string& prefix,
 
 /// Look up an earlier module function signature for an unqualified call.
 /// @par Satisfies
-/// REQ-WS-001-078
+/// REQ-WS-001-096
 inline Signature resolveUserCall(const Lexer& lex, const ModuleEnv& env,
     const std::string& id)
 {
@@ -122,7 +152,7 @@ inline Signature resolveUserCall(const Lexer& lex, const ModuleEnv& env,
 /// Consume one bare capability handle argument matching expectedCapType without
 /// parentheses.
 /// @par Satisfies
-/// REQ-WS-001-078
+/// REQ-WS-001-096
 inline std::string
 consumeCapabilityForwardArg(Lexer& lex, const ModuleEnv& env,
     const std::string& expectedCapType)
@@ -137,7 +167,7 @@ consumeCapabilityForwardArg(Lexer& lex, const ModuleEnv& env,
 /// Format a completed module function call forwarding the shared budget
 /// counter.
 /// @par Satisfies
-/// REQ-WS-001-078
+/// REQ-WS-001-096
 inline std::string formatUserCall(const std::string& prefix,
     const std::vector<std::string>& items,
     const std::string& suffix)
@@ -149,6 +179,37 @@ inline std::string formatUserCall(const std::string& prefix,
     }
     js += suffix;
     return js;
+}
+
+/// Format the argTypes and returnType suffix for a capability call expression.
+/// @par Satisfies
+/// REQ-WS-001-069
+inline std::string formatCapCallSuffix(const ModuleEnv& env,
+    const Signature& sig)
+{
+    bool anyClone = false;
+    for (const std::string& paramType : sig.params) {
+        if (needsBoundaryClone(env, paramType)) {
+            anyClone = true;
+            break;
+        }
+    }
+    if (!anyClone) {
+        return "], null, \"" + sig.result + "\")";
+    }
+    std::string suffix = "], [";
+    for (std::size_t i = 0; i < sig.params.size(); ++i) {
+        if (i != 0) {
+            suffix += ", ";
+        }
+        if (needsBoundaryClone(env, sig.params[i])) {
+            suffix += "\"" + sig.params[i] + "\"";
+        } else {
+            suffix += "\"\"";
+        }
+    }
+    suffix += "], \"" + sig.result + "\")";
+    return suffix;
 }
 
 /// Validate a capability receiver binding and look up the requested operation

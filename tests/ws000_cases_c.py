@@ -295,7 +295,7 @@ class CasesC:
             self.assertEqual(status,1)
         self.assertFalse(r.check_status('code-standards',0,1,b'[FAIL]'))
         self.assertFalse(r.check_status('code-standards',0,0,b'[FAIL]'))
-        self.assertTrue(r.check_status('format',0,0,b'WebKit format check passed (10 files).'))
+        self.assertTrue(r.check_status('format',0,0,b'WebKit format check passed (11 files).'))
 
     def test_09_f12(self):
         """REQ-WS-000-190"""

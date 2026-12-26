@@ -6,8 +6,8 @@
 namespace fuzz {
 
 /// @par Satisfies
-/// REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-074 REQ-WS-001-024 REQ-WS-001-077
-/// REQ-WS-001-073 REQ-WS-001-033 REQ-WS-001-062
+/// REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-095
+/// REQ-WS-001-091 REQ-WS-001-033 REQ-WS-001-062
 std::string translate(const std::string& source)
 {
     try {
@@ -17,14 +17,14 @@ std::string translate(const std::string& source)
     }
 }
 
-/// Append one deterministic Warspite 0.4 statement selected by a fuzz byte.
+/// Append one deterministic Warspite 0.5 statement selected by a fuzz byte.
 /// @par Satisfies
-/// REQ-WS-001-073 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-080 REQ-WS-001-050
-/// REQ-WS-001-069 REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085
+/// REQ-WS-001-091 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-097 REQ-WS-001-050
+/// REQ-WS-001-069 REQ-WS-001-099 REQ-WS-001-084 REQ-WS-001-100 REQ-WS-001-102 REQ-WS-001-103
 void appendFuzzStmt(std::string& out, uint8_t tag, std::size_t idx)
 {
     const std::string name = "v" + std::to_string(idx);
-    const unsigned int sel = tag % 10U;
+    const unsigned int sel = tag % 12U;
     if (sel == 0U) {
         out += "let " + name + " = R { b: F64::abs(f), a: c.ping(1) }; ";
     } else if (sel == 1U) {
@@ -43,22 +43,26 @@ void appendFuzzStmt(std::string& out, uint8_t tag, std::size_t idx)
         out += "let " + name + " = List::push(List<int>::empty(), List::len([1, 2,])); ";
     } else if (sel == 8U) {
         out += "let " + name + " = Text::concat(\"a\", \"b\") == \"ab\" && (xs == xs); ";
+    } else if (sel == 9U) {
+        out += "let " + name + " = Bytes::concat(bs, Bytes::empty()) == bs && Bytes::len(bs) >= 0; ";
+    } else if (sel == 10U) {
+        out += "let " + name + " = Map::set(Map<text, bytes>::empty(), \"k\", bs) == m; ";
     } else {
         out += "let " + name + " = Int::trunc_f64(f) + Int::floor_f64(f) + Int::ceil_f64(f); ";
     }
 }
 
-/// Build a multi-statement Warspite 0.4 module driven across all input bytes.
+/// Build a multi-statement Warspite 0.5 module driven across all input bytes.
 /// @par Satisfies
-/// REQ-WS-001-073 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-080 REQ-WS-001-050
-/// REQ-WS-001-067 REQ-WS-001-082
+/// REQ-WS-001-091 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-097 REQ-WS-001-050
+/// REQ-WS-001-067 REQ-WS-001-098 REQ-WS-001-102 REQ-WS-001-103
 std::string synthesiseModule(const uint8_t* data, size_t size)
 {
     std::string out = "record R { a: int, b: f64 } union U { A(int), B } "
                       "capability C { fn ping(x: int) -> int; } "
                       "fn fwd(h: C) -> int { return h.ping(0); } "
                       "fn f(c: C, i: i64, f: f64, o: Option<f64>, r: Result<int, "
-                      "text>, u: U, xs: [int]) -> i64 { ";
+                      "text>, u: U, xs: [int], bs: bytes, m: Map<text, bytes>) -> i64 { ";
     const std::size_t count = (size < 6U) ? size : 6U;
     for (std::size_t idx = 0; idx < count; ++idx) {
         appendFuzzStmt(out, data[idx], idx);
@@ -71,7 +75,7 @@ std::string synthesiseModule(const uint8_t* data, size_t size)
 }
 
 /// @par Satisfies
-/// REQ-WS-001-020 REQ-WS-001-077 REQ-WS-001-073 REQ-WS-001-033
+/// REQ-WS-001-020 REQ-WS-001-095 REQ-WS-001-091 REQ-WS-001-033
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     if (size == 0) {

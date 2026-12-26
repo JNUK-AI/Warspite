@@ -23,6 +23,9 @@ def check_static_rejections():
         'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { return c.now_ms; }',
         'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { let xs = [c]; return 0; }',
         'capability Clock { fn now_ms() -> i64; } fn f() -> [Clock] { return List<Clock>::empty(); }',
+        'capability Clock { fn now_ms() -> i64; } fn f(m: Map<int, Clock>) -> int { return 0; }',
+        'capability Clock { fn now_ms() -> i64; } fn f(m: Map<Clock, int>) -> int { return 0; }',
+        'capability Clock { fn now_ms() -> i64; } fn f() -> Map<int, Clock> { return Map<int, Clock>::empty(); }',
         'record R { a: int } fn f(r: R) -> int { return r.a(); }',
     )
     for bad in bad_cases:
@@ -114,9 +117,9 @@ if __name__ == '__main__':
     check_lowering()
     prove_dag_confinement()
     prove_second_class_confinement()
-    pure_mod = compile_source('fn pure_ops(s: text) -> int { let xs = [Text::len(s)]; return List::len(xs); }')
-    if '$List(b, [' not in pure_mod or '_xs.length' not in pure_mod:
-        raise ValueError('Missing 0.4 pure List/Text lowering token')
+    pure_mod = compile_source('fn pure_ops(s: text) -> int { let xs = [Text::len(s)]; let m = Map<text, bytes>::empty(); return List::len(xs) + Map::len(m); }')
+    if '$List(b, [' not in pure_mod or '_xs.length' not in pure_mod or '_m.length' not in pure_mod:
+        raise ValueError('Missing 0.5 pure List/Text/Map lowering token')
     intr_cap = Bool('intr_cap')
     intr_effect = BitVec('intr_effect', 4)
     allowed = And(Not(intr_cap), intr_effect == BitVecVal(0, 4))

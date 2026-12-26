@@ -418,9 +418,9 @@ def correct_operation(name,command):
 
 
 SUCCESS = {
-    'format':rb'WebKit format check passed \(10 files\)\.',
-    'code-standards':rb'\[PASS\] Code standards check: python=32, cpp=10, cpp23_exemptions=0, findings=0',
-    'doxygen':rb'Doxygen check passed: [1-9]\d* HTML files, [1-9]\d* XML files generated, 192 declarations 100% documented\.',
+    'format':rb'WebKit format check passed \(11 files\)\.',
+    'code-standards':rb'\[PASS\] Code standards check: python=34, cpp=11, cpp23_exemptions=0, findings=0',
+    'doxygen':rb'Doxygen check passed: [1-9]\d* HTML files, [1-9]\d* XML files generated, 203 declarations 100% documented\.',
     'coverage':rb'Host test coverage passed: lines \d+/\d+ \([\d.]+%\), functions \d+/\d+ \([\d.]+%\), branches \d+/\d+ \([\d.]+%\)\.',
 }
 
@@ -430,7 +430,7 @@ def valid_coverage(output):
     if not re.fullmatch(SUCCESS['coverage'],output):
         return False
     totals=re.findall(rb'(\d+)/(\d+) \(([\d.]+)%\)',output)
-    for (actual,total,percent),(size,limit) in zip(totals,[(1547,90),(121,95),(4248,30)],strict=True):
+    for (actual,total,percent),(size,limit) in zip(totals,[(1715,90),(130,95),(5044,30)],strict=True):
         if int(total)!=size or not size*limit<=int(actual)*100<=size*100:
             return False
         if percent!=f'{int(actual)*100/size:.1f}'.encode():

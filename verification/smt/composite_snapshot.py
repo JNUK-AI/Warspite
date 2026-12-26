@@ -98,9 +98,10 @@ def prove_union_tag_and_error_order():
 def check_lowering():
     """Fail closed unless emitted record and union snapshot guards charge and check order."""
     source = (
-        'record Pair { a: int, b: int }\n'
-        'union Tag { One(int), Empty }\n'
-        'fn id(p: Pair, t: Tag) -> Pair { return p; }\n'
+        'record Pair { a: int, b: bytes }\n'
+        'union Tag { One(Map<bytes, int>), Empty }\n'
+        'capability Sink { fn send(x: bytes, y: int) -> int; }\n'
+        'fn id(p: Pair, t: Tag, s: Sink) -> Pair { let r = s.send(p.b, 1); return p; }\n'
     )
     module = compile_source(source)
     for token in (
@@ -110,9 +111,20 @@ def check_lowering():
         'if (!$Plain(x)) throw new TypeError("expected union");\n  $Charge(b);',
         'if (typeof tag !== "string" || !Object.hasOwn(variants, tag))',
         'for (const [k, ft] of spec.fields) {\n      $Charge(b);',
+        'const $TAProto = Object.getPrototypeOf(Uint8Array.prototype);',
+        '$TAKeys.call(x);',
+        '$TABuf.call(x)',
+        '$TALen.call(x);',
+        '$TASet.call(out, x);',
+        'const $MapEntries = Map.prototype.entries;',
+        'const it = $MapEntries.call(x);',
+        'clone: true',
+        'function $CallCap(b, cap, op, args, argTypes, returnType) {',
     ):
         if token not in module:
             raise ValueError('Missing composite lowering token: ' + token)
+    if '.detached' in module:
+        raise ValueError('ES2024 .detached must not appear in ES2022 runtime')
 
 
 if __name__ == '__main__':

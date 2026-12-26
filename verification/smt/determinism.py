@@ -102,3 +102,21 @@ prove('dispatch_04',
       And(c_dom, Sum([If(g, 1, 0) for g in c_alts()]) != 1),
       And(c_dom, c_kind == 0, c_oob, c_left == 0, c_alts()[0]),
       And(c_dom, Sum([If(g, 1, 0) for g in c_alts(mutant=True)]) != 1))
+# 0.5 map insertion-order invariance and $CallCap arg-eval -> charge -> $Out -> host ordering.
+arg_err, out_err, host_err = Bools('arg_err out_err host_err')
+cap_phase_count = Sum([
+    If(arg_err, 1, 0),
+    If(And(Not(arg_err), out_err), 1, 0),
+    If(And(Not(arg_err), Not(out_err), host_err), 1, 0),
+    If(And(Not(arg_err), Not(out_err), Not(host_err)), 1, 0),
+])
+cap_mutant_count = Sum([
+    If(arg_err, 1, 0),
+    If(out_err, 1, 0),
+    If(And(Not(arg_err), Not(out_err), host_err), 1, 0),
+    If(And(Not(arg_err), Not(out_err), Not(host_err)), 1, 0),
+])
+prove('callcap_out_order_05',
+      cap_phase_count != 1,
+      And(arg_err, out_err, cap_phase_count == 1),
+      And(arg_err, out_err, cap_mutant_count != 1))

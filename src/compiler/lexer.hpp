@@ -102,22 +102,22 @@ inline std::string normaliseSource(const std::string& input)
 
 /// Test whether a character is an ASCII decimal digit.
 /// @par Satisfies
-/// REQ-WS-001-072
+/// REQ-WS-001-090
 inline bool isDigit(char ch) { return (ch >= '0') && (ch <= '9'); }
 
 /// Test whether a character is a lowercase ASCII letter.
 /// @par Satisfies
-/// REQ-WS-001-072
+/// REQ-WS-001-090
 inline bool isLower(char ch) { return (ch >= 'a') && (ch <= 'z'); }
 
 /// Test whether a character is an uppercase ASCII letter.
 /// @par Satisfies
-/// REQ-WS-001-072
+/// REQ-WS-001-090
 inline bool isUpper(char ch) { return (ch >= 'A') && (ch <= 'Z'); }
 
 /// Test whether a character can continue a word or numeric candidate token.
 /// @par Satisfies
-/// REQ-WS-001-072
+/// REQ-WS-001-090
 inline bool isWordByte(char ch)
 {
     return (ch == '_') || isLower(ch) || isUpper(ch) || isDigit(ch);
@@ -125,13 +125,13 @@ inline bool isWordByte(char ch)
 
 /// Return true when a token is a valid non-keyword lowercase value name.
 /// @par Satisfies
-/// REQ-WS-001-072
+/// REQ-WS-001-090
 inline bool isLowerName(const std::string& tok)
 {
     static const std::set<std::string> reserved = {
         "fn", "let", "var", "if", "else", "for", "in",
         "return", "true", "false", "int", "i64", "f64", "bool",
-        "text", "record", "union", "match", "capability"
+        "text", "bytes", "record", "union", "match", "capability"
     };
     if (tok.empty() || !isLower(tok.front()) || reserved.contains(tok)) {
         return false;
@@ -147,7 +147,7 @@ inline bool isLowerName(const std::string& tok)
 
 /// Return true when a token satisfies UpperCamelCase type name rules.
 /// @par Satisfies
-/// REQ-WS-001-072
+/// REQ-WS-001-090
 inline bool isTypeName(const std::string& tok)
 {
     if (tok.empty() || !isUpper(tok.front())) {
@@ -164,11 +164,11 @@ inline bool isTypeName(const std::string& tok)
 
 /// Return true when a type name is reserved for built-in types or intrinsics.
 /// @par Satisfies
-/// REQ-WS-001-072
+/// REQ-WS-001-090
 inline bool isReservedTypeName(const std::string& tok)
 {
     static const std::set<std::string> reserved = { "Option", "Result", "Int",
-        "I64", "F64", "List", "Text" };
+        "I64", "F64", "List", "Text", "Bytes", "Map" };
     return reserved.contains(tok);
 }
 
@@ -345,7 +345,7 @@ inline bool isTwoCharToken(std::string_view pair)
     return ops.contains(pair);
 }
 
-/// Maximal-munch lexer for Warspite 0.2 source modules.
+/// Maximal-munch lexer for Warspite 0.5 source modules.
 /// @par Satisfies
 /// REQ-WS-001-020
 struct Lexer final {
