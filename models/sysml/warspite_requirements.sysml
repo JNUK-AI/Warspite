@@ -6,7 +6,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject invalid `UTF-8` input. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "1";
             normType = "shall";
             uri = "WS-001.md";
@@ -17,7 +17,7 @@ package WarspiteRequirements {
         doc /* The compiler shall replace carriage return sequences with single line feeds before tokenisation. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "2";
             normType = "shall";
             uri = "WS-001.md";
@@ -28,7 +28,7 @@ package WarspiteRequirements {
         doc /* The compiler shall select the longest valid token at each source position. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "3";
             normType = "shall";
             uri = "WS-001.md";
@@ -39,18 +39,18 @@ package WarspiteRequirements {
         doc /* The compiler shall reject malformed or out-of-range numeric literals. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "4";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-053'> NameSyntax {
+    requirement def <'REQ-WS-001-072'> NameSyntax {
         doc /* The compiler shall reject invalid value names, type names, or reserved names. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "5";
             normType = "shall";
             uri = "WS-001.md";
@@ -61,18 +61,18 @@ package WarspiteRequirements {
         doc /* The compiler shall reject invalid text literals. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "6";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-054'> Grammar {
+    requirement def <'REQ-WS-001-073'> Grammar {
         doc /* The compiler shall reject modules that do not obey the defined grammar. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "7";
             normType = "shall";
             uri = "WS-001.md";
@@ -83,7 +83,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject duplicate value names, type names, or capability names in visible scopes. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "8";
             normType = "shall";
             uri = "WS-001.md";
@@ -94,7 +94,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject local capability bindings and assignment to an immutable binding or record field. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "9";
             normType = "shall";
             uri = "WS-001.md";
@@ -105,29 +105,29 @@ package WarspiteRequirements {
         doc /* The compiler shall reject functions that can finish without a return statement. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "10";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-056'> TypeSafety {
+    requirement def <'REQ-WS-001-074'> TypeSafety {
         doc /* The compiler shall reject expressions, calls, or assignments with incompatible types. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "11";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-063'> EvaluationOrder {
+    requirement def <'REQ-WS-001-079'> EvaluationOrder {
         doc /* The compiler shall preserve left-to-right operand evaluation and logical short-circuiting. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "12";
             normType = "shall";
             uri = "WS-001.md";
@@ -138,7 +138,7 @@ package WarspiteRequirements {
         doc /* The compiler shall emit range checks for each `int` and `i64` arithmetic operation. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "13";
             normType = "shall";
             uri = "WS-001.md";
@@ -149,7 +149,7 @@ package WarspiteRequirements {
         doc /* The integer division helpers shall trap zero divisors and signed minimum overflow. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "14";
             normType = "shall";
             uri = "WS-001.md";
@@ -160,7 +160,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject equality and remainder operators on `f64` operands. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "15";
             normType = "shall";
             uri = "WS-001.md";
@@ -171,7 +171,7 @@ package WarspiteRequirements {
         doc /* The floating-point runtime shall produce canonical finite `IEEE-754` results for arithmetic and tolerance operations. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "16";
             normType = "shall";
             uri = "WS-001.md";
@@ -182,7 +182,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject automatic conversions between `int`, `i64`, and `f64`. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "17";
             normType = "shall";
             uri = "WS-001.md";
@@ -193,7 +193,7 @@ package WarspiteRequirements {
         doc /* The conversion helpers shall enforce ties-to-even rounding and target integer range bounds. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "18";
             normType = "shall";
             uri = "WS-001.md";
@@ -204,7 +204,7 @@ package WarspiteRequirements {
         doc /* The integer guard shall accept only signed 32-bit integer values from `Number` inputs. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "19";
             normType = "shall";
             uri = "WS-001.md";
@@ -215,7 +215,7 @@ package WarspiteRequirements {
         doc /* The signed 64-bit integer guard shall accept only signed 64-bit values from `BigInt` inputs. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "20";
             normType = "shall";
             uri = "WS-001.md";
@@ -226,7 +226,7 @@ package WarspiteRequirements {
         doc /* The floating-point guard shall accept only finite `IEEE-754` `Number` inputs. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "21";
             normType = "shall";
             uri = "WS-001.md";
@@ -237,7 +237,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject empty, cyclic, or reserved-field `record` declarations. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "22";
             normType = "shall";
             uri = "WS-001.md";
@@ -248,7 +248,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject invalid `record` literals, unknown field accesses, or record method calls. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "23";
             normType = "shall";
             uri = "WS-001.md";
@@ -259,7 +259,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject empty, duplicate-variant, or cyclic `union` declarations. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "24";
             normType = "shall";
             uri = "WS-001.md";
@@ -270,18 +270,18 @@ package WarspiteRequirements {
         doc /* The compiler shall reject invalid union, `Option`, or `Result` variant constructors. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "25";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-065'> OptionResultTypes {
+    requirement def <'REQ-WS-001-080'> OptionResultTypes {
         doc /* The compiler shall validate data type arguments on `Option` and `Result` type expressions. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "26";
             normType = "shall";
             uri = "WS-001.md";
@@ -292,7 +292,7 @@ package WarspiteRequirements {
         doc /* The compiler shall reject non-exhaustive, duplicate, or redundant `match` arms. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "27";
             normType = "shall";
             uri = "WS-001.md";
@@ -303,18 +303,18 @@ package WarspiteRequirements {
         doc /* The compiler shall reject empty, duplicate-operation, reserved-operation, or capability-typed `capability` declarations. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "28";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-068'> CapabilityConfinement {
+    requirement def <'REQ-WS-001-082'> CapabilityConfinement {
         doc /* The compiler shall reject `capability` types outside module function parameter lists. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "29";
             normType = "shall";
             uri = "WS-001.md";
@@ -325,30 +325,74 @@ package WarspiteRequirements {
         doc /* The compiler shall validate receiver capability types, operation names, and argument types on capability calls. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "30";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-057'> ModuleBoundary {
-        doc /* The compiler shall emit re-entrancy, argument count, and value checks for each exported function. */
+    requirement def <'REQ-WS-001-083'> ListConstructionAndIntrinsics {
+        doc /* The compiler shall reject empty untyped list literals, heterogeneous list elements, or invalid `List` calls. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "31";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-058'> ResourceBound {
-        doc /* An invocation shall consume at most 65536 charged events across boundary checks, calls, and loops. */
+    requirement def <'REQ-WS-001-084'> TextIntrinsics {
+        doc /* The compiler shall validate argument counts and types on qualified `Text` intrinsic calls. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
+            volume = "0.4";
             clause = "32";
+            normType = "shall";
+            uri = "WS-001.md";
+        }
+    }
+
+    requirement def <'REQ-WS-001-085'> CompositeStructuralEquality {
+        doc /* The compiler shall reject equality operators on composite types that contain `f64` values. */
+        @NormativeRef {
+            'standard' = "WS-001";
+            volume = "0.4";
+            clause = "33";
+            normType = "shall";
+            uri = "WS-001.md";
+        }
+    }
+
+    requirement def <'REQ-WS-001-086'> CollectionAndEqualityRuntime {
+        doc /* The collection runtime shall enforce allocation budgets, bounds checks, and structural equality traversal. */
+        @NormativeRef {
+            'standard' = "WS-001";
+            volume = "0.4";
+            clause = "34";
+            normType = "shall";
+            uri = "WS-001.md";
+        }
+    }
+
+    requirement def <'REQ-WS-001-075'> ModuleBoundary {
+        doc /* The compiler shall emit re-entrancy, argument count, and value checks for each exported function. */
+        @NormativeRef {
+            'standard' = "WS-001";
+            volume = "0.4";
+            clause = "35";
+            normType = "shall";
+            uri = "WS-001.md";
+        }
+    }
+
+    requirement def <'REQ-WS-001-076'> ResourceBound {
+        doc /* An invocation shall consume at most 65536 charged units across boundary, collection, call, and loop events. */
+        @NormativeRef {
+            'standard' = "WS-001";
+            volume = "0.4";
+            clause = "36";
             normType = "shall";
             uri = "WS-001.md";
         }
@@ -358,30 +402,30 @@ package WarspiteRequirements {
         doc /* The boundary model shall preserve caller storage and copy only own data or function properties. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "33";
+            volume = "0.4";
+            clause = "37";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-060'> DeterministicExecution {
+    requirement def <'REQ-WS-001-077'> DeterministicExecution {
         doc /* The execution model shall give each state, scheduled event, and transcript step one outcome. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "34";
+            volume = "0.4";
+            clause = "38";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-061'> ExplicitCapabilities {
+    requirement def <'REQ-WS-001-078'> ExplicitCapabilities {
         doc /* The dispatch model shall permit host effects only through an explicit capability parameter. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "35";
+            volume = "0.4";
+            clause = "39";
             normType = "shall";
             uri = "WS-001.md";
         }
@@ -391,8 +435,8 @@ package WarspiteRequirements {
         doc /* The capability runtime shall reject re-entrant module calls, host exceptions, and invalid capability return values. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "36";
+            volume = "0.4";
+            clause = "40";
             normType = "shall";
             uri = "WS-001.md";
         }
@@ -402,30 +446,30 @@ package WarspiteRequirements {
         doc /* The compiler shall reject block nesting above 128 levels inside a function. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "37";
+            volume = "0.4";
+            clause = "41";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-066'> ExpressionNestingLimit {
+    requirement def <'REQ-WS-001-081'> ExpressionNestingLimit {
         doc /* The compiler shall reject expression nesting above 128 levels inside a statement. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "38";
+            volume = "0.4";
+            clause = "42";
             normType = "shall";
             uri = "WS-001.md";
         }
     }
 
-    requirement def <'REQ-WS-001-052'> TypeNestingLimit {
-        doc /* The compiler shall reject type nesting above 128 levels in a type expression. */
+    requirement def <'REQ-WS-001-071'> TypeNestingLimit {
+        doc /* The compiler shall reject type nesting above 128 levels in written or constructed types. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "39";
+            volume = "0.4";
+            clause = "43";
             normType = "shall";
             uri = "WS-001.md";
         }
@@ -435,8 +479,8 @@ package WarspiteRequirements {
         doc /* The compiler shall report the specified exit status and output for each command line outcome. */
         @NormativeRef {
             'standard' = "WS-001";
-            volume = "0.3";
-            clause = "40";
+            volume = "0.4";
+            clause = "44";
             normType = "shall";
             uri = "WS-001.md";
         }

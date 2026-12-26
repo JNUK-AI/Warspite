@@ -32,12 +32,39 @@ struct IntrinsicSpec final {
     std::string suffix;
 };
 
-/// Resolve one qualified built-in intrinsic name for integer or floating-point
-/// types.
+/// Resolve one qualified built-in Text intrinsic call signature and lowering.
+/// @par Satisfies
+/// REQ-WS-001-084
+inline bool resolveTextIntrinsic(const std::string& qualified,
+    IntrinsicSpec& out)
+{
+    static const std::map<std::string, IntrinsicSpec> table = {
+        { "Text::len", { { "text" }, "int", "", ".length" } },
+        { "Text::is_empty", { { "text" }, "bool", "(", ".length === 0)" } },
+        { "Text::concat", { { "text", "text" }, "text", "$TextConcat(b, ", ")" } },
+        { "Text::contains", { { "text", "text" }, "bool", "$TextContains(b, ", ")" } },
+        { "Text::starts_with", { { "text", "text" }, "bool", "$TextStarts(b, ", ")" } },
+        { "Text::ends_with", { { "text", "text" }, "bool", "$TextEnds(b, ", ")" } },
+        { "Text::code_unit_at", { { "text", "int" }, "Option<int>", "$TextCodeAt(", ")" } },
+        { "Text::slice", { { "text", "int", "int" }, "Option<text>", "$TextSlice(b, ", ")" } },
+    };
+    const std::map<std::string, IntrinsicSpec>::const_iterator found = table.find(qualified);
+    if (found == table.end()) {
+        return false;
+    }
+    out = found->second;
+    return true;
+}
+
+/// Resolve one qualified built-in intrinsic name for integer, floating-point,
+/// or text types.
 /// @par Satisfies
 /// REQ-WS-001-041
 inline bool resolveIntrinsic(const std::string& qualified, IntrinsicSpec& out)
 {
+    if (qualified.starts_with("Text::")) {
+        return resolveTextIntrinsic(qualified, out);
+    }
     static const std::map<std::string, IntrinsicSpec> table = {
         { "F64::abs", { { "f64" }, "f64", "$f64(Math.abs(", "))" } },
         { "F64::near", { { "f64", "f64", "f64" }, "bool", "$Near(", ")" } },
@@ -82,7 +109,7 @@ inline std::string formatIntrinsicCall(const std::string& prefix,
 
 /// Look up an earlier module function signature for an unqualified call.
 /// @par Satisfies
-/// REQ-WS-001-061
+/// REQ-WS-001-078
 inline Signature resolveUserCall(const Lexer& lex, const ModuleEnv& env,
     const std::string& id)
 {
@@ -95,7 +122,7 @@ inline Signature resolveUserCall(const Lexer& lex, const ModuleEnv& env,
 /// Consume one bare capability handle argument matching expectedCapType without
 /// parentheses.
 /// @par Satisfies
-/// REQ-WS-001-061
+/// REQ-WS-001-078
 inline std::string
 consumeCapabilityForwardArg(Lexer& lex, const ModuleEnv& env,
     const std::string& expectedCapType)
@@ -110,7 +137,7 @@ consumeCapabilityForwardArg(Lexer& lex, const ModuleEnv& env,
 /// Format a completed module function call forwarding the shared budget
 /// counter.
 /// @par Satisfies
-/// REQ-WS-001-061
+/// REQ-WS-001-078
 inline std::string formatUserCall(const std::string& prefix,
     const std::vector<std::string>& items,
     const std::string& suffix)

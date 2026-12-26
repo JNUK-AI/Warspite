@@ -44,7 +44,7 @@ const m = await import('data:text/javascript,' + encodeURIComponent(%s));
         contracts.module_results(self._testMethodName, result.stdout.splitlines(), contracts.contract())
 
     def test_budget(self):
-        """REQ-WS-001-058"""
+        """REQ-WS-001-076"""
         self.run_js("""
 assert.equal(m.copy(Array(65535).fill(1)).length, 65535);
 assert.throws(() => m.copy(Array(65536).fill(1)), /budget exhausted/);
@@ -74,7 +74,7 @@ assert.throws(() => m.choice_after(Array(65536).fill(1), {tag: 'Invalid'}), /bud
 """)
 
     def test_repeatability(self):
-        """REQ-WS-001-060"""
+        """REQ-WS-001-077"""
         self.assertEqual(compile_source(SOURCE), compile_source(SOURCE))
         self.run_js("""
 for (let i = 0; i < 3; i++) {
@@ -85,7 +85,7 @@ for (let i = 0; i < 3; i++) {
 """)
 
     def test_authority(self):
-        """REQ-WS-001-061"""
+        """REQ-WS-001-078"""
         for expr in ['fetch()', 'eval("1")', 'globalThis', 'process.exit()', 'import("fs")']:
             with self.subTest(expr=expr), self.assertRaises(Invalid):
                 compile_source('fn f() -> int { return ' + expr + '; }')

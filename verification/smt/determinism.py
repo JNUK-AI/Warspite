@@ -1,4 +1,4 @@
-"""Prove total, single-valued control decisions for all Warspite 0.3 scheduled events."""
+"""Prove total, single-valued control decisions for all Warspite 0.4 scheduled events."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -78,3 +78,27 @@ def ambiguous(mutant=False):
 prove('dispatch partition 03', ambiguous(),
       And(domain, event == WRAPPER, active, Not(arity_ok), alternatives()[0]),
       ambiguous(mutant=True))
+# 0.4 collection, text, and identity-free equality dispatch determinism.
+c_kind, c_left, c_len = Ints('c_kind c_left c_len')
+c_oob, c_eq_ref = Bools('c_oob c_eq_ref')
+# 0=slice, 1=text_guard, 2=eq_composite.
+c_dom = And(c_kind >= 0, c_kind <= 2, c_left >= 0, c_left <= 65536, c_len >= 0)
+
+
+def c_alts(mutant=False):
+    return [
+        And(c_kind == 0, c_oob),
+        And(c_kind == 0, Not(c_oob), c_len > c_left),
+        And(c_kind == 0, Not(c_oob), c_len <= c_left),
+        And(c_kind == 1, c_len > 2147483647),
+        And(c_kind == 1, c_len <= 2147483647),
+        And(c_kind == 2, True if mutant else Not(c_eq_ref), c_left == 0),
+        And(c_kind == 2, c_left > 0),
+        And(c_kind == 2, c_eq_ref, c_left == 0),
+    ]
+
+
+prove('dispatch_04',
+      And(c_dom, Sum([If(g, 1, 0) for g in c_alts()]) != 1),
+      And(c_dom, c_kind == 0, c_oob, c_left == 0, c_alts()[0]),
+      And(c_dom, Sum([If(g, 1, 0) for g in c_alts(mutant=True)]) != 1))

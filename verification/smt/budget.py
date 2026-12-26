@@ -1,4 +1,4 @@
-"""Inductive conservation of a shared 0.3 invocation budget across all event kinds."""
+"""Inductive conservation of a shared 0.4 invocation budget across all event kinds."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -63,3 +63,14 @@ prove('charge_03', Or(Not(invariant(65536, 0)), violation(left != 0)),
 prove('zero_cost_03', And(domain, invariant(left, used), free_event, If(free_event, 0, 1) != 0),
       And(domain, invariant(left, used), kind == 7, left == 0),
       And(domain, invariant(left, used), free_event, If(free_event, 1, 0) != 0))
+# 0.4 non-mutating bulk charge across list, text, and equality events.
+bulk_n = Ints('bulk_n')[0]
+bulk_dom = And(bulk_n >= 0, bulk_n <= 4294967294, invariant(left, used))
+bulk_ok = bulk_n <= left
+bulk_next_left = If(bulk_ok, left - bulk_n, left)
+bulk_next_used = If(bulk_ok, used + bulk_n, used)
+prove('charge_n_04',
+      And(bulk_dom, Not(invariant(bulk_next_left, bulk_next_used))),
+      And(bulk_dom, left == 10, used == 65526, bulk_n == 10, bulk_next_left == 0),
+      And(bulk_dom, left == 10, used == 65526, bulk_n == 11,
+          Not(invariant(left - bulk_n, used + bulk_n))))

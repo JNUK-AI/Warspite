@@ -21,6 +21,8 @@ def check_static_rejections():
         'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> Clock { return c; }',
         'capability Clock { fn now_ms() -> i64; } fn g(c: Clock) -> i64 { return c.now_ms(); } fn f(c: Clock) -> i64 { return g((c)); }',
         'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { return c.now_ms; }',
+        'capability Clock { fn now_ms() -> i64; } fn f(c: Clock) -> int { let xs = [c]; return 0; }',
+        'capability Clock { fn now_ms() -> i64; } fn f() -> [Clock] { return List<Clock>::empty(); }',
         'record R { a: int } fn f(r: R) -> int { return r.a(); }',
     )
     for bad in bad_cases:
@@ -112,3 +114,13 @@ if __name__ == '__main__':
     check_lowering()
     prove_dag_confinement()
     prove_second_class_confinement()
+    pure_mod = compile_source('fn pure_ops(s: text) -> int { let xs = [Text::len(s)]; return List::len(xs); }')
+    if '$List(b, [' not in pure_mod or '_xs.length' not in pure_mod:
+        raise ValueError('Missing 0.4 pure List/Text lowering token')
+    intr_cap = Bool('intr_cap')
+    intr_effect = BitVec('intr_effect', 4)
+    allowed = And(Not(intr_cap), intr_effect == BitVecVal(0, 4))
+    prove('pure_list_text_04',
+          And(allowed, Or(intr_cap, intr_effect != BitVecVal(0, 4))),
+          And(allowed, Not(intr_cap), intr_effect == BitVecVal(0, 4)),
+          And(intr_cap, intr_effect == BitVecVal(1, 4)))

@@ -210,7 +210,7 @@ def audit_ws001_change_record(root, text, register):
                      'Compatibility', 'Effect', 'Retained', 'Retired', 'Replacement', 'Additional']
     require([k.strip() for k, _ in rows if k.strip() not in ('Item', '---')] == expected_keys,
             'WS-001 change record fields')
-    require(data['Issue'] == register['issue'] == '0.3', 'WS-001 change record issue')
+    require(data['Issue'] == register['issue'] == '0.4', 'WS-001 change record issue')
     require(data['Compatibility'] == register['compatibility'] == 'Incompatible',
             'WS-001 change record compatibility')
     prev = register['previous']
@@ -236,15 +236,15 @@ def read_contract(root, spec_bytes, model, register_bytes):
     from verification import ws000
     require(b'\r' not in spec_bytes, 'WS-001 line ending')
     text = spec_bytes.decode('utf-8')
-    header = '# `WS-001` · Warspite 0.3 language specification\n\n**Issue 0.3 · Draft**\n'
+    header = '# `WS-001` · Warspite 0.4 language specification\n\n**Issue 0.4 · Draft**\n'
     require(text.startswith(header) and text.count('\n**Issue ') == 1
             and len(re.findall('^# ', text, re.M)) == 1, 'release requires separate approval')
     register = ws000.decode_record(register_bytes)
-    require(register.get('document') == 'WS-001' and register.get('issue') == '0.3'
+    require(register.get('document') == 'WS-001' and register.get('issue') == '0.4'
             and isinstance(register.get('previous'), dict), 'invalid WS-001 register header')
     require(hashlib.sha256(spec_bytes).hexdigest() == register.get('text'),
             'unregistered WS-001 source change')
-    rules = ws000.references(text, model, 'WS-001', '0.3', 'WS-001.md')
+    rules = ws000.references(text, model, 'WS-001', '0.4', 'WS-001.md')
     _check_ws001_single_verb(rules)
     audit_ws001_criteria(text, register, rules)
     audit_ws001_change_record(root, text, register)
@@ -358,7 +358,8 @@ def run():
 def check_helper(executable, argv, test):
     if executable == 'node':
         tests = {'test_warspite.Tests.test_module', 'test_warspite.Tests.test_02_runtime_types',
-                 'test_warspite.Tests.test_03_runtime_capabilities'}
+                 'test_warspite.Tests.test_03_runtime_capabilities',
+                 'test_warspite.Tests.test_04_runtime_collections'}
         tests.update('test_foundations.Foundations.test_' + name for name in
                      ('authority', 'storage', 'repeatability', 'budget'))
         require(test in tests and argv == ['node', '--input-type=module'], 'unexpected node command')

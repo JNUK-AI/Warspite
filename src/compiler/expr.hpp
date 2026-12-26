@@ -1,6 +1,7 @@
 #pragma once
 
 #include "calls.hpp"
+#include "collections.hpp"
 #include "lexer.hpp"
 #include "types.hpp"
 
@@ -13,23 +14,9 @@
 
 namespace compiler {
 
-/// Store the static type and emitted JavaScript text of an expression.
-/// @par Satisfies
-/// REQ-WS-001-056
-struct Expression final {
-    /// Static Warspite type string.
-    /// @par Satisfies
-    /// REQ-WS-001-056
-    std::string type;
-    /// Emitted JavaScript expression text.
-    /// @par Satisfies
-    /// REQ-WS-001-056
-    std::string js;
-};
-
 /// Return the binary operator precedence level or zero for non-operators.
 /// @par Satisfies
-/// REQ-WS-001-063
+/// REQ-WS-001-079
 inline int binaryPrecedence(const std::string& op)
 {
     static const std::map<std::string, int> table = {
@@ -40,44 +27,14 @@ inline int binaryPrecedence(const std::string& op)
     return (found == table.end()) ? 0 : found->second;
 }
 
-/// Fail when actual type does not equal expected type.
-/// @par Satisfies
-/// REQ-WS-001-056
-inline void checkType(const Lexer& lex, const std::string& actual,
-    const std::string& wanted)
-{
-    if (actual != wanted) {
-        lex.fail("expected " + wanted + ", got " + actual);
-    }
-}
-
-/// Reject capability handles in expression value positions.
-/// @par Satisfies
-/// REQ-WS-001-056
-inline void requireDataValue(const Lexer& lex, const ModuleEnv& env,
-    const std::string& typeStr)
-{
-    if (isCapabilityType(env, typeStr)) {
-        lex.fail("capability handle cannot be used as a value");
-    }
-}
-
 /// Enforce the 128-level maximum expression nesting depth inside a statement.
 /// @par Satisfies
-/// REQ-WS-001-066
+/// REQ-WS-001-081
 inline void checkExprDepth(const Lexer& lex, std::size_t depth, bool strict)
 {
     if (strict ? (depth >= 128) : (depth > 128)) {
         lex.fail("compiler nesting limit");
     }
-}
-
-/// Return true when a type permits direct equality operators in Warspite 0.3.
-/// @par Satisfies
-/// REQ-WS-001-039
-inline bool supportsEquality(const std::string& typeStr)
-{
-    return (typeStr == "int") || (typeStr == "i64") || (typeStr == "bool") || (typeStr == "text");
 }
 
 /// Emit checked numeric binary arithmetic for `int`, `i64`, and `f64` operands.
@@ -116,26 +73,16 @@ inline bool isEqualityOp(const std::string& op)
     return (op == "==") || (op == "!=");
 }
 
-/// Return true when an operator orders numeric operands.
-/// @par Satisfies
-/// REQ-WS-001-056
-inline bool isOrderOp(const std::string& op)
-{
-    return (op == "<") || (op == "<=") || (op == ">") || (op == ">=");
-}
-
 /// Combine equality, logical, or relational operators with typed operands.
 /// @par Satisfies
-/// REQ-WS-001-056
-inline Expression combineBinary(const Lexer& lex, const std::string& op,
-    const Expression& lhs, const Expression& rhs)
+/// REQ-WS-001-026
+inline Expression combineBinary(const Lexer& lex, const ModuleEnv& env,
+    const std::string& op, const Expression& lhs,
+    const Expression& rhs)
 {
     checkType(lex, rhs.type, lhs.type);
     if (isEqualityOp(op)) {
-        if (!supportsEquality(lhs.type)) {
-            lex.fail("cannot compare " + lhs.type);
-        }
-        return Expression { "bool", "(" + lhs.js + " " + op + "= " + rhs.js + ")" };
+        return combineEquality(lex, env, op, lhs, rhs);
     }
     if ((op == "&&") || (op == "||")) {
         checkType(lex, lhs.type, "bool");
@@ -196,15 +143,16 @@ inline Expression applyPostfix(Lexer& lex, const ModuleEnv& env,
 
 /// State frame for iterative precedence-climbing and nested expression parsing.
 /// @par Satisfies
-/// REQ-WS-001-063
+/// REQ-WS-001-079
 struct ExprFrame final {
-    /// Frame kind: 0 paren, 1 prefix, 2 binary, 3 call, 4 record, 5 variant.
+    /// Frame kind: 0 paren, 1 prefix, 2 binary, 3 call, 4 record, 5 variant, 6
+    /// list.
     /// @par Satisfies
-    /// REQ-WS-001-063
+    /// REQ-WS-001-079
     int kind = 0;
     /// Minimum precedence when resuming a binary frame.
     /// @par Satisfies
-    /// REQ-WS-001-063
+    /// REQ-WS-001-079
     int minPrec = 1;
     /// Operator or active field name.
     /// @par Satisfies
@@ -220,7 +168,7 @@ struct ExprFrame final {
     std::vector<std::string> items;
     /// Expected parameter types for calls or written field names for records.
     /// @par Satisfies
-    /// REQ-WS-001-056
+    /// REQ-WS-001-081
     std::vector<std::string> expected;
     /// Record field names already supplied in a record literal.
     /// @par Satisfies
@@ -242,7 +190,7 @@ struct ExprFrame final {
 
 /// Return the minimum binary operator precedence permitted by the active frame.
 /// @par Satisfies
-/// REQ-WS-001-063
+/// REQ-WS-001-079
 inline int activeMinPrec(const std::vector<ExprFrame>& stack)
 {
     if (stack.empty()) {
@@ -257,7 +205,7 @@ inline int activeMinPrec(const std::vector<ExprFrame>& stack)
 
 /// Build a call frame for a user function call.
 /// @par Satisfies
-/// REQ-WS-001-056
+/// REQ-WS-001-081
 inline ExprFrame makeUserCallFrame(const Lexer& lex, const ModuleEnv& env,
     const std::string& id)
 {
@@ -272,6 +220,13 @@ inline ExprFrame makeUserCallFrame(const Lexer& lex, const ModuleEnv& env,
 inline ExprFrame makeIntrinsicFrame(const Lexer& lex,
     const std::string& qualified)
 {
+    if (qualified.starts_with("List::")) {
+        const std::string member = qualified.substr(6);
+        if (!isListIntrinsicName(member)) {
+            lex.fail("unknown intrinsic " + qualified);
+        }
+        return ExprFrame { 3, 1, "list:" + member, { }, { }, { }, { }, { }, { }, { } };
+    }
     IntrinsicSpec spec;
     if (!resolveIntrinsic(qualified, spec)) {
         lex.fail("unknown intrinsic " + qualified);
@@ -302,7 +257,7 @@ inline ExprFrame makeCapCallFrame(const Lexer& lex, const ModuleEnv& env,
 
 /// Complete a call frame after the parser reads all argument expressions.
 /// @par Satisfies
-/// REQ-WS-001-056
+/// REQ-WS-001-081
 inline Expression finishCallFrame(Lexer& lex, const ExprFrame& frame)
 {
     lex.need(")");
@@ -315,6 +270,10 @@ inline Expression finishCallFrame(Lexer& lex, const ExprFrame& frame)
             frame.resultType,
             formatCapabilityCall(frame.prefix, frame.items, frame.suffix)
         };
+    }
+    if (frame.op.starts_with("list:")) {
+        return Expression { frame.resultType,
+            formatListIntrinsicCall(frame.op.substr(5), frame.items) };
     }
     return Expression {
         frame.resultType,
@@ -353,12 +312,16 @@ inline std::string readConstructorType(Lexer& lex, const ModuleEnv& env,
     const std::string first = parseType(lex, env);
     if (typeName == "Option") {
         lex.need(">");
-        return "Option<" + first + ">";
+        const std::string full = "Option<" + first + ">";
+        checkConstructedTypeDepth(lex, full);
+        return full;
     }
     lex.need(",");
     const std::string second = parseType(lex, env);
     lex.need(">");
-    return "Result<" + first + ", " + second + ">";
+    const std::string full = "Result<" + first + ", " + second + ">";
+    checkConstructedTypeDepth(lex, full);
+    return full;
 }
 
 /// Push a variant payload frame or produce a unit variant expression.
@@ -378,7 +341,11 @@ inline bool startVariantAtom(Lexer& lex, const ModuleEnv& env,
             lex.fail("unexpected intrinsic on parameterised type");
         }
         lex.need("(");
-        stack.push_back(makeIntrinsicFrame(lex, fullType + "::" + member));
+        const ExprFrame frame = makeIntrinsicFrame(lex, fullType + "::" + member);
+        if (frame.op.starts_with("list:") && (lex.token == ")")) {
+            lex.fail("List::" + member + " requires a list argument");
+        }
+        stack.push_back(frame);
         return false;
     }
     bool hasPayload = false;
@@ -414,6 +381,13 @@ inline bool startTypeAtom(Lexer& lex, const ModuleEnv& env,
     const std::string& typeName,
     std::vector<ExprFrame>& stack, Expression& out)
 {
+    if ((typeName == "List") && (lex.token == "<")) {
+        out = parseEmptyListConstructor(lex, env);
+        return true;
+    }
+    if ((typeName == "Text") && (lex.token == "<")) {
+        lex.fail("Text takes no type arguments");
+    }
     const std::string fullType = readConstructorType(lex, env, typeName);
     if (lex.take("{")) {
         if (fullType != typeName) {
@@ -458,7 +432,7 @@ inline bool startMemberAtom(Lexer& lex, const ModuleEnv& env,
 
 /// Parse a literal or variable atom when the token does not open a group.
 /// @par Satisfies
-/// REQ-WS-001-063
+/// REQ-WS-001-079
 inline bool startValueAtom(Lexer& lex, const ModuleEnv& env,
     std::vector<ExprFrame>& stack, Expression& out)
 {
@@ -474,6 +448,7 @@ inline bool startValueAtom(Lexer& lex, const ModuleEnv& env,
         return true;
     }
     if (tok.starts_with('"')) {
+        checkTextLiteralBounds(lex, tok);
         lex.advance();
         out = Expression { "text", tok };
         return true;
@@ -506,13 +481,20 @@ inline bool startValueAtom(Lexer& lex, const ModuleEnv& env,
 
 /// Start one primary atom and report whether a completed value was produced.
 /// @par Satisfies
-/// REQ-WS-001-063
+/// REQ-WS-001-079
 inline bool startAtom(Lexer& lex, const ModuleEnv& env,
     std::vector<ExprFrame>& stack, Expression& out)
 {
     const std::string tok = lex.token;
     if (lex.take("(")) {
         stack.push_back(ExprFrame { 0, 1, { }, { }, { }, { }, { }, { }, { }, { } });
+        return false;
+    }
+    if (lex.take("[")) {
+        if (lex.token == "]") {
+            lex.fail("empty list requires List<T>::empty()");
+        }
+        stack.push_back(ExprFrame { 6, 1, { }, { }, { }, { }, { }, { }, { }, { } });
         return false;
     }
     if (lex.take("!") || lex.take("-")) {
@@ -605,6 +587,9 @@ inline Expression finishRecordFrame(const Lexer& lex, const ModuleEnv& env,
 inline bool consumeUserCapArgs(Lexer& lex, const ModuleEnv& env, ExprFrame& top,
     std::size_t depth)
 {
+    if (top.op.starts_with("list:") && top.items.empty()) {
+        return false;
+    }
     while ((top.op == "user") && (top.items.size() < top.expected.size())) {
         const std::string& wanted = top.expected[top.items.size()];
         if (!isCapabilityType(env, wanted)) {
@@ -641,6 +626,15 @@ inline bool prepareOperand(Lexer& lex, const ModuleEnv& env,
         }
         return false;
     }
+    if (top.kind == 6) {
+        if (!top.items.empty() && lex.take("]")) {
+            current = applyPostfix(
+                lex, env, Expression { top.resultType, formatListLiteral(top.items) });
+            stack.pop_back();
+            return true;
+        }
+        return false;
+    }
     if (top.kind != 4) {
         return false;
     }
@@ -661,6 +655,24 @@ inline bool prepareOperand(Lexer& lex, const ModuleEnv& env,
     return false;
 }
 
+/// Complete one non-empty list literal frame at the top of the expression stack.
+/// @par Satisfies
+/// REQ-WS-001-048
+inline bool closeListFrame(Lexer& lex, const ModuleEnv& env,
+    std::vector<ExprFrame>& stack, Expression& current)
+{
+    ExprFrame& top = stack.back();
+    checkListLiteralElement(lex, env, current.type, top.expected, top.resultType);
+    top.items.push_back(current.js);
+    if (lex.take(",")) {
+        return true;
+    }
+    lex.need("]");
+    current = applyPostfix(lex, env, Expression { top.resultType, formatListLiteral(top.items) });
+    stack.pop_back();
+    return false;
+}
+
 /// Complete one call, record, or variant expression frame at the top of the
 /// stack.
 /// @par Satisfies
@@ -670,8 +682,16 @@ inline bool closeCompositeFrame(Lexer& lex, const ModuleEnv& env,
     Expression& current)
 {
     ExprFrame& top = stack.back();
+    if (top.kind == 6) {
+        return closeListFrame(lex, env, stack, current);
+    }
     if (top.kind == 3) {
-        checkType(lex, current.type, top.expected[top.items.size()]);
+        if (top.op.starts_with("list:") && top.items.empty()) {
+            bindListIntrinsicFirstArg(lex, top.op.substr(5), current.type,
+                top.expected, top.resultType);
+        } else {
+            checkType(lex, current.type, top.expected[top.items.size()]);
+        }
         top.items.push_back(current.js);
         if (top.items.size() != top.expected.size()) {
             return true;
@@ -703,13 +723,13 @@ inline bool closeCompositeFrame(Lexer& lex, const ModuleEnv& env,
 
 /// Complete the top expression frame and report whether another atom is needed.
 /// @par Satisfies
-/// REQ-WS-001-063
+/// REQ-WS-001-079
 inline bool closeTopFrame(Lexer& lex, const ModuleEnv& env,
     std::vector<ExprFrame>& stack, Expression& current)
 {
     ExprFrame& top = stack.back();
     if (top.kind == 2) {
-        current = combineBinary(lex, top.op, top.lhs, current);
+        current = combineBinary(lex, env, top.op, top.lhs, current);
         stack.pop_back();
         return false;
     }
@@ -727,9 +747,9 @@ inline bool closeTopFrame(Lexer& lex, const ModuleEnv& env,
     return closeCompositeFrame(lex, env, stack, current);
 }
 
-/// Parse one Warspite 0.3 expression iteratively with a 128-level depth limit.
+/// Parse one Warspite 0.4 expression iteratively with a 128-level depth limit.
 /// @par Satisfies
-/// REQ-WS-001-063
+/// REQ-WS-001-079
 inline Expression parseExpression(Lexer& lex, const ModuleEnv& env,
     std::size_t baseDepth = 1)
 {

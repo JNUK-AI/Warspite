@@ -15,7 +15,7 @@ namespace compiler {
 
 /// Emit the module-level type descriptor table for user records and unions.
 /// @par Satisfies
-/// REQ-WS-001-057
+/// REQ-WS-001-075
 inline std::string emitTypesTable(const ModuleEnv& env)
 {
     std::string out = "const $Types = {";
@@ -38,7 +38,7 @@ inline std::string emitTypesTable(const ModuleEnv& env)
 
 /// Emit the disjoint module-level capability operation table.
 /// @par Satisfies
-/// REQ-WS-001-057
+/// REQ-WS-001-075
 inline std::string emitCapsTable(const ModuleEnv& env)
 {
     std::string out = "const $Caps = {";
@@ -56,7 +56,7 @@ inline std::string emitCapsTable(const ModuleEnv& env)
 
 /// Emit one exported wrapper with non-reentrancy and arity guards.
 /// @par Satisfies
-/// REQ-WS-001-057
+/// REQ-WS-001-075
 inline void emitFunctionWrapper(
     std::string& bodyOut,
     const ModuleEnv& env,
@@ -77,7 +77,7 @@ inline void emitFunctionWrapper(
 /// Parse one function declaration and emit its exported wrapper and checked
 /// body.
 /// @par Satisfies
-/// REQ-WS-001-057
+/// REQ-WS-001-075
 inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
 {
     lex.need("fn");
@@ -121,7 +121,7 @@ inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
     env.functions.emplace(env.currentFunction, std::move(sig));
 }
 
-/// Compile Warspite 0.3 source modules into standalone ECMAScript modules.
+/// Compile Warspite 0.4 source modules into standalone ECMAScript modules.
 /// @par Satisfies
 /// REQ-WS-001-017
 class Compiler final {

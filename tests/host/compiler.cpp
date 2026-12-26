@@ -51,7 +51,7 @@ bool invalidSources()
         "\xef\xbb\xbf"
         "fn f() -> int { return 0; }",
         "fn", "fn then() -> int { return 1; }", "fn if() -> int {}", "fn i64() -> int { return 0; }",
-        "fn a() -> nope {}", "fn f(a: [int]) -> bool { return a == a; }",
+        "fn a() -> nope {}", "fn f(a: [f64]) -> bool { return a == a; }",
         "fn p(x: int) -> int { x = 2; return x; }",
         "fn l(xs: [int]) -> int { for x in xs { x = 1; } return 0; }",
         "record Empty {} fn f() -> int { return 0; }",
@@ -174,7 +174,7 @@ bool validSources()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-067 REQ-WS-001-068 REQ-WS-001-069 REQ-WS-001-070
+/// REQ-WS-001-067 REQ-WS-001-082 REQ-WS-001-069 REQ-WS-001-070
 bool validCapabilities()
 {
     const std::string source = "record Pair { a: i64, b: f64 }\n"
@@ -188,7 +188,50 @@ bool validCapabilities()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-033 REQ-WS-001-066 REQ-WS-001-052
+/// REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085 REQ-WS-001-071
+bool invalidCollections()
+{
+    const std::string deep = std::string(127, '[') + "int" + std::string(127, ']');
+    return allRejected({
+               "record List { x: int } fn f() -> int { return 1; }",
+               "fn f() -> int { let x = List { a: 1 }; return 0; }",
+               "fn f() -> int { let x = Text { a: 1 }; return 0; }",
+               "fn f() -> int { return List::Variant; }",
+               "fn f() -> [int] { return []; }",
+               "fn f() -> [int] { return List::empty(); }",
+               "fn f() -> [int] { return List<int>::empty; }",
+               "fn f() -> [int] { return List<int>::nope(); }",
+               "fn f() -> int { return List::len(); }",
+               "fn f() -> int { return List::len(42); }",
+               "fn f() -> [int] { return [1, 2.0]; }",
+               "fn f() -> text { return \"a\" + \"b\"; }",
+               "fn f(a: [f64], b: [f64]) -> bool { return a == b; }",
+               "record R { v: f64 } fn f(a: Option<R>, b: Option<R>) -> bool { return a == b; }",
+           })
+        && rejected("fn f() -> int { let x = Option<" + deep + ">::None; return 0; }")
+        && rejected("fn f(x: " + deep + ") -> int { let y = [x]; return 0; }")
+        && rejected("fn f(x: " + deep + ") -> int { let y = List::slice(x, 0, 0); return 0; }");
+}
+
+/// @par Satisfies
+/// REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085 REQ-WS-001-086
+bool validCollections()
+{
+    std::string dag = "record R0 { a: int, b: int }\n";
+    for (int i = 1; i <= 40; ++i) {
+        const std::string prev = "R" + std::to_string(i - 1);
+        dag += "record R" + std::to_string(i) + " { a: " + prev + ", b: " + prev + " }\n";
+    }
+    dag += "union TokenKind { List, Text }\n"
+           "fn same(x: R40, y: R40) -> bool { return x == y; }\n"
+           "fn ops(s: text) -> Option<[int]> { let e = List<int>::empty(); let xs = [Text::len(s), 1,]; let ys = List::push(xs, 2); let zs = List::concat(e, ys); let ok = List::is_empty(zs); let h = List::get(zs, 0); return List::slice(zs, 0, List::len(zs)); }\n"
+           "fn euro() -> text { return \"\xe2\x82\xac\"; }";
+    const std::string module = compiler::Compiler { }.compile(dag);
+    return module.contains("function $ChargeN(") && module.contains("function $Eq(") && module.contains("function $text(");
+}
+
+/// @par Satisfies
+/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-071
 bool checkDepthLimits()
 {
     const std::string prefix = "fn f() -> int { return ";
@@ -236,13 +279,13 @@ bool checkCli()
 }
 
 /// @par Satisfies
-/// REQ-WS-001-033 REQ-WS-001-066 REQ-WS-001-052 REQ-WS-001-017
+/// REQ-WS-001-033 REQ-WS-001-081 REQ-WS-001-071 REQ-WS-001-017
 int run()
 {
-    if (!invalidSources() || !invalidCapabilities() || !invalidStatements() || !invalidTypeCases()) {
+    if (!invalidSources() || !invalidCapabilities() || !invalidStatements() || !invalidTypeCases() || !invalidCollections()) {
         return 1;
     }
-    if (!validSources() || !validCapabilities()) {
+    if (!validSources() || !validCapabilities() || !validCollections()) {
         return 1;
     }
     return (checkDepthLimits() && checkCli()) ? 0 : 1;

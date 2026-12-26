@@ -9,7 +9,7 @@ namespace compiler {
 /// Signed 32-bit integer guard rejecting non-numbers and out-of-range values.
 /// @par Satisfies
 /// REQ-WS-001-027
-inline constexpr char kIntRuntime[] = R"JS(// Warspite 0.3
+inline constexpr char kIntRuntime[] = R"JS(// Warspite 0.4
 function $int(x) {
   if (typeof x !== "number") throw new TypeError("expected int");
   if (!Number.isInteger(x) || x < -2147483648 || x > 2147483647)
@@ -100,20 +100,138 @@ function $I64ToInt(x) {
 }
 )JS";
 
-/// Shared invocation budget counter check helper.
+/// Shared invocation budget counter check helpers.
 /// @par Satisfies
-/// REQ-WS-001-058
+/// REQ-WS-001-076
 inline constexpr char kBudgetRuntime[] = R"JS(function $Charge(b) {
   if (b.left === 0) throw new RangeError("budget exhausted");
   b.left -= 1;
+}
+function $ChargeN(b, n) {
+  if (n > b.left) throw new RangeError("budget exhausted");
+  b.left -= n;
 }
 )JS";
 
 /// Per-module-instance execution and re-entrancy flags.
 /// @par Satisfies
-/// REQ-WS-001-060
+/// REQ-WS-001-077
 inline constexpr char kStateRuntime[] =
     R"JS(let $Active = false, $Reentered = false;
+)JS";
+
+/// Text bounds, collection operations, and iterative index-cursor equality
+/// helpers.
+/// @par Satisfies
+/// REQ-WS-001-086
+inline constexpr char kCollectionRuntime[] = R"JS(function $text(x) {
+  if (typeof x !== "string") throw new TypeError("expected text");
+  if (x.length > 2147483647) throw new RangeError("text out of range");
+  return x;
+}
+function $List(b, items) {
+  $ChargeN(b, items.length);
+  return Object.freeze(items);
+}
+function $ListGet(xs, i) {
+  if (i < 0 || i >= xs.length) return Object.freeze({ tag: "None" });
+  return Object.freeze({ tag: "Some", value: xs[i] });
+}
+function $ListPush(b, xs, item) {
+  $ChargeN(b, xs.length + 1);
+  return Object.freeze([...xs, item]);
+}
+function $ListConcat(b, a, c) {
+  $ChargeN(b, a.length + c.length);
+  return Object.freeze(a.concat(c));
+}
+function $ListSlice(b, xs, s, e) {
+  if (s < 0 || e < s || e > xs.length) return Object.freeze({ tag: "None" });
+  $ChargeN(b, e - s);
+  return Object.freeze({ tag: "Some", value: Object.freeze(xs.slice(s, e)) });
+}
+function $TextCodeAt(s, i) {
+  if (i < 0 || i >= s.length) return Object.freeze({ tag: "None" });
+  return Object.freeze({ tag: "Some", value: s.charCodeAt(i) });
+}
+function $TextConcat(b, a, c) {
+  $ChargeN(b, a.length + c.length);
+  return a + c;
+}
+function $TextSlice(b, s, a, e) {
+  if (a < 0 || e < a || e > s.length) return Object.freeze({ tag: "None" });
+  $ChargeN(b, e - a);
+  return Object.freeze({ tag: "Some", value: s.slice(a, e) });
+}
+function $TextStarts(b, s, p) {
+  if (p.length === 0) return true;
+  if (p.length > s.length) return false;
+  $ChargeN(b, p.length);
+  return s.startsWith(p);
+}
+function $TextEnds(b, s, p) {
+  if (p.length === 0) return true;
+  if (p.length > s.length) return false;
+  $ChargeN(b, p.length);
+  return s.endsWith(p);
+}
+function $TextContains(b, s, p) {
+  if (p.length === 0) return true;
+  if (p.length > s.length) return false;
+  $ChargeN(b, s.length);
+  return s.includes(p);
+}
+function $Eq(b, left, right, type) {
+  const stack = [];
+  let a = left, c = right, t = type;
+  for (;;) {
+    let descend = true;
+    if (t === "int" || t === "i64" || t === "bool" || t === "text") {
+      if (a !== c) return false;
+      descend = false;
+    } else if (t[0] === "[") {
+      if (a.length !== c.length) return false;
+      if (a.length > 0) {
+        stack.push({ a, c, elem: t.slice(1, -1), fields: null, i: 0, len: a.length });
+      }
+      descend = false;
+    } else if (t.startsWith("Option<")) {
+      $Charge(b);
+      if (a.tag !== c.tag) return false;
+      if (a.tag === "Some") { a = a.value; c = c.value; t = t.slice(7, -1); }
+      else descend = false;
+    } else if (t.startsWith("Result<")) {
+      $Charge(b);
+      if (a.tag !== c.tag) return false;
+      const [okT, errT] = $SplitResult(t.slice(7, -1));
+      t = a.tag === "Ok" ? okT : errT;
+      a = a.value; c = c.value;
+    } else {
+      const spec = $Types[t];
+      if (spec.kind === "record") {
+        stack.push({ a, c, elem: "", fields: spec.fields, i: 0, len: spec.fields.length });
+        descend = false;
+      } else {
+        $Charge(b);
+        if (a.tag !== c.tag) return false;
+        const pt = spec.variants[a.tag];
+        if (pt !== null) { a = a.value; c = c.value; t = pt; }
+        else descend = false;
+      }
+    }
+    if (descend) continue;
+    for (;;) {
+      if (stack.length === 0) return true;
+      const f = stack[stack.length - 1];
+      if (f.i === f.len) { stack.pop(); continue; }
+      $Charge(b);
+      const idx = f.i++;
+      if (f.fields === null) { a = f.a[idx]; c = f.c[idx]; t = f.elem; }
+      else { const [k, ft] = f.fields[idx]; a = f.a[k]; c = f.c[k]; t = ft; }
+      break;
+    }
+  }
+}
 )JS";
 
 /// Synchronous capability invocation guard isolating traps and return checks.
@@ -204,9 +322,9 @@ function $Check(b, x, type) {
   if (type === "int") return $int(x);
   if (type === "i64") return $i64(x);
   if (type === "f64") return $f64(x);
-  if (type === "bool" || type === "text") {
-    if (typeof x !== (type === "text" ? "string" : "boolean"))
-      throw new TypeError("expected " + type);
+  if (type === "text") return $text(x);
+  if (type === "bool") {
+    if (typeof x !== "boolean") throw new TypeError("expected bool");
     return x;
   }
   if (type.startsWith("Option<"))
@@ -241,7 +359,7 @@ function $Check(b, x, type) {
 inline std::string runtimePreamble()
 {
     std::string text;
-    text.reserve(9216);
+    text.reserve(13312);
     text.append(kIntRuntime);
     text.append(kI64Runtime);
     text.append(kF64Runtime);
@@ -252,6 +370,7 @@ inline std::string runtimePreamble()
     text.append(kStateRuntime);
     text.append(kBoundaryRuntime);
     text.append(kCallCapRuntime);
+    text.append(kCollectionRuntime);
     return text;
 }
 

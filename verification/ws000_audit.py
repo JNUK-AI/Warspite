@@ -308,8 +308,11 @@ def language_inventory(output):
                     'verification/smt/i64_arithmetic.py','verification/smt/f64_finite.py',
                     'verification/smt/composite_snapshot.py','verification/smt/match_determinism.py',
                     'verification/smt/capability_boundary.py',
+                    'verification/smt/collection_bounds.py',
+                    'verification/smt/structural_equality.py',
                     'src/compiler/runtime.hpp','src/compiler/lexer.hpp',
                     'src/compiler/types.hpp','src/compiler/expr.hpp',
+                    'src/compiler/collections.hpp',
                     'src/compiler/calls.hpp','src/compiler/parser.hpp',
                     *(f'tests/ws000_cases_{c}.py' for c in 'abcde')))
     plan=tomllib.loads(Path('vanguard.toml').read_text())['ste100']
@@ -320,8 +323,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==49,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(49 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==52,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(52 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 

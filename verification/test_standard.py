@@ -64,7 +64,7 @@ class EvidenceTests(unittest.TestCase):
             audit(self.root)
 
     def test_draft_cannot_claim_release(self):
-        for name, label in (('WS-000.md', '0.16'), ('WS-001.md', '0.3')):
+        for name, label in (('WS-000.md', '0.16'), ('WS-001.md', '0.4')):
             spec = self.root / name
             original = spec.read_text()
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'release requires'):
@@ -92,25 +92,26 @@ class EvidenceTests(unittest.TestCase):
     def test_retired_id_reuse(self):
         reg_path = self.root / 'verification/ws001-register.json'
         reg = json.loads(reg_path.read_text())
-        reg['additional'].append('REQ-WS-001-021')
+        reg['additional'].append('REQ-WS-001-052')
         reg_path.write_text(json.dumps(reg))
         with self.assertRaisesRegex(ValueError, 'retired ID reuse'):
             audit(self.root)
         self.assertTrue(hashlib.sha256(reg_path.read_bytes()).hexdigest())
 
-    def test_three_issue_retired_chain(self):
+    def test_four_issue_retired_chain(self):
         reg_path = self.root / 'verification/ws001-register.json'
         original = reg_path.read_text()
-        reg = json.loads(original)
-        reg['additional'].append('REQ-WS-001-002')
-        reg_path.write_text(json.dumps(reg))
-        with self.assertRaisesRegex(ValueError, 'retired ID reuse'):
-            audit(self.root)
-        reg_path.write_text(original)
-        hist_path = self.root / 'history/WS-001/0.2/ws001-register.json'
+        for old_retired in ('REQ-WS-001-002', 'REQ-WS-001-021'):
+            reg = json.loads(original)
+            reg['additional'].append(old_retired)
+            reg_path.write_text(json.dumps(reg))
+            with self.assertRaisesRegex(ValueError, 'retired ID reuse'):
+                audit(self.root)
+            reg_path.write_text(original)
+        hist_path = self.root / 'history/WS-001/0.3/ws001-register.json'
         hist_orig = hist_path.read_text()
         hist = json.loads(hist_orig)
-        hist['entries']['REQ-WS-001-021']['owner'] = 'tampered_owner'
+        hist['entries']['REQ-WS-001-053']['owner'] = 'tampered_owner'
         hist_path.write_text(json.dumps(hist))
         with self.assertRaisesRegex(ValueError, 'owner changed'):
             audit(self.root)
@@ -120,9 +121,9 @@ class EvidenceTests(unittest.TestCase):
         reg_path = self.root / 'verification/ws001-register.json'
         spec_path = self.root / 'WS-001.md'
         original = spec_path.read_text()
-        old_reg = json.loads((self.root / 'history/WS-001/0.2/ws001-register.json').read_text())
+        old_reg = json.loads((self.root / 'history/WS-001/0.3/ws001-register.json').read_text())
         old_reg['entries']['REQ-WS-001-004']['criterion_digests']['REQ-WS-001-004/1'] = '0' * 64
-        (self.root / 'history/WS-001/0.2/ws001-register.json').write_text(json.dumps(old_reg))
+        (self.root / 'history/WS-001/0.3/ws001-register.json').write_text(json.dumps(old_reg))
         with self.assertRaisesRegex(ValueError, 'retained mismatch'):
             audit(self.root)
         self.assertEqual(spec_path.read_text(), original)
@@ -132,12 +133,12 @@ class EvidenceTests(unittest.TestCase):
         reg_path = self.root / 'verification/ws001-register.json'
         original = reg_path.read_text()
         reg = json.loads(original)
-        reg['entries']['REQ-WS-001-053']['owner'] = 'renamed_owner'
+        reg['entries']['REQ-WS-001-072']['owner'] = 'renamed_owner'
         reg_path.write_text(json.dumps(reg))
         with self.assertRaisesRegex(ValueError, 'owner changed'):
             audit(self.root)
         reg = json.loads(original)
-        reg['entries']['REQ-WS-001-053']['difference']['old'] = 'reject'
+        reg['entries']['REQ-WS-001-072']['difference']['old'] = 'reject'
         reg_path.write_text(json.dumps(reg))
         with self.assertRaisesRegex(ValueError, 'invalid difference polarity'):
             audit(self.root)

@@ -6,8 +6,8 @@
 namespace fuzz {
 
 /// @par Satisfies
-/// REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-056 REQ-WS-001-024 REQ-WS-001-060
-/// REQ-WS-001-054 REQ-WS-001-033 REQ-WS-001-062
+/// REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-074 REQ-WS-001-024 REQ-WS-001-077
+/// REQ-WS-001-073 REQ-WS-001-033 REQ-WS-001-062
 std::string translate(const std::string& source)
 {
     try {
@@ -17,14 +17,14 @@ std::string translate(const std::string& source)
     }
 }
 
-/// Append one deterministic Warspite 0.3 statement selected by a fuzz byte.
+/// Append one deterministic Warspite 0.4 statement selected by a fuzz byte.
 /// @par Satisfies
-/// REQ-WS-001-054 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-065 REQ-WS-001-050
-/// REQ-WS-001-069
+/// REQ-WS-001-073 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-080 REQ-WS-001-050
+/// REQ-WS-001-069 REQ-WS-001-083 REQ-WS-001-084 REQ-WS-001-085
 void appendFuzzStmt(std::string& out, uint8_t tag, std::size_t idx)
 {
     const std::string name = "v" + std::to_string(idx);
-    const unsigned int sel = tag % 8U;
+    const unsigned int sel = tag % 10U;
     if (sel == 0U) {
         out += "let " + name + " = R { b: F64::abs(f), a: c.ping(1) }; ";
     } else if (sel == 1U) {
@@ -39,15 +39,19 @@ void appendFuzzStmt(std::string& out, uint8_t tag, std::size_t idx)
         out += "match u { U::A(" + name + ") { let q = F64::from_int(" + name + "); } else { } } ";
     } else if (sel == 6U) {
         out += "for " + name + " in xs { let w = I64::from_int(" + name + "); } ";
+    } else if (sel == 7U) {
+        out += "let " + name + " = List::push(List<int>::empty(), List::len([1, 2,])); ";
+    } else if (sel == 8U) {
+        out += "let " + name + " = Text::concat(\"a\", \"b\") == \"ab\" && (xs == xs); ";
     } else {
         out += "let " + name + " = Int::trunc_f64(f) + Int::floor_f64(f) + Int::ceil_f64(f); ";
     }
 }
 
-/// Build a multi-statement Warspite 0.3 module driven across all input bytes.
+/// Build a multi-statement Warspite 0.4 module driven across all input bytes.
 /// @par Satisfies
-/// REQ-WS-001-054 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-065 REQ-WS-001-050
-/// REQ-WS-001-067 REQ-WS-001-068
+/// REQ-WS-001-073 REQ-WS-001-045 REQ-WS-001-047 REQ-WS-001-080 REQ-WS-001-050
+/// REQ-WS-001-067 REQ-WS-001-082
 std::string synthesiseModule(const uint8_t* data, size_t size)
 {
     std::string out = "record R { a: int, b: f64 } union U { A(int), B } "
@@ -67,7 +71,7 @@ std::string synthesiseModule(const uint8_t* data, size_t size)
 }
 
 /// @par Satisfies
-/// REQ-WS-001-020 REQ-WS-001-060 REQ-WS-001-054 REQ-WS-001-033
+/// REQ-WS-001-020 REQ-WS-001-077 REQ-WS-001-073 REQ-WS-001-033
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     if (size == 0) {
