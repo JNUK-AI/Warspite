@@ -7,11 +7,12 @@ from verification.driver import compile_source, compiler_path, Invalid
 
 class Tests(unittest.TestCase):
     def test_interface(self):
-        """REQ-WS-001-017"""
+        """REQ-WS-001-110"""
         def invoke(*args, data=b''):
             return subprocess.run([compiler_path(), *args], input=data, capture_output=True, timeout=10)
 
         for result, status in [(invoke(), 2), (invoke('a', 'b'), 2),
+                               (invoke('--bad-flag', '-'), 2),
                                (invoke('examples/cart.ws/missing'), 1),
                                (invoke('-', data=b'fn'), 1)]:
             self.assertEqual(result.returncode, status)
@@ -24,6 +25,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn(b'export { $$shipping as shipping };', result.stdout)
         self.assertEqual(result.stdout, invoke('-', data=path.read_bytes()).stdout)
+        self.assertEqual(result.stdout, invoke('--target=js', '-', data=path.read_bytes()).stdout)
+        bc = invoke('--target=bc', '-', data=path.read_bytes())
+        self.assertEqual(bc.returncode, 0)
+        self.assertTrue(bc.stdout.startswith(b'WSBC\x01\x00\x00\x00'))
 
     def test_grammar(self):
         """REQ-WS-001-091"""
@@ -88,7 +93,7 @@ class Tests(unittest.TestCase):
                 compile_source('fn f() -> int {' + body + '}')
 
     def test_module(self):
-        """REQ-WS-001-026 REQ-WS-001-027 REQ-WS-001-093 REQ-WS-001-079"""
+        """REQ-WS-001-026 REQ-WS-001-027 REQ-WS-001-105 REQ-WS-001-079"""
         source = Path(__file__).with_name('examples').joinpath('cart.ws').read_text()
         source += r"""
 fn class(x: int) -> int { return 10 - 2 - 3 * x; }
@@ -243,7 +248,7 @@ fn zero_arg_ok(c: Clock) -> i64 { return """ + '(' * 127 + 'c.now_ms()' + ')' * 
                 compile_source(bad)
 
     def test_03_runtime_capabilities(self):
-        """REQ-WS-001-093 REQ-WS-001-069 REQ-WS-001-088"""
+        """REQ-WS-001-105 REQ-WS-001-069 REQ-WS-001-109"""
         js = compile_source(RUNTIME_03_SOURCE)
         from verification.driver import ASSERTIONS
         from verification import contracts
@@ -306,7 +311,7 @@ fn zero_arg_ok(c: Clock) -> i64 { return """ + '(' * 127 + 'c.now_ms()' + ')' * 
                 compile_source(bad)
 
     def test_04_runtime_collections(self):
-        """REQ-WS-001-093 REQ-WS-001-099 REQ-WS-001-084 REQ-WS-001-100 REQ-WS-001-101"""
+        """REQ-WS-001-105 REQ-WS-001-099 REQ-WS-001-084 REQ-WS-001-100 REQ-WS-001-101"""
         js = compile_source(RUNTIME_04_SOURCE)
         from verification.driver import ASSERTIONS
         from verification import contracts
@@ -368,7 +373,7 @@ fn zero_arg_ok(c: Clock) -> i64 { return """ + '(' * 127 + 'c.now_ms()' + ')' * 
                 compile_source(bad)
 
     def test_05_runtime_bytes_maps(self):
-        """REQ-WS-001-093 REQ-WS-001-102 REQ-WS-001-103 REQ-WS-001-104 REQ-WS-001-101"""
+        """REQ-WS-001-105 REQ-WS-001-102 REQ-WS-001-103 REQ-WS-001-104 REQ-WS-001-101"""
         js = compile_source(RUNTIME_05_SOURCE)
         from verification.driver import ASSERTIONS
         from verification import contracts

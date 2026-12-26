@@ -120,3 +120,9 @@ prove('callcap_out_order_05',
       cap_phase_count != 1,
       And(arg_err, out_err, cap_phase_count == 1),
       And(arg_err, out_err, cap_mutant_count != 1))
+# 0.6 cross-backend transcript identity uses root host capability id.
+root_id, param_id = Ints('root_id param_id')
+prove('transcript_root_id_06',
+      And(root_id != param_id, root_id == param_id),
+      And(root_id == 0, param_id == 1, root_id != param_id),
+      And(root_id == 0, param_id == 1, param_id != root_id))

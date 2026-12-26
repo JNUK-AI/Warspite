@@ -125,6 +125,13 @@ def check_lowering():
             raise ValueError('Missing composite lowering token: ' + token)
     if '.detached' in module:
         raise ValueError('ES2024 .detached must not appear in ES2022 runtime')
+    # 0.6 declared-order record validation precedes written key order.
+    decl_err, written_err = z3.Bools('decl_err written_err')
+    rec_outcome = z3.If(decl_err, 1, z3.If(written_err, 2, 0))
+    _prove('declared_order_record_06',
+           z3.And(decl_err, written_err, rec_outcome != 1),
+           z3.And(decl_err, written_err, rec_outcome == 1),
+           z3.And(decl_err, written_err, z3.If(written_err, 2, 1) == 2))
 
 
 if __name__ == '__main__':

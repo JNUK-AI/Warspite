@@ -6,7 +6,7 @@
 namespace fuzz {
 
 /// @par Satisfies
-/// REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-095
+/// REQ-WS-001-020 REQ-WS-001-055 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-108
 /// REQ-WS-001-091 REQ-WS-001-033 REQ-WS-001-062
 std::string translate(const std::string& source)
 {
@@ -75,7 +75,8 @@ std::string synthesiseModule(const uint8_t* data, size_t size)
 }
 
 /// @par Satisfies
-/// REQ-WS-001-020 REQ-WS-001-095 REQ-WS-001-091 REQ-WS-001-033
+/// REQ-WS-001-020 REQ-WS-001-108 REQ-WS-001-091 REQ-WS-001-033
+/// REQ-WS-001-116 REQ-WS-001-117 REQ-WS-001-118 REQ-WS-001-119
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     if (size == 0) {
@@ -84,6 +85,14 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     const std::string input(data, data + size);
     if (translate(input) != translate(input)) {
         std::abort();
+    }
+    compiler::BcModule rawMod;
+    std::string err;
+    if (compiler::decodeBytecodeModule(input, rawMod, err)
+        && compiler::verifyBytecodeModule(rawMod, err)) {
+        if (compiler::encodeBytecodeModule(rawMod) != input) {
+            std::abort();
+        }
     }
     const std::string expression = "fn f() -> int { return " + input + "; }";
     if (translate(expression) != translate(expression)) {

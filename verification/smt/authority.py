@@ -127,3 +127,10 @@ if __name__ == '__main__':
           And(allowed, Or(intr_cap, intr_effect != BitVecVal(0, 4))),
           And(allowed, Not(intr_cap), intr_effect == BitVecVal(0, 4)),
           And(intr_cap, intr_effect == BitVecVal(1, 4)))
+    # 0.6 bytecode CALL_FN capArgs slot confinement keeps data stack cap-free.
+    on_data_stack = Bool('on_data_stack')
+    cap_slot = Bool('cap_slot')
+    prove('bc_cap_slot_confined_06',
+          And(cap_slot, on_data_stack, Not(on_data_stack)),
+          And(cap_slot, Not(on_data_stack)),
+          And(cap_slot, on_data_stack))

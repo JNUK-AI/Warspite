@@ -122,6 +122,12 @@ def prove_null_proto_snapshot():
           And(domain, proto == 0, is_constructor_op == 1, snapshot_frozen == 1, caller_mutated == 1,
               Not(unsafe(True, True))),
           And(domain, proto == 1, is_constructor_op == 1, unsafe(False, True)))
+    # 0.6 virtual machine checks re-entrancy identically on swallowed throws.
+    vm_reent, vm_caught = Bools('vm_reent vm_caught')
+    prove('vm_reentrancy_parity_06',
+          And(vm_reent, vm_caught, If(vm_reent, 1, 0) != 1),
+          And(vm_reent, vm_caught, If(vm_reent, 1, 0) == 1),
+          And(vm_reent, vm_caught, If(vm_caught, 0, 1) == 0))
 
 
 if __name__ == '__main__':

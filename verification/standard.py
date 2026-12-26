@@ -26,8 +26,10 @@ def strip_code_blocks(text):
 
 
 def _check_ws001_single_verb(rules):
-    verbs = ('accept', 'consume', 'convert', 'emit', 'enforce', 'give', 'limit', 'permit',
-             'preserve', 'produce', 'reject', 'replace', 'report', 'select', 'trap', 'validate')
+    verbs = ('accept', 'clone', 'consume', 'convert', 'decode', 'emit', 'encode',
+             'enforce', 'execute', 'give', 'isolate', 'limit', 'lower', 'permit',
+             'preserve', 'produce', 'record', 'reject', 'replace', 'report',
+             'represent', 'run', 'select', 'translate', 'trap', 'validate')
     coord = re.compile(r'\bshall\b[^.]*\band\s+(?:' + '|'.join(verbs) + r')\b', re.I)
     for clause, (key, sentence) in rules.items():
         require(not coord.search(sentence), f'WS-001 coordinated verb in {key} (clause {clause})')
@@ -210,8 +212,9 @@ def audit_ws001_change_record(root, text, register):
                      'Compatibility', 'Effect', 'Retained', 'Retired', 'Replacement', 'Additional']
     require([k.strip() for k, _ in rows if k.strip() not in ('Item', '---')] == expected_keys,
             'WS-001 change record fields')
-    require(data['Issue'] == register['issue'] == '0.5', 'WS-001 change record issue')
-    require(data['Compatibility'] == register['compatibility'] == 'Incompatible',
+    require(data['Issue'] == register['issue'] == '0.6', 'WS-001 change record issue')
+    require(data['Compatibility'] == register['compatibility']
+            and data['Compatibility'] in ('Compatible', 'Incompatible'),
             'WS-001 change record compatibility')
     prev = register['previous']
     require(prev and data['Previous issue'] == f"[{prev['issue']}]({prev['path']})"
@@ -236,15 +239,15 @@ def read_contract(root, spec_bytes, model, register_bytes):
     from verification import ws000
     require(b'\r' not in spec_bytes, 'WS-001 line ending')
     text = spec_bytes.decode('utf-8')
-    header = '# `WS-001` · Warspite 0.5 language specification\n\n**Issue 0.5 · Draft**\n'
+    header = '# `WS-001` · Warspite 0.6 language specification\n\n**Issue 0.6 · Draft**\n'
     require(text.startswith(header) and text.count('\n**Issue ') == 1
             and len(re.findall('^# ', text, re.M)) == 1, 'release requires separate approval')
     register = ws000.decode_record(register_bytes)
-    require(register.get('document') == 'WS-001' and register.get('issue') == '0.5'
+    require(register.get('document') == 'WS-001' and register.get('issue') == '0.6'
             and isinstance(register.get('previous'), dict), 'invalid WS-001 register header')
     require(hashlib.sha256(spec_bytes).hexdigest() == register.get('text'),
             'unregistered WS-001 source change')
-    rules = ws000.references(text, model, 'WS-001', '0.5', 'WS-001.md')
+    rules = ws000.references(text, model, 'WS-001', '0.6', 'WS-001.md')
     _check_ws001_single_verb(rules)
     audit_ws001_criteria(text, register, rules)
     audit_ws001_change_record(root, text, register)
@@ -362,7 +365,7 @@ def check_helper(executable, argv, test):
                  'test_warspite.Tests.test_04_runtime_collections',
                  'test_warspite.Tests.test_05_runtime_bytes_maps'}
         tests.update('test_foundations.Foundations.test_' + name for name in
-                     ('authority', 'storage', 'repeatability', 'budget'))
+                     ('authority', 'storage', 'repeatability', 'budget', '06_bytecode_vm'))
         require(test in tests and argv == ['node', '--input-type=module'], 'unexpected node command')
     else:
         require(test == 'test_ws000.Rules.test_no_detached_finalisation'

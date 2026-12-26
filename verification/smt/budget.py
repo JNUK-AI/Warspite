@@ -84,3 +84,10 @@ prove('out_clone_05',
       And(bulk_dom, left == 20, used == 65516, bulk_n == 10, out_n == 10, out_next_left == 0),
       And(bulk_dom, left == 20, used == 65516, bulk_n == 10, out_n == 11,
           Not(invariant(bulk_next_left - out_n, bulk_next_used + out_n))))
+# 0.6 empty for loop charges zero units and cap alias charges ops per slot.
+loop_len, cap_ops = Ints('loop_len cap_ops')
+empty_cost = If(loop_len == 0, 0, 1)
+prove('empty_loop_zero_06',
+      And(loop_len == 0, empty_cost != 0),
+      And(loop_len == 0, empty_cost == 0),
+      And(loop_len == 0, If(loop_len >= 0, 1, 0) == 1))

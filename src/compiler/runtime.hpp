@@ -104,7 +104,7 @@ function $I64ToInt(x) {
 
 /// Shared invocation budget counter check helpers.
 /// @par Satisfies
-/// REQ-WS-001-094
+/// REQ-WS-001-106
 inline constexpr char kBudgetRuntime[] = R"JS(function $Charge(b) {
   if (b.left === 0) throw new RangeError("budget exhausted");
   b.left -= 1;
@@ -117,14 +117,14 @@ function $ChargeN(b, n) {
 
 /// Per-module-instance execution and re-entrancy flags.
 /// @par Satisfies
-/// REQ-WS-001-095
+/// REQ-WS-001-108
 inline constexpr char kStateRuntime[] =
     R"JS(let $Active = false, $Reentered = false;
 )JS";
 
 /// Synchronous capability invocation guard isolating traps and return checks.
 /// @par Satisfies
-/// REQ-WS-001-088
+/// REQ-WS-001-109
 inline constexpr char kCallCapRuntime[] =
     R"JS(function $CallCap(b, cap, op, args, argTypes, returnType) {
   $Charge(b);
@@ -142,7 +142,7 @@ inline constexpr char kCallCapRuntime[] =
 
 /// Closed-shape composite, bytes, map, and capability boundary helpers.
 /// @par Satisfies
-/// REQ-WS-001-087
+/// REQ-WS-001-107
 inline constexpr char kBoundaryRuntime[] = R"JS(const $TAProto = Object.getPrototypeOf(Uint8Array.prototype);
 const $TABuf = Object.getOwnPropertyDescriptor($TAProto, "buffer").get;
 const $TALen = Object.getOwnPropertyDescriptor($TAProto, "length").get;
@@ -425,7 +425,7 @@ function $Out(b, rootVal, rootType) {
 /// Build the complete capability-contained JavaScript runtime preamble for one
 /// module.
 /// @par Satisfies
-/// REQ-WS-001-088
+/// REQ-WS-001-109
 inline std::string runtimePreamble()
 {
     std::string text;
@@ -447,7 +447,7 @@ inline std::string runtimePreamble()
 
 /// Append one quoted name and type pair inside a record descriptor.
 /// @par Satisfies
-/// REQ-WS-001-087
+/// REQ-WS-001-107
 inline void appendQuotedPair(std::string& out, const std::string& left,
     const std::string& right)
 {
@@ -460,7 +460,7 @@ inline void appendQuotedPair(std::string& out, const std::string& left,
 
 /// Format one record descriptor entry for the module type table.
 /// @par Satisfies
-/// REQ-WS-001-087
+/// REQ-WS-001-107
 inline void appendRecordSpec(
     std::string& out, const std::string& name,
     const std::vector<std::pair<std::string, std::string>>& fields,
@@ -482,7 +482,7 @@ inline void appendRecordSpec(
 
 /// Format one union descriptor entry for the module type table.
 /// @par Satisfies
-/// REQ-WS-001-087
+/// REQ-WS-001-107
 inline void appendUnionSpec(
     std::string& out, const std::string& name,
     const std::vector<std::pair<std::string, std::string>>& variants,
@@ -512,7 +512,7 @@ inline void appendUnionSpec(
 
 /// Format one capability operation-name list for the module capability table.
 /// @par Satisfies
-/// REQ-WS-001-087
+/// REQ-WS-001-107
 inline void appendCapabilitySpec(
     std::string& out, const std::string& name,
     const std::vector<std::pair<std::string, Signature>>& ops)

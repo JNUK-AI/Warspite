@@ -312,11 +312,18 @@ def language_inventory(output):
                     'verification/smt/structural_equality.py',
                     'verification/smt/bytes_utf8.py',
                     'verification/smt/canonical_map.py',
+                    'verification/smt/bytecode_verifier.py',
+                    'verification/smt/backend_equivalence.py',
                     'src/compiler/runtime.hpp','src/compiler/runtime_collections.hpp',
+                    'src/compiler/ir.hpp','src/compiler/bc_format.hpp',
+                    'src/compiler/bc_verify.hpp','src/compiler/vm_values.hpp',
+                    'src/compiler/vm_ops.hpp','src/compiler/vm_exec.hpp',
+                    'src/compiler/vm_stdio.hpp',
                     'src/compiler/lexer.hpp',
                     'src/compiler/types.hpp','src/compiler/expr.hpp',
                     'src/compiler/collections.hpp',
                     'src/compiler/calls.hpp','src/compiler/parser.hpp',
+                    'tests/warspite_vm.py',
                     *(f'tests/ws000_cases_{c}.py' for c in 'abcde')))
     plan=tomllib.loads(Path('vanguard.toml').read_text())['ste100']
     actual={path for path in plan['markdown_files'] if Path(path).is_file()}
@@ -326,8 +333,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==55,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(55 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==65,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(65 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 
