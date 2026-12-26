@@ -11627,13 +11627,13 @@
       "assertTrue",
       "assertFalse",
       "assertFalse",
-      "[\"sanitisers\", 0, 0, \"8e2738e7109d029e7171fca7fa278c9c25f3fe4759c5db714b6cc0679813c17f\", true]",
-      "[\"sanitisers\", 0, 0, \"77908a33396b5eaadc29af72d3e7d44e5d87fb44e7f6c5a00b6fc60fa99a08a3\", false]",
-      "[\"sanitisers\", 0, 0, \"406bb9c97f9a2ed45c865ca25dcbae3031e5cc3e0b3e29656aea7fd195f72762\", false]"
+      "[\"sanitisers\", 0, 0, \"097f88ea437fe093e57169fbf8f5990d22dd22ca8f37e4fed1bb2fdb4ba5733f\", true]",
+      "[\"sanitisers\", 0, 0, \"ba05dd6e7cc4a3cc86b1ec8352e543c1f823cd57ac2882188d0da0de517ce85b\", false]",
+      "[\"sanitisers\", 0, 0, \"541ab0861123edb8d305ecf72ac479970220f246d31301611b802e129676fc96\", false]"
     ],
     "test_ws000.Rules.test_13_p20": [
       "assertFalse",
-      "[\"sanitisers\", 0, 0, \"9c7180c092c9b9a80626ab5c0d11a1910de44f8a0168f07da9927fd8d4c9f7b8\", false]"
+      "[\"sanitisers\", 0, 0, \"f9236c89a44fb666d6bb5f43a84e06c7a9340cac47eee1079f64e1420bb39e24\", false]"
     ],
     "test_ws000.Rules.test_14_f01": [
       "assertRaisesRegex",
@@ -12147,8 +12147,8 @@
     "test_ws000.Rules.test_14_p18": [
       "assertFalse",
       "assertFalse",
-      "[\"sanitisers\", 0, 0, \"705b66553f4205d672d1a31092e56a3c08b9afd09087a4081e8d9bb63bdd1b88\", false]",
-      "[\"sanitisers\", 0, 0, \"16ca3e74b5e32aab755c730cd7d9e7e66f30e1b7f7805b6f01c6f9f9f43f93f6\", false]"
+      "[\"sanitisers\", 0, 0, \"836e05d60035e9b984450a52e898fd9868f09750f30198bcc5337d876dedddc6\", false]",
+      "[\"sanitisers\", 0, 0, \"3ab1890d3e0e3284c91c2c73d58e034e55ed250809b824f6ca6647d96691803e\", false]"
     ],
     "test_ws000.Rules.test_14_p19": [
       "assertIsInstance",
@@ -16297,7 +16297,7 @@
     }
   },
   "compatibility": "Incompatible",
-  "vanguard_revision": "6c92c11bd4d3f6366bbc37bd6878d08f41dd72ec",
+  "vanguard_revision": "ef3c1d3cc999189cdcad0f1a97bc24f547ed169e",
   "comparisons": {
     "test_05_r01_range": [
       {
@@ -22790,8 +22790,8 @@
       "[\"A\\u180f\", false]"
     ],
     "test_14_p18": [
-      "[\"sanitisers\", 0, 0, \"705b66553f4205d672d1a31092e56a3c08b9afd09087a4081e8d9bb63bdd1b88\", false]",
-      "[\"sanitisers\", 0, 0, \"16ca3e74b5e32aab755c730cd7d9e7e66f30e1b7f7805b6f01c6f9f9f43f93f6\", false]"
+      "[\"sanitisers\", 0, 0, \"836e05d60035e9b984450a52e898fd9868f09750f30198bcc5337d876dedddc6\", false]",
+      "[\"sanitisers\", 0, 0, \"3ab1890d3e0e3284c91c2c73d58e034e55ed250809b824f6ca6647d96691803e\", false]"
     ],
     "test_14_p19": [
       "[\"7b226e223a31653939397d\", [{}, {\"category\": \"number\", \"offset\": null}]]",

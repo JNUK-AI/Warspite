@@ -294,10 +294,10 @@ REGRESSION_INPUTS.update({'test_13_f08': ['[[277, {"consistent": "True", "files_
                  '["7b2261223a312c2261223a327d", [{}, {"category": "duplicate", "offset": null}]]',
                  '["7b", [{}, {"category": "syntax", "offset": 1}]]',
                  '["7b7d", [{}, null]]'],
- 'test_13_p19': ['["sanitisers", 0, 0, "8e2738e7109d029e7171fca7fa278c9c25f3fe4759c5db714b6cc0679813c17f", true]',
-                 '["sanitisers", 0, 0, "77908a33396b5eaadc29af72d3e7d44e5d87fb44e7f6c5a00b6fc60fa99a08a3", false]',
-                 '["sanitisers", 0, 0, "406bb9c97f9a2ed45c865ca25dcbae3031e5cc3e0b3e29656aea7fd195f72762", false]'],
- 'test_13_p20': ['["sanitisers", 0, 0, "9c7180c092c9b9a80626ab5c0d11a1910de44f8a0168f07da9927fd8d4c9f7b8", false]']})
+ 'test_13_p19': ['["sanitisers", 0, 0, "097f88ea437fe093e57169fbf8f5990d22dd22ca8f37e4fed1bb2fdb4ba5733f", true]',
+                 '["sanitisers", 0, 0, "ba05dd6e7cc4a3cc86b1ec8352e543c1f823cd57ac2882188d0da0de517ce85b", false]',
+                 '["sanitisers", 0, 0, "541ab0861123edb8d305ecf72ac479970220f246d31301611b802e129676fc96", false]'],
+ 'test_13_p20': ['["sanitisers", 0, 0, "f9236c89a44fb666d6bb5f43a84e06c7a9340cac47eee1079f64e1420bb39e24", false]']})
 
 
 def review_assertions(name,source):
@@ -383,7 +383,7 @@ TRIALS={
 def trial_declarations():
     result=_c().contract()['trial_inputs']
     require(set(result)==set(TRIALS) and _c().byte_digest(_c().signature_of(result).encode())==
-            "4ff34e5eff57693a7388438c8abb7ab67bf7c0721d7a6575977495fcf5ae9f1c",'incorrect trial declarations')
+            "af2cca4740a0e995629de603132ee6446a740605fd55a66ab22fa9f4e87ce99d",'incorrect trial declarations')
     return result
 
 

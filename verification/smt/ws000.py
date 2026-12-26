@@ -49,40 +49,9 @@ def emit_search(event):
             print(json.dumps(event,sort_keys=True),file=stream)
 
 
-class CheckedSolver(z.Solver):
-    """Check the calls that supply assumptions and limits to Z3."""
-    def set(self, *args, **kwargs):
-        if args or kwargs.keys() != {'timeout'}:
-            raise ValueError('unexpected solver settings')
-        self.limit = kwargs['timeout']
-        contracts.solver_call(self.limit, (), declarations['limits']['solver_time']['milliseconds'])
-        super().set(*args, **kwargs)
-
-    def check(self, *assumptions):
-        contracts.solver_call(self.limit, assumptions, declarations['limits']['solver_time']['milliseconds'])
-        contracts.check_query(self.expected, [v.sexpr() for v in self.assertions()])
-        seq = len(search_log)
-        request = dict(expression=self.expected,inputs=self.inputs,assumptions=[],milliseconds=self.limit)
-        contracts.search_request(declarations['search_plan'],seq,request)
-        if self.used:
-            raise ValueError('duplicate solver call')
-        self.used = True
-        emit_search(dict(number=seq+1,request=request))
-        outcome = 0
-        try:
-            result = super().check(*assumptions)
-            outcome = {str(z.sat):1,str(z.unsat):-1}.get(str(result),0)
-        finally:
-            emit_search(dict(number=seq+1,outcome=outcome))
-        event = dict(request,outcome=outcome)
-        contracts.check_auxiliary(declarations['search_plan'][seq],event)
-        search_log.append(event)
-        return result
-
-
 def query(expr, plan=None, captures=None):
     with contracts.solver_lifetime(z.Solver.set) as settings:
-        solver = CheckedSolver()
+        solver = z.Solver()
         result = search(solver,expr,plan,captures)
         if len(settings)!=1 or settings[0] is not solver:
             raise ValueError('wrong solver receiver')
@@ -104,8 +73,27 @@ def search(solver,expr,plan,captures):
     solver.inputs = {str(v):str(v.sort()) for v in z.z3util.get_vars(expr)}
     solver.used = False
     with contracts.solver_boundary(z.Solver.check, solver, z.Solver.set):
-        solver.set(timeout=2000)
-        result = solver.check()
+        limit = 2000
+        contracts.solver_call(limit, (), declarations['limits']['solver_time']['milliseconds'])
+        solver.set(timeout=limit)
+        contracts.solver_call(limit, (), declarations['limits']['solver_time']['milliseconds'])
+        contracts.check_query(solver.expected, [v.sexpr() for v in solver.assertions()])
+        seq = len(search_log)
+        request = dict(expression=solver.expected,inputs=solver.inputs,assumptions=[],milliseconds=limit)
+        contracts.search_request(declarations['search_plan'],seq,request)
+        if solver.used:
+            raise ValueError('duplicate solver call')
+        solver.used = True
+        emit_search(dict(number=seq+1,request=request))
+        outcome = 0
+        try:
+            result = solver.check()
+            outcome = {str(z.sat):1,str(z.unsat):-1}.get(str(result),0)
+        finally:
+            emit_search(dict(number=seq+1,outcome=outcome))
+        event = dict(request,outcome=outcome)
+        contracts.check_auxiliary(declarations['search_plan'][seq],event)
+        search_log.append(event)
     if result == z.unsat:
         return -1, {}
     if result != z.sat:

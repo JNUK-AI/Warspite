@@ -242,6 +242,8 @@ timeout_s = 120
 
 [sanitisers]
 require_all_glob = "tests/host/*.cpp"
+require_all_fuzz_glob = "tests/fuzz/*.cpp"
+require_fuzz_assertions = true
 timeout_s = 120
 
 [[sanitisers.test_suites]]

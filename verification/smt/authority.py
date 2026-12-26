@@ -2,9 +2,23 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from obligation import prove, require
+from obligation import require
 from verification.driver import compile_source, Invalid
-from z3 import And, BitVec, BitVecVal, Bool, Bools, Implies, Ints, Not, Or
+from z3 import And, BitVec, BitVecVal, Bool, Bools, Implies, Ints, Not, Or, Solver, sat, unsat
+
+
+def prove(label, counterexample, witness, mutant):
+    """Check unsatisfiable counterexample, satisfiable witness, and satisfiable fault queries."""
+    for kind, query, expected in [('counterexample', counterexample, unsat),
+                                  ('witness', witness, sat),
+                                  ('mutant', mutant, sat)]:
+        solver = Solver()
+        solver.set(timeout=5000)
+        solver.add(query)
+        result = solver.check()
+        if result != expected:
+            raise ValueError(f'{label} {kind}: {result}, expected {expected}')
+        print(label, kind, result)
 
 require('function $helper(b, _x)')
 require('return $helper(b, _x);')

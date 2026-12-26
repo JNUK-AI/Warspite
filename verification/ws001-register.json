@@ -9,7 +9,7 @@
     "register": "history/WS-001/0.5/ws001-register.json"
   },
   "text": "d492a769f3518bdcf01f7d3882b3f38ea11747344d5444c351ad9a215a24e31f",
-  "vanguard_revision": "6c92c11bd4d3f6366bbc37bd6878d08f41dd72ec",
+  "vanguard_revision": "ef3c1d3cc999189cdcad0f1a97bc24f547ed169e",
   "compatibility": "Compatible",
   "retained": [
     "REQ-WS-001-004",

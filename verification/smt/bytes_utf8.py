@@ -1,10 +1,23 @@
 """Prove RFC 3629 UTF-8 validity, length inequality, pre-scan charging, and pure ES2022 codecs."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from obligation import prove
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from verification.driver import compile_source
-from z3 import And, BitVecs, BitVecVal, Bool, If, Ints, Not, Or, SignExt
+from z3 import And, BitVecs, BitVecVal, Bool, If, Ints, Not, Or, SignExt, Solver, sat, unsat
+
+
+def prove(label, counterexample, witness, mutant):
+    """Check unsatisfiable counterexample, satisfiable witness, and satisfiable fault queries."""
+    for kind, query, expected in [('counterexample', counterexample, unsat),
+                                  ('witness', witness, sat),
+                                  ('mutant', mutant, sat)]:
+        solver = Solver()
+        solver.set(timeout=5000)
+        solver.add(query)
+        result = solver.check()
+        if result != expected:
+            raise ValueError(f'{label} {kind}: {result}, expected {expected}')
+        print(label, kind, result)
 
 SAMPLE_05 = """
 fn codec(s: text, xs: [int]) -> Option<text> {

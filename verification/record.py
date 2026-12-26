@@ -419,7 +419,7 @@ def correct_operation(name,command):
 
 SUCCESS = {
     'format':rb'WebKit format check passed \(18 files\)\.',
-    'code-standards':rb'\[PASS\] Code standards check: python=48, cpp=18, cpp23_exemptions=0, findings=0',
+    'code-standards':rb'\[PASS\] Code standards check: python=47, cpp=18, cpp23_exemptions=0, findings=0',
     'doxygen':rb'Doxygen check passed: [1-9]\d* HTML files, [1-9]\d* XML files generated, 402 declarations 100% documented\.',
     'coverage':rb'Host test coverage passed: lines \d+/\d+ \([\d.]+%\), functions \d+/\d+ \([\d.]+%\), branches \d+/\d+ \([\d.]+%\)\.',
 }
@@ -443,9 +443,11 @@ def valid_sanitiser_run(output):
     lines=output.splitlines()
     builds=[b'[PASS] build warspite_fuzz (libFuzzer+ASan+UBSan)',b'[PASS] build warspite_host (ASan+UBSan)']
     options=b'-runs=5000 -max_len=512 -seed=9 -timeout=5'
-    expected=[b'[PASS] Sanitiser suite completeness verified (1/1 files)',builds[0],
+    expected=[b'[PASS] Sanitiser test suites completeness verified (1/1 files)',
+              b'[PASS] Fuzz targets completeness verified (1/1 files)',
+              builds[0],
               b'[PASS] run warspite_fuzz ('+options+b')',builds[1],b'[PASS] run warspite_host (ASan+UBSan)']
-    if lines[:7]!=expected+[b'',b'build/warspite_fuzz '+options] or [v for v in lines if b'[PASS]' in v]!=expected:
+    if lines[:8]!=expected+[b'',b'build/warspite_fuzz '+options] or [v for v in lines if b'[PASS]' in v]!=expected:
         return False
     if re.search(rb'ERROR:|runtime error:|SUMMARY:|ABORTING|DEADLYSIGNAL|skipped|segmentation fault|killed|fatal signal|failure|check failed|detected memory leaks',output,re.I):
         return False

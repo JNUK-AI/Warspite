@@ -335,6 +335,7 @@ def language_inventory(output):
                     'benchmarks/scorer.py','benchmarks/runtime.py',
                     'benchmarks/runner.py','test_benchmarks.py',
                     *(f'tests/ws000_cases_{c}.py' for c in 'abcde')))
+    planned.discard('verification/smt/memory.py')
     plan=tomllib.loads(Path('vanguard.toml').read_text())['ste100']
     actual={path for path in plan['markdown_files'] if Path(path).is_file()}
     for entry in plan['comment_targets']:
@@ -343,8 +344,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==80,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(80 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==79,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(79 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 
@@ -375,6 +376,8 @@ def testing_plan(text):
     expected['code_standards']['enforce_in_sysml_verify']=True
     expected['dag']={'sysml_file':'models/sysml/warspite_architecture.sysml'}
     expected['proofs']['timeout_s']=180
+    expected['sanitisers']['require_all_fuzz_glob']='tests/fuzz/*.cpp'
+    expected['sanitisers']['require_fuzz_assertions']=True
     b_scope=[f'benchmarks/{n}.py' for n in ('corpus','tasks_ab','tasks_cd','tasks_ef','scorer','runtime','runner')]
     bench_gates=[
         {'id':'benchmark_coverage','category':'coverage','driver':'python_coverage','scope_dirs':b_scope,

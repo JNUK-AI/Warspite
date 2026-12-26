@@ -595,7 +595,8 @@ class Rules(CasesA, CasesB, CasesC, CasesD, CasesE, unittest.TestCase):
             p.unlink()
 
     def sanitiser_log(self):
-        return (b'[PASS] Sanitiser suite completeness verified (1/1 files)\n'
+        return (b'[PASS] Sanitiser test suites completeness verified (1/1 files)\n'
+                b'[PASS] Fuzz targets completeness verified (1/1 files)\n'
                 b'[PASS] build warspite_fuzz (libFuzzer+ASan+UBSan)\n'
                 b'[PASS] run warspite_fuzz (-runs=5000 -max_len=512 -seed=9 -timeout=5)\n'
                 b'[PASS] build warspite_host (ASan+UBSan)\n[PASS] run warspite_host (ASan+UBSan)\n\n'

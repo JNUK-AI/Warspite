@@ -1,10 +1,23 @@
 """Prove two-flag non-reentrancy, return RangeError preservation, and null-prototype snapshots."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from obligation import prove
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from verification.driver import compile_source
-from z3 import And, Bool, Bools, If, Ints, Not, Or
+from z3 import And, Bool, Bools, If, Ints, Not, Or, Solver, sat, unsat
+
+
+def prove(label, counterexample, witness, mutant):
+    """Check unsatisfiable counterexample, satisfiable witness, and satisfiable fault queries."""
+    for kind, query, expected in [('counterexample', counterexample, unsat),
+                                  ('witness', witness, sat),
+                                  ('mutant', mutant, sat)]:
+        solver = Solver()
+        solver.set(timeout=5000)
+        solver.add(query)
+        result = solver.check()
+        if result != expected:
+            raise ValueError(f'{label} {kind}: {result}, expected {expected}')
+        print(label, kind, result)
 
 SAMPLE_03 = """
 capability Clock {
