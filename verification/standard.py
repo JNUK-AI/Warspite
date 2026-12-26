@@ -25,14 +25,19 @@ def strip_code_blocks(text):
     return re.sub(r'\n{3,}', '\n\n', stripped)
 
 
-def _check_ws001_single_verb(rules):
-    verbs = ('accept', 'clone', 'consume', 'convert', 'decode', 'emit', 'encode',
-             'enforce', 'execute', 'give', 'isolate', 'limit', 'lower', 'permit',
-             'preserve', 'produce', 'record', 'reject', 'replace', 'report',
-             'represent', 'run', 'select', 'translate', 'trap', 'validate')
+def _check_single_verb(rules):
+    verbs = ('accept', 'assign', 'clone', 'compute', 'confirm', 'consume', 'convert',
+             'decode', 'define', 'emit', 'encode', 'enforce', 'exclude', 'execute',
+             'give', 'isolate', 'limit', 'lower', 'permit', 'preserve', 'produce',
+             'record', 'reject', 'replace', 'report', 'represent', 'run', 'select',
+             'stop', 'test', 'translate', 'trap', 'validate', 'verify', 'write')
     coord = re.compile(r'\bshall\b[^.]*\band\s+(?:' + '|'.join(verbs) + r')\b', re.I)
     for clause, (key, sentence) in rules.items():
-        require(not coord.search(sentence), f'WS-001 coordinated verb in {key} (clause {clause})')
+        require(not coord.search(sentence), f'coordinated verb in {key} (clause {clause})')
+
+
+def _check_ws001_single_verb(rules):
+    return _check_single_verb(rules)
 
 
 def check_ws001_prose(text):
@@ -256,6 +261,79 @@ def read_contract(root, spec_bytes, model, register_bytes):
     return set(rules.keys()), {key: clause for clause, (key, _) in rules.items()}
 
 
+def _audit_ws002_change_record(text, register):
+    section = text.partition('**Change record**')[2]
+    rows = re.findall(r'^\| ([^|]+) \| ([^|]+) \|$', section, re.M)
+    data = {k.strip(): v.strip() for k, v in rows if k.strip() not in ('Item', '---')}
+    expected_keys = ['Issue', 'Previous issue', 'Previous digest', 'Change', 'Reason',
+                     'Compatibility', 'Effect', 'Retained', 'Retired', 'Replacement', 'Additional']
+    require([k.strip() for k, _ in rows if k.strip() not in ('Item', '---')] == expected_keys,
+            'WS-002 change record fields')
+    require(data['Issue'] == register['issue'] == '0.1', 'WS-002 change record issue')
+    require(data['Previous issue'] == 'None' and data['Previous digest'] == 'None'
+            and register['previous'] is None, 'WS-002 initial issue predecessor')
+    require(data['Compatibility'] == register['compatibility'] == 'Compatible',
+            'WS-002 change record compatibility')
+    require(data['Retained'] == data['Retired'] == data['Replacement'] == 'None'
+            and register['retired'] == [], 'WS-002 initial issue partition')
+    require('Each number has the prefix `REQ-WS-002-`.' in section,
+            'WS-002 change record missing prefix')
+    expected_serials = [f'{i:03d}' for i in range(1, 17)]
+    require(re.findall(r'`(\d{3})`', data['Additional']) == expected_serials,
+            'WS-002 change record additions')
+
+
+def read_ws002_contract(spec_bytes, model, register_bytes):
+    from verification import ws000
+    require(b'\r' not in spec_bytes, 'WS-002 line ending')
+    text = spec_bytes.decode('utf-8')
+    header = '# `WS-002` · Warspite controlled artificial intelligence and runtime benchmark specification\n\n**Issue 0.1 · Draft**\n'
+    require(text.startswith(header) and text.count('\n**Issue ') == 1
+            and len(re.findall('^# ', text, re.M)) == 1, 'release requires separate approval')
+    register = ws000.decode_record(register_bytes)
+    require(register.get('document') == 'WS-002' and register.get('issue') == '0.1'
+            and register.get('previous') is None, 'invalid WS-002 register header')
+    require(hashlib.sha256(spec_bytes).hexdigest() == register.get('text'),
+            'unregistered WS-002 source change')
+    rules = ws000.references(text, model, 'WS-002', '0.1', 'WS-002.md')
+    _check_single_verb(rules)
+    entries = register['entries']
+    require(set(entries) == {key for key, _ in rules.values()}, 'WS-002 register mismatch')
+    owners, outputs = set(), set()
+    parts = re.split(r'^## (\d+)\. [^\n]+\n', text, flags=re.M)
+    for section, body in zip(parts[1::2], parts[2::2], strict=True):
+        key, sentence = rules[section]
+        entry = entries[key]
+        require(entry['section'] == int(section) and entry['sentence'] == sentence,
+                f'WS-002 mismatch for {key}')
+        require(ws000.meaningful(entry['owner']) and ws000.meaningful(entry['output']),
+                f'invalid WS-002 owner or output for {key}')
+        owners.add(entry['owner'])
+        outputs.add(entry['output'])
+        blks = ws000.blocks(body, '22' if section == '16' else section)
+        digests = {f'{key}/{i}': hashlib.sha256(b.encode('utf-8')).hexdigest()
+                   for i, b in enumerate(blks, 1)}
+        require(digests == entry['criterion_digests'], f'unregistered WS-002 criterion {key}')
+    require(len(owners) == len(outputs) == len(rules), 'duplicate WS-002 owner or output')
+    _audit_ws002_change_record(text, register)
+    ops = register['operations']
+    specs = {'cli': ('0', '1', '2'), 'prompt': ('valid', 'leaked'),
+             'classify': ('pass_all', 'compile_reject', 'public_fail', 'hidden_trap', 'silent_wrong_answer')}
+    items = 'Input Execution Result Limit Error Verification'.split()
+    for op, case_ids in specs.items():
+        ws000.coverage([(op, c, i) for c in case_ids for i in items],
+                       [((op, c, i), v, '') for c, r in ops[op].items() for i, v in r.items()])
+    require(register['limits']['tasks'] == 12 and register['limits']['max_attempts'] == 3, 'WS-002 limits mismatch')
+    stripped = strip_code_blocks(text)
+    prose_only = re.sub(r'^`REQ-WS-002-\d+`\n\n\*\*[^\n]+\*\*$', '', stripped, flags=re.M)
+    for line in prose_only.splitlines():
+        require(not re.search(r'\b(?:must|shall)\b', line.replace('`shall`', '').replace('`must`', ''), re.I),
+                'uncontrolled obligation')
+    id_row = r'^\| (?:Retained|Retired|Replacement|Additional) \| (?:`\d{3}`, )*`\d{3}` \|$'
+    ws000.prose(re.sub(id_row, '', stripped, flags=re.M))
+    return set(rules.keys()), {key: clause for clause, (key, _) in rules.items()}
+
+
 def cases(suite):
     for item in suite:
         if isinstance(item, unittest.TestSuite):
@@ -264,7 +342,7 @@ def cases(suite):
             yield item
 
 
-def check_warspite_traces(root, refs, traces):
+def check_traces(root, refs, traces, prefix='src/compiler/', exts=('.cpp', '.hpp', '.h')):
     tests = {}
     known = set()
     seen = set()
@@ -275,7 +353,7 @@ def check_warspite_traces(root, refs, traces):
         seen.add(key)
         require(trace['status'] in ('runtime', 'verified'), f'incomplete evidence {key}')
         source = trace['component']
-        require(source.startswith('src/compiler/') and source.endswith(('.cpp', '.hpp', '.h')),
+        require(source.startswith(prefix) and source.endswith(exts),
                 f'add a Vanguard symbol audit for {source}')
         known.add(source)
         test = trace['runtimeTest']
@@ -290,19 +368,30 @@ def check_warspite_traces(root, refs, traces):
     return tests, known
 
 
+def check_warspite_traces(root, refs, traces):
+    return check_traces(root, refs, traces, 'src/compiler/', ('.cpp', '.hpp', '.h'))
+
+
 def audit(root):
     models = root / 'models/sysml'
     clauses, refs = read_contract(root, (root / 'WS-001.md').read_bytes(),
                                   (models / 'warspite_requirements.sysml').read_text(),
                                   (root / 'verification/ws001-register.json').read_bytes())
-    inventory = tomllib.loads((root / 'verification/inventory.toml').read_text())['files']
+    b_clauses, b_refs = read_ws002_contract((root / 'WS-002.md').read_bytes(),
+                                           (models / 'benchmark_requirements.sysml').read_text(),
+                                           (root / 'verification/ws002-register.json').read_bytes())
+    inv_doc = tomllib.loads((root / 'verification/inventory.toml').read_text())
+    inventory = inv_doc['files']
     for path, links in inventory.items():
         require(links and set(links) <= clauses, f'invalid support references for {path}')
+    b_inventory = inv_doc.get('ws002_files', {})
+    for path, links in b_inventory.items():
+        require(links and set(links) <= b_clauses, f'invalid WS-002 support references for {path}')
     from verification.ws000 import audit_draft
     drafting = audit_draft(root)
-    known = set(inventory) | {'models/sysml/drafting_requirements.sysml',
-                              'models/sysml/drafting_verification.sysml', 'verification/ws000.py',
-                              'verification/smt/ws000.py', 'test_ws000.py', 'WS-001.md'}
+    known = set(inventory) | set(b_inventory) | {'models/sysml/drafting_requirements.sysml',
+                                                 'models/sysml/drafting_verification.sysml', 'verification/ws000.py',
+                                                 'verification/smt/ws000.py', 'test_ws000.py', 'WS-001.md', 'WS-002.md'}
     if (root / 'verification/editor-resolution.json').is_file():
         known.add('verification/editor-resolution.json')
     if (root / 'verification/reconciliation.json').is_file():
@@ -312,6 +401,10 @@ def audit(root):
         root, refs, (models / 'warspite_verification.sysml').read_text())
     known.update(trace_files)
     tests.update(trace_tests)
+    b_tests, b_files = check_traces(
+        root, b_refs, (models / 'benchmark_verification.sysml').read_text(), 'benchmarks/', ('.py',))
+    known.update(b_files)
+    tests.update(b_tests)
     require(known == {p for p in known if (root / p).is_file()}, 'missing inventory or evidence file')
     audit_files(root, known)
     return tests
@@ -319,7 +412,8 @@ def audit(root):
 
 def informative_path(rel, suffix):
     if rel in {'.gitignore', '.gitmodules', 'models/sysml/warspite_requirements.sysml',
-               'models/sysml/warspite_verification.sysml', 'models/sysml/warspite_architecture.sysml'}:
+               'models/sysml/warspite_verification.sysml', 'models/sysml/warspite_architecture.sysml',
+               'models/sysml/benchmark_requirements.sysml', 'models/sysml/benchmark_verification.sysml'}:
         return True
     if rel == 'tools/vanguard' or rel.startswith('tools/vanguard/'):
         return True
@@ -330,7 +424,7 @@ def informative_path(rel, suffix):
 
 def audit_files(root, known):
     for folder in root.iterdir():
-        if folder.name in {'.git', '.agents', '.aws', '.codex', 'build', '__pycache__'}:
+        if folder.name in {'.git', '.agents', '.aws', '.codex', '.cache', 'build', '__pycache__'}:
             continue
         for path in folder.rglob('*') if folder.is_dir() else [folder]:
             if not path.is_file() or '__pycache__' in path.parts:
@@ -366,6 +460,7 @@ def check_helper(executable, argv, test):
                  'test_warspite.Tests.test_05_runtime_bytes_maps'}
         tests.update('test_foundations.Foundations.test_' + name for name in
                      ('authority', 'storage', 'repeatability', 'budget', '06_bytecode_vm'))
+        tests.add('test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks')
         require(test in tests and argv == ['node', '--input-type=module'], 'unexpected node command')
     else:
         require(test == 'test_ws000.Rules.test_no_detached_finalisation'

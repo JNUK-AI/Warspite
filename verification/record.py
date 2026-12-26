@@ -33,10 +33,10 @@ def digest(data):
 
 
 def snapshot():
-    files = [Path(name) for name in ('WS-000.md', 'WS-001.md', 'SPEC.md', 'CMakeLists.txt', 'Doxyfile',
+    files = [Path(name) for name in ('WS-000.md', 'WS-001.md', 'WS-002.md', 'SPEC.md', 'CMakeLists.txt', 'Doxyfile',
                                       'vanguard.toml', 'verify.sh', 'test_ws000.py',
-                                      'test_foundations.py', 'test_warspite.py')]
-    for folder in ('models', 'src', 'verification', 'examples', 'tests', 'history'):
+                                      'test_foundations.py', 'test_warspite.py', 'test_benchmarks.py')]
+    for folder in ('models', 'src', 'verification', 'examples', 'tests', 'history', 'benchmarks'):
         files.extend(path for path in Path(folder).rglob('*') if path.is_file()
                      and '__pycache__' not in path.parts and path.name != 'decisions.json')
     return {str(path): digest(path.read_bytes()) for path in sorted(files)}
@@ -419,7 +419,7 @@ def correct_operation(name,command):
 
 SUCCESS = {
     'format':rb'WebKit format check passed \(18 files\)\.',
-    'code-standards':rb'\[PASS\] Code standards check: python=37, cpp=18, cpp23_exemptions=0, findings=0',
+    'code-standards':rb'\[PASS\] Code standards check: python=48, cpp=18, cpp23_exemptions=0, findings=0',
     'doxygen':rb'Doxygen check passed: [1-9]\d* HTML files, [1-9]\d* XML files generated, 402 declarations 100% documented\.',
     'coverage':rb'Host test coverage passed: lines \d+/\d+ \([\d.]+%\), functions \d+/\d+ \([\d.]+%\), branches \d+/\d+ \([\d.]+%\)\.',
 }

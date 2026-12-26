@@ -1,0 +1,345 @@
+{
+  "document": "WS-002",
+  "issue": "0.1",
+  "status": "Draft",
+  "previous": null,
+  "text": "f4e3f3a044cfdc0828de9d301005be333028bb8fa1e5c028aa6683feefebffe9",
+  "vanguard_revision": "6c92c11bd4d3f6366bbc37bd6878d08f41dd72ec",
+  "compatibility": "Compatible",
+  "retained": [],
+  "retired": [],
+  "replacement": {},
+  "additional": [
+    "REQ-WS-002-001",
+    "REQ-WS-002-002",
+    "REQ-WS-002-003",
+    "REQ-WS-002-004",
+    "REQ-WS-002-005",
+    "REQ-WS-002-006",
+    "REQ-WS-002-007",
+    "REQ-WS-002-008",
+    "REQ-WS-002-009",
+    "REQ-WS-002-010",
+    "REQ-WS-002-011",
+    "REQ-WS-002-012",
+    "REQ-WS-002-013",
+    "REQ-WS-002-014",
+    "REQ-WS-002-015",
+    "REQ-WS-002-016"
+  ],
+  "entries": {
+    "REQ-WS-002-001": {
+      "section": 1,
+      "owner": "benchmark_corpus",
+      "output": "Twelve matched tasks",
+      "sentence": "The benchmark corpus shall define twelve matched tasks across six domains with identical semantic contracts.",
+      "criterion_digests": {
+        "REQ-WS-002-001/1": "44bc24522588a67064dab89069d4a2625296b5ef023fa42acdc0286c6bf6739c",
+        "REQ-WS-002-001/2": "80cb9b734900bd9b1aaa68b17d7adb942b5e2ca6085bfd62dea84456e00481fe",
+        "REQ-WS-002-001/3": "5d5ad6e5522370203b1731389003ab47c52cba115ece3d3cf4761ce67aa8bc14"
+      },
+      "component": "benchmarks/corpus.py",
+      "proof": "verification/smt/benchmark_isolation.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-002": {
+      "section": 2,
+      "owner": "benchmark_toolchain",
+      "output": "Verified toolchain digests",
+      "sentence": "The toolchain check shall verify pinned compiler, runtime, and TypeScript library digests before benchmark execution.",
+      "criterion_digests": {
+        "REQ-WS-002-002/1": "31ec72e706d44d4e694eab8abcb55a43ddc1a4e6e843e66b19a633b725ca37ee",
+        "REQ-WS-002-002/2": "b0fc3e53b4899ea54d18df164a662164c4f097f2cbb197589263e6f0e63d97e9",
+        "REQ-WS-002-002/3": "6a33073c7c0ef2f0acfa93602a587d70b53147b9a106e887239d165873a3b854"
+      },
+      "component": "benchmarks/corpus.py",
+      "proof": "verification/smt/benchmark_isolation.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-003": {
+      "section": 3,
+      "owner": "prompt_isolation",
+      "output": "Isolated model prompt",
+      "sentence": "The prompt builder shall exclude sealed hidden test vectors and digests from every model prompt.",
+      "criterion_digests": {
+        "REQ-WS-002-003/1": "fb79315c15ea88a30e8cbf4d2ffa13817ba927d72cfe4171a83741ff29519e24",
+        "REQ-WS-002-003/2": "47804954a4d4ecdf2295c50d1c360e045b3196410ab69a6798af50d8212c6477"
+      },
+      "component": "benchmarks/corpus.py",
+      "proof": "verification/smt/benchmark_isolation.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-004": {
+      "section": 4,
+      "owner": "numeric_task_suite",
+      "output": "Numeric benchmark suite",
+      "sentence": "The numeric task suite shall test checked integer bounds, 64-bit precision, and finite floating-point tolerances.",
+      "criterion_digests": {
+        "REQ-WS-002-004/1": "acbc62e3625b8e5b3d2284df3f4e6fa578ad42c7271ca80769175dac6dc70083",
+        "REQ-WS-002-004/2": "b6fc3d5702b7c98951c1c12a3b26db72349338d134a8e42dcf8e99e646be4141"
+      },
+      "component": "benchmarks/tasks_ab.py",
+      "proof": "",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-005": {
+      "section": 5,
+      "owner": "structured_task_suite",
+      "output": "Structured benchmark suite",
+      "sentence": "The structured task suite shall test exhaustive variant matching, structural equality, and bounded sequence slicing.",
+      "criterion_digests": {
+        "REQ-WS-002-005/1": "c9c351769420dd6f5c3192f50349d6edf4d9fbdf64716555a389b68951875e1c",
+        "REQ-WS-002-005/2": "3757c6c039bc77284ff29b1975f6ee7648922ebb85f9478c664cc2aec17a8d3b"
+      },
+      "component": "benchmarks/tasks_cd.py",
+      "proof": "",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-006": {
+      "section": 6,
+      "owner": "binary_task_suite",
+      "output": "Binary and map suite",
+      "sentence": "The binary task suite shall test lossless `UTF-8` conversion and canonical associative map ordering.",
+      "criterion_digests": {
+        "REQ-WS-002-006/1": "de7bd9fcc6eec05cca5dad760e546ac80acbffbf64b813995a0ac2bfa17f8d19",
+        "REQ-WS-002-006/2": "1c8892420b80aeed77eaed4cc808e394f2dd47d5694f00e06165ba0adee8cd50"
+      },
+      "component": "benchmarks/tasks_ef.py",
+      "proof": "",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-007": {
+      "section": 7,
+      "owner": "capability_task_suite",
+      "output": "Capability benchmark suite",
+      "sentence": "The capability task suite shall test handle confinement, non-reentrant dispatch, and defensive boundary cloning.",
+      "criterion_digests": {
+        "REQ-WS-002-007/1": "aba7e5075af98f1a01e2fb0795d7ff8f82ef4b048181d78bc89c3cbac6212c49",
+        "REQ-WS-002-007/2": "03aabaed3697c46b39948dfc93679bde6b347396c6b3b9da9f9e12d5277861e3"
+      },
+      "component": "benchmarks/tasks_ef.py",
+      "proof": "",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-008": {
+      "section": 8,
+      "owner": "retry_controller",
+      "output": "Bounded repair decision",
+      "sentence": "The retry controller shall stop candidate repair after compilation and public smoke tests pass.",
+      "criterion_digests": {
+        "REQ-WS-002-008/1": "67a49b6dd89f659ea8da9d0fabc4a3c10feddb7e8c45e171fd664a217483edc9",
+        "REQ-WS-002-008/2": "53b35a495b933ba50fef3086fcb403ecdd18c072824e4b97a433fd4204ea9359"
+      },
+      "component": "benchmarks/scorer.py",
+      "proof": "verification/smt/benchmark_isolation.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-009": {
+      "section": 9,
+      "owner": "outcome_classifier",
+      "output": "Five-class outcome label",
+      "sentence": "The outcome classifier shall assign each candidate attempt to one of five disjoint outcome classes.",
+      "criterion_digests": {
+        "REQ-WS-002-009/1": "3ade570da28ca0cc079bd62f2dd60a6013e53f8a6fae762fa2346dfbd30b1b71",
+        "REQ-WS-002-009/2": "221477de956b380e322a407fb03afaf64b37caa4ff6daa4e8c7b760f83c03b2e",
+        "REQ-WS-002-009/3": "ffae1a22918dc3c293ae9aa6dacb4f38d777dfdea12acc9715f2f3c8fd323c4c",
+        "REQ-WS-002-009/4": "201ef955f80a6927f5ea9eeb431804da2038ebebefb134499aed3403c765d204",
+        "REQ-WS-002-009/5": "6d7441abfe3a078aa126914ac22bf5a272818286da7f6968edaccf278f235e05",
+        "REQ-WS-002-009/6": "c3399beccd48f47450da43a5351356d97111a2c048ef0d4c6a41a7ee76c9db03"
+      },
+      "component": "benchmarks/scorer.py",
+      "proof": "verification/smt/outcome_taxonomy.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-010": {
+      "section": 10,
+      "owner": "metric_aggregator",
+      "output": "Aggregated trial metrics",
+      "sentence": "The metric aggregator shall compute first-pass accuracy, repair token totals, and silent-wrong-answer rates.",
+      "criterion_digests": {
+        "REQ-WS-002-010/1": "a4800b9d1e48ea76883550e97db65cd468dfdc45f8cd32575128302746f3ef1c",
+        "REQ-WS-002-010/2": "be4f17559e3e928ab0a55e4f6e5d93558f23382ce529f29b70f7acde364fedb0",
+        "REQ-WS-002-010/3": "c47a695970c2e3344624c371ad00c2ba499d371416ab146e728ee37645a0906a"
+      },
+      "component": "benchmarks/scorer.py",
+      "proof": "verification/smt/outcome_taxonomy.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-011": {
+      "section": 11,
+      "owner": "reference_verifier",
+      "output": "Four-target parity verdict",
+      "sentence": "The reference verifier shall confirm identical public and hidden outcomes across all four target baselines.",
+      "criterion_digests": {
+        "REQ-WS-002-011/1": "aec0e1c7ec7579bc18701bda779f2932dfc071754d5fd6afd2ac13c32194dd26",
+        "REQ-WS-002-011/2": "5763f7b4fa1f8ea87a5d8e7eb08da8394cc0588fa3bea1ecd0357cbd7a9d24f9"
+      },
+      "component": "benchmarks/runtime.py",
+      "proof": "verification/smt/runtime_statistics.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-012": {
+      "section": 12,
+      "owner": "cold_start_harness",
+      "output": "Cold-start resource record",
+      "sentence": "The cold-start harness shall record positive compile duration, process latency, artefact bytes, and peak memory.",
+      "criterion_digests": {
+        "REQ-WS-002-012/1": "4ddb8582672fd7f741c9b30937a6547729d9ce8ac6a90902c0e8766c3feb2515",
+        "REQ-WS-002-012/2": "b8513946b800320462b9d7061e828f0275c4c825d3fbecaa63515b06f3f46aaa",
+        "REQ-WS-002-012/3": "0b6075ed499e24d8e7d5453ed2d33c7a865ce21b775e469a5694cd89f6222917"
+      },
+      "component": "benchmarks/runtime.py",
+      "proof": "verification/smt/runtime_statistics.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-013": {
+      "section": 13,
+      "owner": "warm_latency_harness",
+      "output": "Warm-latency quantiles",
+      "sentence": "The warm-latency harness shall compute deterministic integer nanosecond quantiles after discarding warm-up iterations.",
+      "criterion_digests": {
+        "REQ-WS-002-013/1": "9ca593994be2539c3c3a6f759fa81ae82c29468ef8572e883883904a600630c9",
+        "REQ-WS-002-013/2": "760fff54c4d1c0c6681b5186ce7f202cc9c3ae1fb88ec10d3348f388fd59aa47"
+      },
+      "component": "benchmarks/runtime.py",
+      "proof": "verification/smt/runtime_statistics.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-014": {
+      "section": 14,
+      "owner": "transcript_validator",
+      "output": "Transcript validation verdict",
+      "sentence": "The transcript validator shall reject malformed, tampered, or digest-mismatched trial records.",
+      "criterion_digests": {
+        "REQ-WS-002-014/1": "c9f82b00733511eff0d08b11000d81b79bfe495cc63b28755d3ef7a74f998202",
+        "REQ-WS-002-014/2": "f084fb3b5e750130a9f116e6e30d2a84908e34ba8c86640d207167e4dcbbdbf3"
+      },
+      "component": "benchmarks/runner.py",
+      "proof": "verification/smt/benchmark_isolation.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-015": {
+      "section": 15,
+      "owner": "trial_recorder",
+      "output": "Canonical transcript record",
+      "sentence": "The trial recorder shall write deterministic `JSON` Lines transcripts with pinned model and prompt digests.",
+      "criterion_digests": {
+        "REQ-WS-002-015/1": "a4a872e27275079f25d1539f64aff98546a2fb72d3eee317b60f3f79e69f3585",
+        "REQ-WS-002-015/2": "a59669099d6be6fa4e4e8927d44e82177780e2200ed01523c3c8778b5eafb012"
+      },
+      "component": "benchmarks/runner.py",
+      "proof": "verification/smt/outcome_taxonomy.py",
+      "test": "test_benchmarks.py"
+    },
+    "REQ-WS-002-016": {
+      "section": 16,
+      "owner": "benchmark_cli",
+      "output": "Command exit status and stream",
+      "sentence": "The benchmark command line interface shall report the specified exit status and output for each mode.",
+      "criterion_digests": {
+        "REQ-WS-002-016/1": "ec887a490968aa7ef3825706408f136cc1590945ff40aad235580ce19ae6d580",
+        "REQ-WS-002-016/2": "7fa283b6e4210879f5eff0b585643b2cb0499f6ac3286d0440c79d8460c67cf5"
+      },
+      "component": "benchmarks/runner.py",
+      "proof": "",
+      "test": "test_benchmarks.py"
+    }
+  },
+  "operations": {
+    "cli": {
+      "0": {
+        "Input": "Valid mode arguments and clean inputs.",
+        "Execution": "Run requested benchmark mode.",
+        "Result": "Exit 0 and JSON or JSON Lines on stdout.",
+        "Limit": "Six closed modes.",
+        "Error": "No error raised.",
+        "Verification": "test_06_cli_and_transcripts"
+      },
+      "1": {
+        "Input": "Valid syntax with failed digest, leak, parity, or record.",
+        "Execution": "Abort requested operation.",
+        "Result": "Exit 1 and diagnostic on stderr.",
+        "Limit": "Zero partial success.",
+        "Error": "Explicit stderr message.",
+        "Verification": "test_06_cli_and_transcripts"
+      },
+      "2": {
+        "Input": "Unknown flag, duplicate flag, or wrong arg count.",
+        "Execution": "Reject before touching files, tools, or network.",
+        "Result": "Exit 2 and usage on stderr.",
+        "Limit": "Checked before mode dispatch.",
+        "Error": "Usage message on stderr.",
+        "Verification": "test_06_cli_and_transcripts"
+      }
+    },
+    "classify": {
+      "pass_all": {
+        "Input": "Compiled, passed public, all 10 hidden match.",
+        "Execution": "Exact value, category, and transcript checks.",
+        "Result": "PASS_ALL with swa_subkind null.",
+        "Limit": "10 hidden vectors.",
+        "Error": "No error raised.",
+        "Verification": "test_03_outcome_taxonomy"
+      },
+      "compile_reject": {
+        "Input": "compile_ok is false.",
+        "Execution": "Short-circuit before execution.",
+        "Result": "COMPILE_REJECT with swa_subkind null.",
+        "Limit": "Zero runtime calls.",
+        "Error": "Compiler diagnostic.",
+        "Verification": "test_03_outcome_taxonomy"
+      },
+      "public_fail": {
+        "Input": "compile_ok true, public_ok false.",
+        "Execution": "Short-circuit before hidden vectors.",
+        "Result": "PUBLIC_FAIL with swa_subkind null.",
+        "Limit": "4 public vectors.",
+        "Error": "Public failure or timeout.",
+        "Verification": "test_03_outcome_taxonomy"
+      },
+      "hidden_trap": {
+        "Input": "Passed public; unexpected trap, wrong trap C2, or timeout.",
+        "Execution": "Prefix transcript valid; no SWA vector.",
+        "Result": "HIDDEN_TRAP with swa_subkind null.",
+        "Limit": "candidate_timeout_ms 2000.",
+        "Error": "Trap or timeout.",
+        "Verification": "test_03_outcome_taxonomy"
+      },
+      "silent_wrong_answer": {
+        "Input": "Passed public; wrong value, missed trap, or bad transcript.",
+        "Execution": "SWA dominates HIDDEN_TRAP across hidden vectors.",
+        "Result": "SILENT_WRONG_ANSWER with priority subkind.",
+        "Limit": "3 ranked subkinds.",
+        "Error": "Silent semantic defect.",
+        "Verification": "test_03_outcome_taxonomy"
+      }
+    },
+    "prompt": {
+      "valid": {
+        "Input": "PublicTaskView with disjoint primer and diagnostics.",
+        "Execution": "Render prompt and verify zero sentinels.",
+        "Result": "Prompt text with prompt_sha256.",
+        "Limit": "preamble_max_words 1200.",
+        "Error": "No error raised.",
+        "Verification": "test_02_prompt_isolation_and_toolchain"
+      },
+      "leaked": {
+        "Input": "Harness text contains sentinel, vector JSON, or hidden digest.",
+        "Execution": "Scan harness segments before returning prompt.",
+        "Result": "Reject with ValueError.",
+        "Limit": "Non-empty hidden_sentinels.",
+        "Error": "Hidden leak rejected.",
+        "Verification": "test_02_prompt_isolation_and_toolchain"
+      }
+    }
+  },
+  "limits": {
+    "tasks": 12,
+    "domains": 6,
+    "public_vectors_per_task": 4,
+    "hidden_vectors_per_task": 10,
+    "max_attempts": 3,
+    "preamble_max_words": 1200,
+    "candidate_timeout_ms": 2000
+  }
+}

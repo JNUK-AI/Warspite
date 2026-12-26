@@ -13,8 +13,8 @@ require_wired_defs = true
 strict_hygiene = true
 
 [traceability]
-impl_roots = ["src", "verification/ws000.py"]
-python_symbol_roots = ["verification/ws000.py"]
+impl_roots = ["src", "verification/ws000.py", "benchmarks"]
+python_symbol_roots = ["verification/ws000.py", "benchmarks"]
 ratcheted_modules = ["compiler"]
 module_path_regex = "src/([a-z]+)/"
 inline_req_roots = ["src"]
@@ -46,17 +46,17 @@ smt_dirs = ["verification/smt"]
 timeout_s = 180
 
 [ste100]
-markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md", "WS-001.md", "verification/WS-001.md"]
+markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md", "WS-001.md", "verification/WS-001.md", "WS-002.md", "verification/WS-002.md"]
 sysml_doc_roots = ["models/sysml"]
 comment_targets = [{dir="src",extensions=[".cpp",".hpp"]},{dir="tests",extensions=[".cpp"]}]
-python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py", "tests"]
+python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py", "tests", "benchmarks", "test_benchmarks.py"]
 project_identifiers = ["REQ", "WS", "Warspite", "Vanguard", "SysML", "JavaScript", "Doxygen"]
 enforce_british_english = true
 enforce_metric_si_units = true
 
 [code_standards]
 cpp_roots = ["src", "tests"]
-python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py", "tests"]
+python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py", "tests", "benchmarks", "test_benchmarks.py"]
 cpp_standard = "c++23"
 clang_bin = "/usr/bin/clang++"
 clang_ast_backend = "libclang"
@@ -108,6 +108,36 @@ category = "system"
 driver = "python_unittest"
 targets = ["test_ws000.Rules.test_review_files", "test_ws000.Rules.test_section_move"]
 min_tests = 2
+
+[[testing.gates]]
+id = "benchmark_coverage"
+category = "coverage"
+driver = "python_coverage"
+scope_dirs = ["benchmarks/corpus.py","benchmarks/tasks_ab.py","benchmarks/tasks_cd.py","benchmarks/tasks_ef.py","benchmarks/scorer.py","benchmarks/runtime.py","benchmarks/runner.py"]
+targets = ["test_benchmarks"]
+min_tests = 8
+min_line_pct = 85
+min_function_pct = 90
+min_branch_pct = 70
+min_file_line_pct = 80
+min_file_function_pct = 85
+min_file_branch_pct = 60
+
+[[testing.gates]]
+id = "benchmark_system"
+category = "system"
+driver = "python_unittest"
+targets = ["test_benchmarks"]
+min_tests = 8
+
+[[testing.gates]]
+id = "benchmark_runtime_smoke"
+category = "performance"
+driver = "command"
+cmd = ["{python}", "-m", "benchmarks.runner", "--mode", "runtime", "--profile", "ci-smoke"]
+stdout_regex = "\\[PASS\\] runtime ci-smoke"
+max_wall_s = 30.0
+max_rss_kb = 800000
 
 [[testing.gates]]
 id = "draft_coverage"

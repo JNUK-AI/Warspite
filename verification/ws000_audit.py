@@ -324,6 +324,16 @@ def language_inventory(output):
                     'src/compiler/collections.hpp',
                     'src/compiler/calls.hpp','src/compiler/parser.hpp',
                     'tests/warspite_vm.py',
+                    'WS-002.md','verification/WS-002.md',
+                    'models/sysml/benchmark_requirements.sysml',
+                    'models/sysml/benchmark_verification.sysml',
+                    'verification/smt/benchmark_isolation.py',
+                    'verification/smt/outcome_taxonomy.py',
+                    'verification/smt/runtime_statistics.py',
+                    'benchmarks/corpus.py','benchmarks/tasks_ab.py',
+                    'benchmarks/tasks_cd.py','benchmarks/tasks_ef.py',
+                    'benchmarks/scorer.py','benchmarks/runtime.py',
+                    'benchmarks/runner.py','test_benchmarks.py',
                     *(f'tests/ws000_cases_{c}.py' for c in 'abcde')))
     plan=tomllib.loads(Path('vanguard.toml').read_text())['ste100']
     actual={path for path in plan['markdown_files'] if Path(path).is_file()}
@@ -333,8 +343,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==65,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(65 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==80,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(80 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 
@@ -355,25 +365,34 @@ def testing_plan(text):
         'pre_push':{'gates':['sysml-verify']},
     }
     # Note: keep this adjacent to WS-000.md for test_13_f01.
-    expected['ste100']['markdown_files'].extend(['WS-001.md','verification/WS-001.md'])
-    expected['ste100']['python_roots'].append('tests')
-    expected['code_standards']['python_roots'].append('tests')
+    expected['ste100']['markdown_files'].extend(['WS-001.md','verification/WS-001.md','WS-002.md','verification/WS-002.md'])
+    expected['ste100']['python_roots'].extend(['tests','benchmarks','test_benchmarks.py'])
+    expected['code_standards']['python_roots'].extend(['tests','benchmarks','test_benchmarks.py'])
+    expected['traceability']['impl_roots'].append('benchmarks')
+    expected['traceability']['python_symbol_roots'].append('benchmarks')
     expected['code_standards']['py_max_file_lines']=800
     expected['code_standards']['cpp_max_file_lines']=800
     expected['code_standards']['enforce_in_sysml_verify']=True
     expected['dag']={'sysml_file':'models/sysml/warspite_architecture.sysml'}
     expected['proofs']['timeout_s']=180
-    for gate in expected['testing']['gates']:
+    b_scope=[f'benchmarks/{n}.py' for n in ('corpus','tasks_ab','tasks_cd','tasks_ef','scorer','runtime','runner')]
+    bench_gates=[
+        {'id':'benchmark_coverage','category':'coverage','driver':'python_coverage','scope_dirs':b_scope,
+         'targets':['test_benchmarks'],'min_tests':8,'min_line_pct':85,'min_function_pct':90,'min_branch_pct':70,
+         'min_file_line_pct':80,'min_file_function_pct':85,'min_file_branch_pct':60},
+        {'id':'benchmark_system','category':'system','driver':'python_unittest','targets':['test_benchmarks'],'min_tests':8},
+        {'id':'benchmark_runtime_smoke','category':'performance','driver':'command',
+         'cmd':['{python}','-m','benchmarks.runner','--mode','runtime','--profile','ci-smoke'],
+         'stdout_regex':r'\[PASS\] runtime ci-smoke','max_wall_s':30.0,'max_rss_kb':800000},
+    ]
+    gates=expected['testing']['gates']
+    cov_idx=next(i for i,g in enumerate(gates) if g['id']=='draft_coverage')
+    gates[cov_idx:cov_idx]=bench_gates
+    for gate in gates:
         if gate['id']=='draft_coverage':
-            gate['scope_dirs']=['verification/ws000.py','verification/ws000_audit.py',
-                                'verification/ws000_review.py','verification/record.py',
-                                'verification/contracts.py','verification/record_history.py',
-                                'verification/contracts_trials.py']
-            gate['min_file_line_pct']=60
-            gate['min_file_function_pct']=60
-            gate['min_file_branch_pct']=40
-    current=tomllib.loads(text)
-    require(json.dumps(current,sort_keys=True)==json.dumps(expected,sort_keys=True),'incorrect testing plan')
+            gate['scope_dirs']=[f'verification/{n}.py' for n in ('ws000','ws000_audit','ws000_review','record','contracts','record_history','contracts_trials')]
+            gate['min_file_line_pct'],gate['min_file_function_pct'],gate['min_file_branch_pct']=60,60,40
+    require(json.dumps(tomllib.loads(text),sort_keys=True)==json.dumps(expected,sort_keys=True),'incorrect testing plan')
 
 
 def audit_draft(root: Path):

@@ -18,6 +18,16 @@
       "jar": "${VANGUARD_TOOLS_DIR}/tlc/tla2tools.jar",
       "version": "2.19",
       "sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+    },
+    "typescript": {
+      "module_path": "${VANGUARD_TOOLS_DIR}/typescript/lib/typescript.js",
+      "tsc_path": "${VANGUARD_TOOLS_DIR}/typescript/lib/tsc.js",
+      "lib_dir": "${VANGUARD_TOOLS_DIR}/typescript/lib",
+      "version": "5.8.3",
+      "tarball_sha256": "72e75dbeb92c2e6eb9a34cb59d74fab5c2ee6f32a0324a89405f6165d5a08374",
+      "sha256": "dd17428736a07e1db1a138d8a14295ddb2699ba780ee15038acdd2c6da5373a0",
+      "tsc_sha256": "2cffde0b8c6760dfb0b5b0382bbb7e00ba6a8b2d981b9205b256a700a481d983",
+      "lib_dts_tree_sha256": "6a9be48ef0df8ba41748303e2f55a320389964debf53cf372074e96fff18dcc8"
     }
   }
 }

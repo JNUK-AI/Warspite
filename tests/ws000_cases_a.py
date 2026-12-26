@@ -112,8 +112,9 @@ class CasesA:
                 record, 'versions', return_value=dict.fromkeys(contracts.contract()['tools'],'fixture')):
             record.directory.mkdir(parents=True)
             shutil.copytree(ROOT/'tests','tests')
-            for filename in ('SPEC.md', 'WS-001.md', 'CMakeLists.txt', 'Doxyfile', 'vanguard.toml',
-                             'verify.sh', 'test_foundations.py', 'test_warspite.py'):
+            shutil.copytree(ROOT/'benchmarks','benchmarks')
+            for filename in ('SPEC.md', 'WS-001.md', 'WS-002.md', 'CMakeLists.txt', 'Doxyfile', 'vanguard.toml',
+                             'verify.sh', 'test_foundations.py', 'test_warspite.py', 'test_benchmarks.py'):
                 shutil.copyfile(ROOT / filename, filename)
             run = '1'*32
             results=self.proof_fixture(run)

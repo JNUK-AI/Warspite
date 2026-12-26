@@ -76,7 +76,11 @@ jobs:
         run: git config --global --add safe.directory '*'
 
       - name: Run full sanitised verification suite
-        run: WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ sh verify.sh
+        run: |
+          if [ ! -f "${VANGUARD_TOOLS_DIR:-/opt/vanguard-tools}/typescript/lib/typescript.js" ]; then
+            python3 -m benchmarks.runner --mode provision-ts
+          fi
+          WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ sh verify.sh
 
       - name: Summarise verification decision
         if: always()

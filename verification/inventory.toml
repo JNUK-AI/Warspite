@@ -38,3 +38,6 @@
 "tests/ws000_cases_c.py" = ["68"]
 "tests/ws000_cases_d.py" = ["68"]
 "tests/ws000_cases_e.py" = ["68"]
+
+[ws002_files]
+"verification/ws002-register.json" = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]

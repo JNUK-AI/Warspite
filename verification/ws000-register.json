@@ -5502,6 +5502,7 @@
     "lock:tlc",
     "vanguard",
     "lock:z3",
+    "lock:typescript",
     "vanguard_revision"
   ],
   "commands": {
@@ -6344,7 +6345,15 @@
       "test_foundations.Foundations.test_authority",
       "test_foundations.Foundations.test_budget",
       "test_foundations.Foundations.test_repeatability",
-      "test_foundations.Foundations.test_storage"
+      "test_foundations.Foundations.test_storage",
+      "test_benchmarks.BenchmarkTests.test_01_corpus_and_tasks",
+      "test_benchmarks.BenchmarkTests.test_02_prompt_isolation_and_toolchain",
+      "test_benchmarks.BenchmarkTests.test_03_outcome_taxonomy",
+      "test_benchmarks.BenchmarkTests.test_04_retry_and_metrics",
+      "test_benchmarks.BenchmarkTests.test_05_runtime_statistics_and_sandbox",
+      "test_benchmarks.BenchmarkTests.test_06_cli_and_transcripts",
+      "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "test_benchmarks.BenchmarkTests.test_08_negative_post_gate_retry_and_dup_keys"
     ],
     "support": [
       "verification.test_standard.EvidenceTests.test_draft_cannot_claim_release",
@@ -6357,7 +6366,8 @@
       "verification.test_standard.EvidenceTests.test_six_issue_retired_chain",
       "verification.test_standard.EvidenceTests.test_uncovered_clause",
       "verification.test_standard.EvidenceTests.test_untraced_header",
-      "verification.test_standard.EvidenceTests.test_ws001_governance_guards"
+      "verification.test_standard.EvidenceTests.test_ws001_governance_guards",
+      "verification.test_standard.EvidenceTests.test_ws002_governance_guards"
     ]
   },
   "operations": {
@@ -8688,6 +8698,500 @@
       "kind": "stream",
       "input": "63e5a835587601a9ff8949793692721ff10ba23316ce6332c1a578cd388b36f6",
       "output": "336a4d8a2f1fb83445cb520fa30db54ad591758b8552aaaa6be5573f02a5c24a",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_05_runtime_statistics_and_sandbox",
+      "position": 177,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "a110c47e3f4fd123d593277e1ca9258851c39dccf920c2878b499d531208b966",
+      "output": "481d000b4d47562a6f44b506cf079452681330310c23418b0432a7a9a591d9b5",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_05_runtime_statistics_and_sandbox",
+      "position": 178,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "a110c47e3f4fd123d593277e1ca9258851c39dccf920c2878b499d531208b966",
+      "output": "f9f58669bcbb09547c7ad7fd3eaf4006e0efd8e8b1cf0a9369fc6b388cc3705f",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 179,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "7c47a22ab849210541a8861234a9b6502511ba21de2f50229fede7a3a9c5caa9",
+      "output": "15ba1943e7d553bb8952655c5376f7bd6139d74e08dd567366821e0c563b475f",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 180,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "7c47a22ab849210541a8861234a9b6502511ba21de2f50229fede7a3a9c5caa9",
+      "output": "27b7e4e5b511ad4d51fa1f3339321fe37fee08c14f6d55dcd21ce0064c506672",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 181,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "6427734fc29706ca6ed1cc5d79d97a0173b92e837fa10026bbd01fa1ad6dd1b6",
+      "output": "143b682d0e3485f359528d5d2bd5c90d56b7c77d902810a4f4d24123ac916126",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 182,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "6427734fc29706ca6ed1cc5d79d97a0173b92e837fa10026bbd01fa1ad6dd1b6",
+      "output": "70ccf06fb8400829f76589d59f107b86706edfc2563cff3c16b6ac643438d569",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 183,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "43f10f23242d5761c03289ba8c1dd3aa6f278dc9edb48fb7ec2b8d3ff1e7b804",
+      "output": "f3f413dded5589e2c5cef645f0f0a16c00f1f577d6d73be304179e6612ca66d8",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 184,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "43f10f23242d5761c03289ba8c1dd3aa6f278dc9edb48fb7ec2b8d3ff1e7b804",
+      "output": "157e95cf4cfa8234307a0e01b794ad24b687962cafcfde73bb6bf7aa9ccbe8c7",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 185,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "8ee468fc77ca085dc464f085131019845d77a7c44c78fc2c7e02a26a86ffabd4",
+      "output": "cd14d103cbb25a39f72e65397e0719e91e88aa73bf6b78d03030748189692482",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 186,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "8ee468fc77ca085dc464f085131019845d77a7c44c78fc2c7e02a26a86ffabd4",
+      "output": "7a5c59490a94167060164234ef91424b2d0bc884701f278e55c476ad34253abf",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 187,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "04657258d035b43331fed416f3854b5fc1557e9fb8b7540368f7c9ee729a714c",
+      "output": "72ffffe86e1a318d15f8bdc6d48090dbf482b5ad1eb4d22af9102ef06e49fa62",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 188,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "04657258d035b43331fed416f3854b5fc1557e9fb8b7540368f7c9ee729a714c",
+      "output": "e5144db151b00f536be309553d634c3c13060eba5b6defdf029fddad23f10b63",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 189,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "a4dd7b7fc2bde7d3e8f24930717d0434e5d984736bbea62df46cf8d86862c302",
+      "output": "e7f696d0c3fc7072b2243793e5947f45f5c5e65434da866b70ff8b3a9502d8ca",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 190,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "a4dd7b7fc2bde7d3e8f24930717d0434e5d984736bbea62df46cf8d86862c302",
+      "output": "29f77acf97ed9726e9b96f4b61c61df1307ede762ae62943f3cc41ad7e6c3a8c",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 191,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "5e375c373f38c9bb091a4fb4cce4403a35a29d433b69c6aaad8d298662474dcc",
+      "output": "3ce1af3dbed836649142f72bbd09812ecd0cdb964422cbc356b1d46a2f68d01d",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 192,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "5e375c373f38c9bb091a4fb4cce4403a35a29d433b69c6aaad8d298662474dcc",
+      "output": "12d13bad25ebf94b480a0337d287fc02ae506bbec9fafc3e7b62f297fcb377a3",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 193,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "01b470f68960d375b64e4e10e9ed738a6578c340bb93a3b97b127ca216837103",
+      "output": "3f1c2a1cc73bd7670f0108d1b93ff4cc1a3ab11132b3d000b589f771c08fddee",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 194,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "01b470f68960d375b64e4e10e9ed738a6578c340bb93a3b97b127ca216837103",
+      "output": "8bd6ce0e1ea23406140bb2007b3cd02c1f7632f3e18405954239b8386b5dbb94",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 195,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "7b3f4946e98f1422ba53682df1b2bb650cda41b9a1c8a390004dcbad38da0b2b",
+      "output": "5eb667dade974f837aa07eb039682c3ac7984f23c57a3fefe567b83f30a01759",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 196,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "7b3f4946e98f1422ba53682df1b2bb650cda41b9a1c8a390004dcbad38da0b2b",
+      "output": "2b40210435648039e13a38152fbfe94e6455c92ba5bb73c4d910739e480946e3",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 197,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "ff8c68d0ce7a97693b1a3ec2370b72fe080a8651afc09e68313796ac91c4d340",
+      "output": "742cd6789607128cc99af95c9a9b5fe955857883a7c1fada3fd22e164b06d1cc",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 198,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "ff8c68d0ce7a97693b1a3ec2370b72fe080a8651afc09e68313796ac91c4d340",
+      "output": "aa018e85bb7aa085d11e7e34f9a757eb655d3cf5bb20e6c24a1d872badb75c78",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 199,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "a485baaa66bf13e84e135c0c3ab1419bc51bf68b3109261fa66a1ab0161d4df3",
+      "output": "3d779f923e8e57bf1b98fa6f1c1465ef21c5f1f788b28e081cd500173f090b5a",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 200,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "a485baaa66bf13e84e135c0c3ab1419bc51bf68b3109261fa66a1ab0161d4df3",
+      "output": "8ff2789bfc20ea45f227e187f1c6af5a99a88d0502ca8142d010835d0082744f",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 201,
+      "arguments": [
+        "--target=js",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "88bedf7043e4403341daa7ccce4b006950be961e64a7230a0a8c216d84de9e1e",
+      "output": "3441007a37d39655da2af1db1dd62b738217f640b4292726334bb52d469608ad",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 202,
+      "arguments": [
+        "--target=bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "88bedf7043e4403341daa7ccce4b006950be961e64a7230a0a8c216d84de9e1e",
+      "output": "a7103bc77934843d8765937d7a9ed43c1110a4761166ce3640eb97f2cbd33cd8",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 203,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "e418fafe9212fe494f6b3879dfaf01ea1c6d08664d485e7801565308c4959069",
+      "output": "8be14baa8ad9d575ffaaa7aa955ee86e7fda97f80d8318f2566599e758758343",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 204,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "6273f42f49076d9c03d41fe250a72f0b7416f2fb356911f62788f9aa8b953918",
+      "output": "bef09853b5c42657a3441a603a3f386da694c97fc67dfa97a77d3db3f0e007f2",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 205,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "012807b36c86d281593e8f35507853478d6d3cc7cdefe4b39694f1a5dedb64ba",
+      "output": "db1787da5377604d37d6d78fc30e76569e30cbc17bb6070329d3ff96f25a9fb9",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 206,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "d44d47a6f78e9bd7827aeff8007895fc58a458a2a84d1641d53b3fee5e64a61f",
+      "output": "7969654c93e0a0da5ab34f46da1b39d812ae9d4400fe2c6833a86df05b2946ed",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 207,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "46b3d36a0fbd74af2c43ff44890daae9cbc5b38185405243b8bcde6de7664a38",
+      "output": "3e399a79c4052b638cd4d9b99570b5f4ac0dd7aaa73d535fb9a16f83ea26712e",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 208,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "d48f5cd0848e4f9d723cbbc9056e88dadf3baec9bb1a5c7896441e190e0b969b",
+      "output": "af5dbb77126c8ccb876b6f2d84f5318508cb3e4d7d5e63be307929d6f49a37ff",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 209,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "c5dd77a8133074b1843680a4955f52148ea93a26a2087dcc233828a5b957e608",
+      "output": "1a4c5b7fbb2310890224060d4926d80e85ffdd5704013173cbb07ccf14bb0f90",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 210,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "100aa75941d5b51676935036595f8a900f9f97d4d4e280fcf7d42acc213154a5",
+      "output": "81bcbaa5dd270b5e8611b602685c67059f8291ed387140318aeaf10b61b4cec4",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 211,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "656c62a110aff3502eda6fb4873f17dd74e298274cd713329ecb24e3ad9161a1",
+      "output": "ebb2ae42abac2587e1b4b387be1833656eca01b64cb3f1de06987fb390529ee4",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 212,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "57328e9cf4fde51392a5670e791c88892cc62e7943aef1d15c2a2d1dc501ac74",
+      "output": "68608cdd8c2ff013efaf1163393b63d31e1ad08fd995b3fab4676aaa0ba40b4b",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 213,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "a8e9b312f45b2177348e9090e409f70c4fff435dda65549a1a13eb2523bc1629",
+      "output": "678ae58c764fb51f8298c82a740f0ec1f5d43093fbc4e2af173a8bd81e12b890",
+      "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 0
+    },
+    {
+      "test": "test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks",
+      "position": 214,
+      "arguments": [
+        "--run-bc",
+        "-"
+      ],
+      "kind": "stream",
+      "input": "2cbec8fd020c92226d4daaae7b07752918d74254c283e31db3d093cec5f04976",
+      "output": "9b0dd8ca317261696f1262ccf3395563a106f89f9b96db3320af84c33228f063",
       "diagnostic": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "status": 0
     }
@@ -20392,6 +20896,35 @@
       "[\"throws\",\"() => m.pair_after(Array(65536).fill(1), {a: 'bad', b: 2})\",\"/budget exhausted/\"]",
       "[\"throws\",\"() => m.choice_after(Array(65536).fill(1), new Date())\",\"function TypeError() { [native code] }\"]",
       "[\"throws\",\"() => m.choice_after(Array(65536).fill(1), {tag: 'Invalid'})\",\"/budget exhausted/\"]"
+    ],
+    "test_07_four_target_benchmarks": [
+      "[\"equal\",\"5.8.3\",\"5.8.3\"]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",true,true]",
+      "[\"equal\",false,false]",
+      "[\"equal\",false,false]"
     ]
   },
   "assignment_sources": {
@@ -20408,7 +20941,8 @@
     "test_budget": "4567a8db403c4d3c6bc83083fc45cba19e58d9acf50377fccba2c2634f8ff70d",
     "test_repeatability": "c5a1c5edf82c2afb2a58562804f1c107d0c87376e870c85803491e4f38b61b13",
     "test_storage": "d806b56abe6bba4417567c9f01d2acd7d2997fc6bd90c1412a018aee14be57fb",
-    "test_06_bytecode_vm": "de44a9d61611290f423f26aacf9e91fc48ebcea278e87aa67b6d850ea0300ce4"
+    "test_06_bytecode_vm": "de44a9d61611290f423f26aacf9e91fc48ebcea278e87aa67b6d850ea0300ce4",
+    "test_07_four_target_benchmarks": "f8c6e2a053b8ddea5c3f600a98ab9c74aa78ed78f7d145f4bb9e81a5c6633db7"
   },
   "replacement_plan": [
     {

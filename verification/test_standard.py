@@ -64,7 +64,7 @@ class EvidenceTests(unittest.TestCase):
             audit(self.root)
 
     def test_draft_cannot_claim_release(self):
-        for name, label in (('WS-000.md', '0.16'), ('WS-001.md', '0.6')):
+        for name, label in (('WS-000.md', '0.16'), ('WS-001.md', '0.6'), ('WS-002.md', '0.1')):
             spec = self.root / name
             original = spec.read_text()
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'release requires'):
@@ -128,6 +128,27 @@ class EvidenceTests(unittest.TestCase):
             audit(self.root)
         self.assertEqual(spec_path.read_text(), original)
         self.assertTrue(reg_path.is_file())
+
+    def test_ws002_governance_guards(self):
+        spec_path = self.root / 'WS-002.md'
+        reg_path = self.root / 'verification/ws002-register.json'
+        orig_spec = spec_path.read_text()
+        orig_reg = reg_path.read_text()
+        spec_path.write_text(orig_spec + '\n')
+        with self.assertRaisesRegex(ValueError, 'unregistered WS-002'):
+            audit(self.root)
+        spec_path.write_text(orig_spec)
+        reg = json.loads(orig_reg)
+        reg['previous'] = {'issue': '0.0'}
+        reg_path.write_text(json.dumps(reg))
+        with self.assertRaisesRegex(ValueError, 'invalid WS-002 register header'):
+            audit(self.root)
+        reg = json.loads(orig_reg)
+        reg['entries']['REQ-WS-002-001']['criterion_digests']['REQ-WS-002-001/1'] = '0' * 64
+        reg_path.write_text(json.dumps(reg))
+        with self.assertRaisesRegex(ValueError, 'unregistered WS-002 criterion'):
+            audit(self.root)
+        reg_path.write_text(orig_reg)
 
     def test_ws001_governance_guards(self):
         reg_path = self.root / 'verification/ws001-register.json'
