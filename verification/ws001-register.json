@@ -8,7 +8,7 @@
     "digest": "db2fd5082d396d681953305054a1825e0ce58bb1e99bc79138e151fda53d8bc4",
     "register": "history/WS-001/0.5/ws001-register.json"
   },
-  "text": "d492a769f3518bdcf01f7d3882b3f38ea11747344d5444c351ad9a215a24e31f",
+  "text": "8fbd22e309ab7fa716da316e991cdcb2367f2255a505a9949f75bf34f7e41a31",
   "vanguard_revision": "ef3c1d3cc999189cdcad0f1a97bc24f547ed169e",
   "compatibility": "Compatible",
   "retained": [
@@ -140,7 +140,9 @@
     "REQ-WS-001-128",
     "REQ-WS-001-129",
     "REQ-WS-001-130",
-    "REQ-WS-001-131"
+    "REQ-WS-001-131",
+    "REQ-WS-001-132",
+    "REQ-WS-001-133"
   ],
   "entries": {
     "REQ-WS-001-019": {
@@ -3312,7 +3314,7 @@
         "REQ-WS-001-119/4": "f40eee01fd3fe56c4c773e0d890bee93a02183dd8f18e7fee83012bf00e936a9",
         "REQ-WS-001-119/5": "72b2988798ae4639cdfc60f96d19a78631838962901b76019da69e10bf74b37a"
       },
-      "component": "src/compiler/bc_verify.hpp",
+      "component": "src/compiler/bc_flow.hpp",
       "proof": "verification/smt/bytecode_verifier.py",
       "test": "test_foundations.py"
     },
@@ -3457,7 +3459,7 @@
         "REQ-WS-001-129/1": "871531d9e088a4cd25973535fafe3de622863984ff59714cb0a539bb229612fd",
         "REQ-WS-001-129/2": "cee4e11978aaed86793d17ea446ac52c4b55d1c1d5c346ae6b7f2d57e54818ee"
       },
-      "component": "src/compiler/vm_stdio.hpp",
+      "component": "src/compiler/vm_json_parse.hpp",
       "proof": "",
       "test": "test_foundations.py"
     },
@@ -3485,6 +3487,33 @@
         "REQ-WS-001-131/3": "a3e244ed539bbcbbde7e3f7f402deb7351c93b81e4db3eb999a5ad31b511fe1f"
       },
       "component": "src/compiler/vm_stdio.hpp",
+      "proof": "",
+      "test": "test_foundations.py"
+    },
+    "REQ-WS-001-132": {
+      "section": 69,
+      "owner": "vm_json_scalar_scanning",
+      "output": "Request JSON scalar scan result",
+      "sentence": "The request scanner shall reject invalid `JSON` string escapes and number tokens.",
+      "criterion_digests": {
+        "REQ-WS-001-132/1": "7408ffb620ee685447bd3c1098f77798467f557d0eb516286f08f53fafd621b9",
+        "REQ-WS-001-132/2": "cbaa0a1ac131fca84f00ead70caabfc794767bf7e5badcbe84de7fdb3b76b1f4",
+        "REQ-WS-001-132/3": "132aa74fc110bfbfabed486399f4a17fbda9066d0266feb5aaa0d839f32ad143"
+      },
+      "component": "src/compiler/vm_json_parse.hpp",
+      "proof": "",
+      "test": "test_foundations.py"
+    },
+    "REQ-WS-001-133": {
+      "section": 70,
+      "owner": "vm_host_json_output",
+      "output": "Host JSON outcome encoding",
+      "sentence": "The host encoder shall produce canonical tagged `JSON` outcome values.",
+      "criterion_digests": {
+        "REQ-WS-001-133/1": "fc0c72aa0f527c5d26d0cd4cd5023b7104685b37cf3d92069074278ff81a8b28",
+        "REQ-WS-001-133/2": "f15619f2686d2c4730eb67b772e4c71482e156535c68b73a69867157540a798b"
+      },
+      "component": "src/compiler/vm_out_json.hpp",
       "proof": "",
       "test": "test_foundations.py"
     },

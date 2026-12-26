@@ -38,7 +38,7 @@ struct IntrinsicSpec final {
 inline bool resolveTextIntrinsic(const std::string& qualified,
     IntrinsicSpec& out)
 {
-    static const std::map<std::string, IntrinsicSpec> table = {
+    static const StringMap<IntrinsicSpec> table = {
         { "Text::len", { { "text" }, "int", "", ".length" } },
         { "Text::is_empty", { { "text" }, "bool", "(", ".length === 0)" } },
         { "Text::concat", { { "text", "text" }, "text", "$TextConcat(b, ", ")" } },
@@ -48,7 +48,7 @@ inline bool resolveTextIntrinsic(const std::string& qualified,
         { "Text::code_unit_at", { { "text", "int" }, "Option<int>", "$TextCodeAt(", ")" } },
         { "Text::slice", { { "text", "int", "int" }, "Option<text>", "$TextSlice(b, ", ")" } },
     };
-    const std::map<std::string, IntrinsicSpec>::const_iterator found = table.find(qualified);
+    const StringMap<IntrinsicSpec>::const_iterator found = table.find(qualified);
     if (found == table.end()) {
         return false;
     }
@@ -62,7 +62,7 @@ inline bool resolveTextIntrinsic(const std::string& qualified,
 inline bool resolveBytesIntrinsic(const std::string& qualified,
     IntrinsicSpec& out)
 {
-    static const std::map<std::string, IntrinsicSpec> table = {
+    static const StringMap<IntrinsicSpec> table = {
         { "Bytes::empty", { { }, "bytes", "new Uint8Array(0)", "" } },
         { "Bytes::len", { { "bytes" }, "int", "", ".length" } },
         { "Bytes::is_empty", { { "bytes" }, "bool", "(", ".length === 0)" } },
@@ -75,7 +75,7 @@ inline bool resolveBytesIntrinsic(const std::string& qualified,
         { "Bytes::from_utf8", { { "text" }, "Option<bytes>", "$BytesFromUtf8(b, ", ")" } },
         { "Bytes::to_utf8", { { "bytes" }, "Option<text>", "$BytesToUtf8(b, ", ")" } },
     };
-    const std::map<std::string, IntrinsicSpec>::const_iterator found = table.find(qualified);
+    const StringMap<IntrinsicSpec>::const_iterator found = table.find(qualified);
     if (found == table.end()) {
         return false;
     }
@@ -95,7 +95,7 @@ inline bool resolveIntrinsic(const std::string& qualified, IntrinsicSpec& out)
     if (qualified.starts_with("Bytes::")) {
         return resolveBytesIntrinsic(qualified, out);
     }
-    static const std::map<std::string, IntrinsicSpec> table = {
+    static const StringMap<IntrinsicSpec> table = {
         { "F64::abs", { { "f64" }, "f64", "$f64(Math.abs(", "))" } },
         { "F64::near", { { "f64", "f64", "f64" }, "bool", "$Near(", ")" } },
         { "I64::from_int", { { "int" }, "i64", "BigInt(", ")" } },
@@ -111,12 +111,24 @@ inline bool resolveIntrinsic(const std::string& qualified, IntrinsicSpec& out)
         { "I64::ceil_f64", { { "f64" }, "i64", "$F2i64(Math.ceil(", "))" } },
         { "I64::round_f64", { { "f64" }, "i64", "$F2i64($Rne(", "))" } },
     };
-    const std::map<std::string, IntrinsicSpec>::const_iterator found = table.find(qualified);
+    const StringMap<IntrinsicSpec>::const_iterator found = table.find(qualified);
     if (found == table.end()) {
         return false;
     }
     out = found->second;
     return true;
+}
+
+/// Resolve one qualified built-in intrinsic or reject the call.
+/// @par Satisfies
+/// REQ-WS-001-041
+inline IntrinsicSpec requireIntrinsic(const Lexer& lex, const std::string& qualified)
+{
+    IntrinsicSpec spec;
+    if (!resolveIntrinsic(qualified, spec)) {
+        lex.fail("unknown intrinsic " + qualified);
+    }
+    return spec;
 }
 
 /// Format a completed pure intrinsic call expression from evaluated arguments.

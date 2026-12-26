@@ -1,17 +1,45 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 
 namespace compiler {
+
+/// Compare two strings by byte sequence and length without unsigned subtraction.
+/// @par Satisfies
+/// REQ-WS-001-090
+struct StringLess final {
+    /// Return whether one string precedes another in canonical byte order.
+    /// @par Satisfies
+    /// REQ-WS-001-090
+    bool operator()(const std::string& left, const std::string& right) const
+    {
+        const std::size_t common { std::min(left.size(), right.size()) };
+        const int compared { std::char_traits<char>::compare(left.data(), right.data(), common) };
+        return (compared != 0) ? (compared < 0) : (left.size() < right.size());
+    }
+};
+
+/// Store values in canonical string key order.
+/// @par Satisfies
+/// REQ-WS-001-090
+template <typename Value>
+using StringMap = std::map<std::string, Value, StringLess>;
+
+/// Store unique strings in canonical byte order.
+/// @par Satisfies
+/// REQ-WS-001-090
+using StringSet = std::set<std::string, StringLess>;
 
 /// Convert one byte character to an unsigned integer value.
 /// @par Satisfies
@@ -128,7 +156,7 @@ inline bool isWordByte(char ch)
 /// REQ-WS-001-090
 inline bool isLowerName(const std::string& tok)
 {
-    static const std::set<std::string> reserved = {
+    static const StringSet reserved = {
         "fn", "let", "var", "if", "else", "for", "in",
         "return", "true", "false", "int", "i64", "f64", "bool",
         "text", "bytes", "record", "union", "match", "capability"
@@ -167,7 +195,7 @@ inline bool isTypeName(const std::string& tok)
 /// REQ-WS-001-090
 inline bool isReservedTypeName(const std::string& tok)
 {
-    static const std::set<std::string> reserved = { "Option", "Result", "Int",
+    static const StringSet reserved = { "Option", "Result", "Int",
         "I64", "F64", "List", "Text", "Bytes", "Map" };
     return reserved.contains(tok);
 }
@@ -340,9 +368,9 @@ inline bool parseNumericLiteral(const std::string& tok, std::string& outType,
 /// REQ-WS-001-020
 inline bool isTwoCharToken(std::string_view pair)
 {
-    static const std::set<std::string_view> ops = { "::", "->", "||", "&&",
+    static const std::array<std::string_view, 8> ops = { "::", "->", "||", "&&",
         "==", "!=", "<=", ">=" };
-    return ops.contains(pair);
+    return std::find(ops.begin(), ops.end(), pair) != ops.end();
 }
 
 /// Maximal-munch lexer for Warspite 0.5 source modules.
@@ -371,10 +399,18 @@ struct Lexer final {
     /// REQ-WS-001-020
     [[noreturn]] void fail(const std::string& why) const
     {
-        const std::size_t prevNewline = (start != 0) ? source.rfind('\n', start - 1) : std::string::npos;
+        std::size_t prevNewline { std::string::npos };
+        for (std::size_t index { std::min(start, source.size()) }; index > 0U; --index) {
+            const std::size_t candidate { index - 1U };
+            if (source[candidate] == '\n') {
+                prevNewline = candidate;
+                break;
+            }
+        }
+        const std::size_t column { (prevNewline == std::string::npos) ? (start + 1U) : (start - prevNewline) };
         const std::string_view prefix = std::string_view(source).substr(0, start);
         throw std::runtime_error(
-            std::to_string(1 + std::count(prefix.begin(), prefix.end(), '\n')) + ":" + std::to_string(start - prevNewline) + ": " + why);
+            std::to_string(1 + std::count(prefix.begin(), prefix.end(), '\n')) + ":" + std::to_string(column) + ": " + why);
     }
 
     /// Scan one double-quoted text literal with allowed escape sequences.
@@ -468,7 +504,7 @@ struct Lexer final {
                 token.clear();
                 return;
             }
-            if (source.compare(offset, 2, "//") != 0) {
+            if (std::string_view(source).substr(offset, 2U) != "//") {
                 break;
             }
             offset = source.find('\n', offset);

@@ -1,5 +1,5 @@
+#include "bc_flow.hpp"
 #include "bc_format.hpp"
-#include "bc_verify.hpp"
 #include "ir.hpp"
 #include "lexer.hpp"
 #include "parser.hpp"
@@ -114,25 +114,27 @@ inline void parseFunction(Lexer& lex, ModuleEnv& env, std::string& bodyOut)
 /// REQ-WS-001-110
 inline std::uint32_t lowerIrIntern(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, const std::string& ty)
 {
-    (void)irInternType(std::get<2>(fe), ty);
+    requireIrType(std::get<2>(fe), ty);
     return bcInternType(std::get<3>(fe), ty, static_cast<std::uint8_t>(static_cast<std::uint32_t>(isEquatable(std::get<1>(fe), ty)) | (static_cast<std::uint32_t>(needsBoundaryClone(std::get<1>(fe), ty)) << 1U)));
 }
 
 /// Lower one binary expression iteratively using an explicit operator stack.
 /// @par Satisfies
 /// REQ-WS-001-105
-inline std::pair<std::uint32_t, std::string> lowerIrExpr(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st);
+inline std::pair<std::uint32_t, std::string> lowerIrExpr(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st);
 
 /// Lower one list literal, numeric literal, or record literal into the arena.
 /// @par Satisfies
 /// REQ-WS-001-105
-inline std::pair<std::uint32_t, std::string> lowerIrRecordOrEmpty(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& full)
+inline std::pair<std::uint32_t, std::string> lowerIrRecordOrEmpty(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& full)
 {
     if (isDigit(full.front())) {
-        static const std::map<std::string, std::uint8_t> kLitKind { { "int", 0U }, { "i64", 1U }, { "f64", 2U } };
+        static const StringMap<std::uint8_t> kLitKind { { "int", 0U }, { "i64", 1U }, { "f64", 2U } };
         std::string ty;
         std::string js;
-        (void)parseNumericLiteral(full, ty, js);
+        if (!parseNumericLiteral(full, ty, js)) {
+            std::get<0>(fe).fail("invalid numeric literal");
+        }
         const std::uint8_t k { kLitKind.at(ty) };
         const std::int64_t pI { std::stoll(k == 2U ? "0" : full.substr(0U, full.size() - (3U * static_cast<std::size_t>(k == 1U)))) };
         const std::uint64_t raw { (std::array<std::uint64_t, 3> { static_cast<std::uint64_t>(static_cast<std::uint32_t>(static_cast<std::int32_t>(pI))), static_cast<std::uint64_t>(pI), std::bit_cast<std::uint64_t>(std::strtod(full.c_str(), nullptr)) })[k] };
@@ -154,7 +156,7 @@ inline std::pair<std::uint32_t, std::string> lowerIrRecordOrEmpty(std::tuple<Lex
         std::get<0>(fe).need("]");
         return { irAddExpr(std::get<2>(fe), IrExpr { 11U, lowerIrIntern(fe, et), 0U, irAppendPool(std::get<2>(fe), els), static_cast<std::uint32_t>(els.size()) }), et };
     }
-    std::map<std::string, std::uint32_t> scratch;
+    StringMap<std::uint32_t> scratch;
     std::vector<std::uint32_t> kids;
     while (std::get<0>(fe).token != "}") {
         const std::string fn { std::get<0>(fe).token };
@@ -178,7 +180,7 @@ inline std::pair<std::uint32_t, std::string> lowerIrRecordOrEmpty(std::tuple<Lex
 /// Parse one parenthesised argument list into arena node identifiers.
 /// @par Satisfies
 /// REQ-WS-001-105
-inline std::vector<std::uint32_t> lowerIrCallArgs(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, std::string& firstT)
+inline std::vector<std::uint32_t> lowerIrCallArgs(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, std::string& firstT)
 {
     std::vector<std::uint32_t> args;
     if (!std::get<0>(fe).take("(")) {
@@ -201,11 +203,11 @@ inline std::vector<std::uint32_t> lowerIrCallArgs(std::tuple<Lexer&, ModuleEnv&,
 /// Lower one qualified intrinsic, empty collection, or variant constructor.
 /// @par Satisfies
 /// REQ-WS-001-105
-inline std::pair<std::uint32_t, std::string> lowerIrUpper(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& base)
+inline std::pair<std::uint32_t, std::string> lowerIrUpper(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& base)
 {
-    static const std::set<std::string> kCols { "List", "Map" };
-    static const std::set<std::string> kSums { "Option", "Result" };
-    static const std::map<std::string, std::uint32_t> kSumVar { { "None", 0U }, { "Some", 1U }, { "Ok", 0U }, { "Err", 1U } };
+    static const StringSet kCols { "List", "Map" };
+    static const StringSet kSums { "Option", "Result" };
+    static const StringMap<std::uint32_t> kSumVar { { "None", 0U }, { "Some", 1U }, { "Ok", 0U }, { "Err", 1U } };
     static void (*const kBind[2])(const Lexer&, const std::string&, const std::string&, std::vector<std::string>&, std::string&) { &bindListIntrinsicFirstArg, &bindMapIntrinsicFirstArg };
     std::get<0>(fe).advance();
     std::string full { base };
@@ -243,9 +245,7 @@ inline std::pair<std::uint32_t, std::string> lowerIrUpper(std::tuple<Lexer&, Mod
         std::vector<std::string> exp;
         kBind[static_cast<std::size_t>(base == "Map")](std::get<0>(fe), mem, firstT, exp, resT);
     } else {
-        IntrinsicSpec spec;
-        (void)resolveIntrinsic(base + "::" + mem, spec);
-        resT = spec.result;
+        resT = requireIntrinsic(std::get<0>(fe), base + "::" + mem).result;
     }
     return { irAddExpr(std::get<2>(fe), IrExpr { 18U, bOp, bcIntrinsicId(base + "::" + mem), irAppendPool(std::get<2>(fe), args), static_cast<std::uint32_t>(args.size()) }), resT };
 }
@@ -253,7 +253,7 @@ inline std::pair<std::uint32_t, std::string> lowerIrUpper(std::tuple<Lexer&, Mod
 /// Lower one identifier, module call, or capability operation call.
 /// @par Satisfies
 /// REQ-WS-001-105
-inline std::pair<std::uint32_t, std::string> lowerIrIdent(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& id)
+inline std::pair<std::uint32_t, std::string> lowerIrIdent(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& id)
 {
     std::get<0>(fe).advance();
     if (std::get<0>(fe).take("(")) {
@@ -285,7 +285,9 @@ inline std::pair<std::uint32_t, std::string> lowerIrIdent(std::tuple<Lexer&, Mod
     std::get<0>(fe).advance();
     std::get<0>(fe).need("(");
     Signature sig;
-    (void)findCapabilityOp(std::get<1>(fe), recTy, opName, sig);
+    if (!findCapabilityOp(std::get<1>(fe), recTy, opName, sig)) {
+        std::get<0>(fe).fail("unknown capability operation " + opName);
+    }
     std::vector<std::uint32_t> args;
     for (std::size_t i { 0U }; i < sig.params.size(); ++i) {
         args.push_back(lowerIrExpr(fe, st).first);
@@ -304,11 +306,11 @@ inline std::pair<std::uint32_t, std::string> lowerIrIdent(std::tuple<Lexer&, Mod
 /// Lower one primary expression including prefix operators and field reads.
 /// @par Satisfies
 /// REQ-WS-001-105
-inline std::pair<std::uint32_t, std::string> lowerIrPrimary(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st)
+inline std::pair<std::uint32_t, std::string> lowerIrPrimary(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st)
 {
-    static const std::set<std::string> kPre { "!", "-" };
-    static const std::set<std::string> kBools { "true", "false" };
-    static std::pair<std::uint32_t, std::string> (*const kSym[2])(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>&, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>&, const std::string&) { &lowerIrIdent, &lowerIrUpper };
+    static const StringSet kPre { "!", "-" };
+    static const StringSet kBools { "true", "false" };
+    static std::pair<std::uint32_t, std::string> (*const kSym[2])(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>&, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>&, const std::string&) { &lowerIrIdent, &lowerIrUpper };
     std::vector<std::uint8_t> prefixes;
     while (kPre.contains(std::get<0>(fe).token)) {
         prefixes.push_back(static_cast<std::uint8_t>(6U + static_cast<std::uint32_t>(std::get<0>(fe).token == "!")));
@@ -353,7 +355,7 @@ inline std::pair<std::uint32_t, std::string> lowerIrPrimary(std::tuple<Lexer&, M
 /// Lower one binary expression iteratively using an explicit operator stack.
 /// @par Satisfies
 /// REQ-WS-001-105
-inline std::pair<std::uint32_t, std::string> lowerIrExpr(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st)
+inline std::pair<std::uint32_t, std::string> lowerIrExpr(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st)
 {
     Lexer& lex { std::get<0>(fe) };
     ModuleEnv& env { std::get<1>(fe) };
@@ -364,7 +366,7 @@ inline std::pair<std::uint32_t, std::string> lowerIrExpr(std::tuple<Lexer&, Modu
         vals.pop_back();
         const std::pair<std::uint32_t, std::string> lhs { vals.back() };
         vals.pop_back();
-        (void)irInternType(ir, lhs.second);
+        requireIrType(ir, lhs.second);
         const std::uint32_t tIdx { bcInternType(bc, lhs.second, static_cast<std::uint8_t>(static_cast<std::uint32_t>(isEquatable(env, lhs.second)) | (static_cast<std::uint32_t>(needsBoundaryClone(env, lhs.second)) << 1U))) };
         if ((op == "&&") || (op == "||")) {
             vals.emplace_back(irAddExpr(ir, IrExpr { static_cast<std::uint8_t>(9U + static_cast<std::uint32_t>(op == "||")), tIdx, 0U, irAppendPool(ir, { lhs.first, rhs.first }), 2U }), "bool");
@@ -401,8 +403,8 @@ inline std::pair<std::uint32_t, std::string> lowerIrExpr(std::tuple<Lexer&, Modu
 /// REQ-WS-001-105
 inline void lowerIrMatchArm(
     std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe,
-    std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st,
-    std::vector<std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, std::map<std::string, Local>, std::map<std::string, std::uint32_t>, bool, std::vector<std::uint32_t>>>& stk)
+    std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st,
+    std::vector<std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, StringMap<Local>, StringMap<std::uint32_t>, bool, std::vector<std::uint32_t>>>& stk)
 {
     Lexer& lex { std::get<0>(fe) };
     ModuleEnv& env { std::get<1>(fe) };
@@ -414,8 +416,8 @@ inline void lowerIrMatchArm(
         stk.emplace_back(4U, sv.first, std::get<4>(st) + static_cast<std::uint32_t>(std::get<3>(st).size()) - 1U, std::vector<std::uint32_t> { }, env.locals, std::get<2>(st), true, std::vector<std::uint32_t> { irInternType(ir, sv.second) });
         return;
     }
-    const std::map<std::string, Local> oL { env.locals };
-    const std::map<std::string, std::uint32_t> oS { std::get<2>(st) };
+    const StringMap<Local> oL { env.locals };
+    const StringMap<std::uint32_t> oS { std::get<2>(st) };
     std::uint32_t vIdx { 0xFFFFFFFFU };
     std::uint32_t bSl { 0xFFFFFFFFU };
     if (!lex.take("else")) {
@@ -426,7 +428,9 @@ inline void lowerIrMatchArm(
         lex.advance();
         bool hp { false };
         std::string pt;
-        (void)lookupVariant(env, scrT, vn, hp, pt);
+        if (!lookupVariant(env, scrT, vn, hp, pt)) {
+            lex.fail("unknown variant " + vn + " on " + scrT);
+        }
         vIdx = static_cast<std::uint32_t>(scrT.starts_with("Option<") ? (vn != "None") : (vn != "Ok"));
         if (!scrT.starts_with("Option<") && !scrT.starts_with("Result<")) {
             vIdx = 0U;
@@ -451,12 +455,12 @@ inline void lowerIrMatchArm(
 /// Finalise one closing brace frame on the iterative block lowering stack.
 /// @par Satisfies
 /// REQ-WS-001-110
-inline std::uint32_t lowerIrCloseBlock(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, std::vector<std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, std::map<std::string, Local>, std::map<std::string, std::uint32_t>, bool, std::vector<std::uint32_t>>>& stk)
+inline std::uint32_t lowerIrCloseBlock(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, std::vector<std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, StringMap<Local>, StringMap<std::uint32_t>, bool, std::vector<std::uint32_t>>>& stk)
 {
     Lexer& lex { std::get<0>(fe) };
     ModuleEnv& env { std::get<1>(fe) };
     IrModule& ir { std::get<2>(fe) };
-    std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, std::map<std::string, Local>, std::map<std::string, std::uint32_t>, bool, std::vector<std::uint32_t>>& fr { stk.back() };
+    std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, StringMap<Local>, StringMap<std::uint32_t>, bool, std::vector<std::uint32_t>>& fr { stk.back() };
     const std::uint8_t fk { std::get<0>(fr) };
     const std::size_t isM { static_cast<std::size_t>(fk == 4U) };
     const std::uint8_t sKind[2] { 5U, 4U };
@@ -499,9 +503,9 @@ inline std::uint32_t lowerIrCloseBlock(std::tuple<Lexer&, ModuleEnv&, IrModule&,
 /// Lower one validated function block iteratively into the statement arena.
 /// @par Satisfies
 /// REQ-WS-001-110
-inline std::uint32_t lowerIrBlock(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st)
+inline std::uint32_t lowerIrBlock(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st)
 {
-    std::vector<std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, std::map<std::string, Local>, std::map<std::string, std::uint32_t>, bool, std::vector<std::uint32_t>>> stk;
+    std::vector<std::tuple<std::uint8_t, std::uint32_t, std::uint32_t, std::vector<std::uint32_t>, StringMap<Local>, StringMap<std::uint32_t>, bool, std::vector<std::uint32_t>>> stk;
     std::get<0>(fe).need("{");
     stk.emplace_back(0U, 0U, 0U, std::vector<std::uint32_t> { }, std::get<1>(fe).locals, std::get<2>(st), false, std::vector<std::uint32_t> { });
     while (!stk.empty()) {
@@ -552,7 +556,7 @@ inline std::uint32_t lowerIrBlock(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcMo
 /// Lower one function header or capability declaration into module tables.
 /// @par Satisfies
 /// REQ-WS-001-110
-inline void lowerIrDecl(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& kw)
+inline void lowerIrDecl(std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&>& fe, std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&>& st, const std::string& kw)
 {
     if (kw == "fn") {
         std::get<1>(fe).locals.clear();
@@ -614,13 +618,13 @@ inline std::string lowerValidatedToBytecode(const std::string& input)
     BcModule bc;
     lex.source = normaliseSource(input);
     lex.advance();
-    std::map<std::string, std::uint32_t> fnMap;
-    std::map<std::string, std::uint32_t> capMap;
-    std::map<std::string, std::uint32_t> slotMap;
+    StringMap<std::uint32_t> fnMap;
+    StringMap<std::uint32_t> capMap;
+    StringMap<std::uint32_t> slotMap;
     std::vector<std::uint32_t> locals;
     std::uint32_t paramCount { 0U };
     std::tuple<Lexer&, ModuleEnv&, IrModule&, BcModule&> fe { lex, env, ir, bc };
-    std::tuple<std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::map<std::string, std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&> st { fnMap, capMap, slotMap, locals, paramCount };
+    std::tuple<StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, StringMap<std::uint32_t>&, std::vector<std::uint32_t>&, std::uint32_t&> st { fnMap, capMap, slotMap, locals, paramCount };
     while (!lex.token.empty()) {
         const std::string kw { lex.token };
         lex.advance();
@@ -697,7 +701,10 @@ public:
     /// REQ-WS-001-110
     std::string compileBytecode(const std::string& input) const
     {
-        (void)compile(input);
+        const std::string js { compile(input) };
+        if (js.empty()) {
+            throw std::runtime_error("empty compiler output");
+        }
         return lowerValidatedToBytecode(input);
     }
 };
@@ -725,7 +732,7 @@ inline std::string runCliMode(const std::string& mode, const std::string& inputA
     const JsonValue* callsNode { &root };
     const bool isEnv { (static_cast<int>(isStdin) * static_cast<int>(!isRunBc)) != 0 };
     if (isEnv) {
-        const std::map<std::string, JsonValue>& rfs { root.children.second };
+        const StringMap<JsonValue>& rfs { root.children.second };
         const int bad { static_cast<int>(std::get<0>(root.scalar) != 6) + static_cast<int>(!rfs.contains("source")) + static_cast<int>(!rfs.contains("calls")) };
         if (bad != 0) {
             throw std::runtime_error("missing source or calls");
@@ -747,11 +754,11 @@ inline std::string runCliMode(const std::string& mode, const std::string& inputA
 /// REQ-WS-001-110
 int main(int argc, char** argv)
 {
-    static const std::map<std::string, std::string> kModes { { "--target=js", "js" }, { "--target=bc", "bc" }, { "--run", "run" }, { "--run-bc", "run-bc" } };
+    static const compiler::StringMap<std::string> kModes { { "--target=js", "js" }, { "--target=bc", "bc" }, { "--run", "run" }, { "--run-bc", "run-bc" } };
     static const std::set<int> kOkArgc { 2, 3 };
     const bool okArgc { kOkArgc.contains(argc) };
     const std::string inputArg { okArgc ? argv[argc - 1] : "" };
-    const std::map<std::string, std::string>::const_iterator found { kModes.find((argc == 3) ? argv[1] : "--target=js") };
+    const compiler::StringMap<std::string>::const_iterator found { kModes.find((argc == 3) ? argv[1] : "--target=js") };
     const int badCli { static_cast<int>(!okArgc) + (static_cast<int>(argc == 2) * static_cast<int>(inputArg.starts_with("--"))) + static_cast<int>(found == kModes.end()) };
     if (badCli != 0) {
         std::cerr << "usage: warspite [--target=js|bc | --run | --run-bc] file.ws | -\n";

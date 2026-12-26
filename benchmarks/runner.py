@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import platform
 import re
 import sys
 import tarfile
@@ -213,6 +214,31 @@ def provision_typescript():
     return verify_typescript_toolchain(base)
 
 
+def _write_runtime_report(rep, opts, directory=Path('build/benchmarks')):
+    """Write runtime JSON and the full-profile Markdown summary.
+
+    @satisfies REQ-WS-002-016
+    """
+    txt = json.dumps(rep) + '\n'
+    if '--out' in opts:
+        Path(opts['--out']).write_text(txt, encoding='utf-8')
+    if rep['profile'] == 'full':
+        uname = platform.uname()
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / 'report.json').write_text(txt, encoding='utf-8')
+        lines = ['# Warspite runtime report', '', f'Profile: {rep["profile"]}',
+                 f'Processor: {uname.machine or "unknown"}',
+                 f'Kernel: {uname.system} {uname.release} {uname.version}', '',
+                 '| Task | Target | Compile ns | Cold ns | Peak RSS kB | Batch ns/call |',
+                 '| --- | --- | ---: | ---: | ---: | ---: |']
+        for rec in rep['records']:
+            lines.append(f'| {rec["task_id"]} | {rec["target"]} | {rec["compile_ns"]} '
+                         f'| {rec["cold_start_ns"]} | {rec["peak_rss_kb"]} '
+                         f'| {rec["warm_batch_per_call_ns"]} |')
+        (directory / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return txt
+
+
 def _dispatch_mode(mode, opts, out):
     """Execute one validated command line mode and write structured output.
 
@@ -224,9 +250,7 @@ def _dispatch_mode(mode, opts, out):
         return
     if mode == 'runtime':
         rep = measure_warm_profile(opts['--profile'])
-        txt = json.dumps(rep) + '\n'
-        if '--out' in opts:
-            Path(opts['--out']).write_text(txt, encoding='utf-8')
+        txt = _write_runtime_report(rep, opts)
         out.write(f'[PASS] runtime {rep["profile"]}\n{txt}')
         return
     if mode == 'score':

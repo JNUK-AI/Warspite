@@ -739,6 +739,28 @@ package WarspiteRequirements {
         }
     }
 
+    requirement def <'REQ-WS-001-132'> VmJsonScalarScanning {
+        doc /* The request scanner shall reject invalid `JSON` string escapes and number tokens. */
+        @NormativeRef {
+            'standard' = "WS-001";
+            volume = "0.6";
+            clause = "69";
+            normType = "shall";
+            uri = "WS-001.md";
+        }
+    }
+
+    requirement def <'REQ-WS-001-133'> VmHostJsonOutput {
+        doc /* The host encoder shall produce canonical tagged `JSON` outcome values. */
+        @NormativeRef {
+            'standard' = "WS-001";
+            volume = "0.6";
+            clause = "70";
+            normType = "shall";
+            uri = "WS-001.md";
+        }
+    }
+
     requirement def <'REQ-WS-001-110'> CompilerInterface {
         doc /* The compiler shall report the specified exit status and stream output for each target command. */
         @NormativeRef {

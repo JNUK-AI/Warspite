@@ -597,6 +597,15 @@ fn eval_list_order(a: int, b: int) -> [int] { return [1 / a, 1 / b]; }
 RUNTIME_04_CHECKS = """
 const m = await import('data:text/javascript,' + encodeURIComponent(%s));
 assert.deepEqual(m.list_ops([1, 2]), { tag: 'Some', value: [2, 3, 4] });
+const symbolList = [1, 2];
+symbolList[Symbol('extra')] = 3;
+assert.throws(() => m.list_ops(symbolList), TypeError);
+const hiddenList = [1, 2];
+Object.defineProperty(hiddenList, 'extra', { value: 3, enumerable: false });
+assert.throws(() => m.list_ops(hiddenList), TypeError);
+const namedList = [1, 2];
+namedList.extra = 3;
+assert.throws(() => m.list_ops(namedList), TypeError);
 assert.deepEqual(m.list_get_opt([10, 20], 1), { tag: 'Some', value: 20 });
 assert.deepEqual(m.list_get_opt([10, 20], -1), { tag: 'None' });
 assert.deepEqual(m.list_get_opt([10, 20], 2), { tag: 'None' });

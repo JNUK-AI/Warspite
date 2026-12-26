@@ -9,8 +9,8 @@ endif()
 
 option(WARSPITE_SANITISE "Enable address and undefined behaviour checks" OFF)
 if(WARSPITE_SANITISE)
-  target_compile_options(warspite PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
-  target_link_options(warspite PRIVATE -fsanitize=address,undefined)
+  target_compile_options(warspite PRIVATE -fsanitize=address,undefined,unsigned-integer-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer)
+  target_link_options(warspite PRIVATE -fsanitize=address,undefined,unsigned-integer-overflow)
 endif()
 
 # SPEC sections 5, 7.2 and 8. Run the actual compiler from this build.

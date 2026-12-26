@@ -166,18 +166,45 @@ class CasesD:
         from verification import record
         log=b'Host test coverage passed: lines 0/313 (0.0%), functions 0/30 (0.0%), branches 0/1004 (0.0%).'
         self.assertFalse(record.check_status('coverage',0,0,log))
+        current=b'Host test coverage passed: lines 4734/4978 (95.1%), functions 314/314 (100.0%), branches 6694/11681 (57.3%).'
+        self.assertTrue(record.check_status('coverage',0,0,current))
+        previous=b'Host test coverage passed: lines 4718/4951 (95.3%), functions 311/311 (100.0%), branches 6676/11627 (57.4%).'
+        self.assertFalse(record.check_status('coverage',0,0,previous))
+        stale=b'Host test coverage passed: lines 4718/4843 (97.4%), functions 311/311 (100.0%), branches 6676/11627 (57.4%).'
+        self.assertFalse(record.check_status('coverage',0,0,stale))
 
     def test_12_p07(self):
         """REQ-WS-000-189"""
         from verification import record
         log=b'Doxygen check passed: 1 HTML files, 1 XML files generated, 1 declarations 100% documented.'
         self.assertFalse(record.check_status('doxygen',0,0,log))
+        stale=b'Doxygen check passed: 135 HTML files, 47 XML files generated, 403 declarations 100% documented.'
+        self.assertFalse(record.check_status('doxygen',0,0,stale))
+        previous=b'Doxygen check passed: 135 HTML files, 47 XML files generated, 416 declarations 100% documented.'
+        self.assertFalse(record.check_status('doxygen',0,0,previous))
+        current=b'Doxygen check passed: 137 HTML files, 48 XML files generated, 421 declarations 100% documented.'
+        self.assertTrue(record.check_status('doxygen',0,0,current))
 
     def test_12_p08(self):
         """REQ-WS-000-189"""
         from verification import record
         log=b'[PASS] run warspite_host (ASan+UBSan)\n-runs=5000 -max_len=512\nDone 5000 runs in 0 second(s)\nexit=0\n'
         self.assertFalse(record.check_status('sanitisers',0,0,log))
+        passes=b'\n'.join([
+            b'[PASS] Sanitiser test suites completeness verified (1/1 files)',
+            b'[PASS] Fuzz targets completeness verified (1/1 files)',
+            b'[PASS] Stateful differential fuzz policy verified (1 target(s), min_runs=5000)',
+            b'[PASS] build warspite_fuzz (libFuzzer+ASan+UBSan)',
+            b'[PASS] run warspite_fuzz (-runs=5000 -max_len=512 -seed=9 -timeout=5)',
+            b'[PASS] build warspite_host (ASan+UBSan)',
+            b'[PASS] run warspite_host (ASan+UBSan)'
+        ])
+        options=b'-runs=5000 -max_len=512 -seed=9 -timeout=5'
+        current=(passes+b'\n\nbuild/warspite_fuzz '+options+
+                 b'\nINFO: Seed: 9\nDone 5000 runs in 0 second(s)\nexit=0\n')
+        self.assertTrue(record.check_status('sanitisers',0,0,current))
+        policy=b'[PASS] Stateful differential fuzz policy verified (1 target(s), min_runs=5000)\n'
+        self.assertFalse(record.check_status('sanitisers',0,0,current.replace(policy,b'')))
 
     def report_sequence(self,mode):
         r,folder,base,f=self.history_fixture()

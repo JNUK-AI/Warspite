@@ -11,6 +11,8 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 namespace compiler {
@@ -18,36 +20,48 @@ namespace compiler {
 static_assert(std::numeric_limits<double>::is_iec559,
     "IEEE-754 binary64 floating-point is required");
 
-/// Immutable runtime value node supporting scalars, text, bytes, and
-/// composites.
+struct VmValue;
+
+/// Ordered storage with tag, num, f64, text, bytes, and children elements.
+/// @par Satisfies
+/// REQ-WS-001-120
+using VmStorage = std::tuple<int, std::int64_t, double, std::u16string,
+    std::vector<std::uint8_t>, std::vector<VmValue>>;
+
+/// Runtime value node supporting scalars, text, bytes, and composites.
 /// @par Satisfies
 /// REQ-WS-001-120
 struct VmValue final {
-    /// Kind code: 0 int, 1 i64, 2 f64, 3 bool, 4 text, 5 bytes, 6 list, 7
-    /// record, 8 union, 9 map, 10 cap.
+public:
+    /// Construct one default integer value.
     /// @par Satisfies
     /// REQ-WS-001-120
-    int tag = 0;
-    /// Signed 64-bit payload storing int, i64, bool, or union tag and flag.
+    VmValue()
+        : storage_ { 0, 0, 0.0, { }, { }, { } }
+    {
+    }
+
+    /// Construct one value by moving ordered storage.
     /// @par Satisfies
     /// REQ-WS-001-120
-    std::int64_t num = 0;
-    /// Canonical finite binary64 value when tag equals 2.
+    explicit VmValue(VmStorage storage)
+        : storage_ { std::move(storage) }
+    {
+    }
+
+    /// Access read-only ordered storage.
     /// @par Satisfies
     /// REQ-WS-001-120
-    double f64Val = 0.0;
-    /// Exact `UTF-16` code units or identifier string for text, union, or cap.
+    const VmStorage& storage() const
+    {
+        return storage_;
+    }
+
+private:
+    /// Ordered tag, number, floating-point, text, byte, and child storage.
     /// @par Satisfies
     /// REQ-WS-001-120
-    std::u16string textVal;
-    /// Immutable byte sequence storage when tag equals 5.
-    /// @par Satisfies
-    /// REQ-WS-001-120
-    std::vector<std::uint8_t> bytesVal;
-    /// Nested elements for list, record, union payload, or flattened map pairs.
-    /// @par Satisfies
-    /// REQ-WS-001-120
-    std::vector<VmValue> children;
+    VmStorage storage_;
 };
 
 /// Build one immutable text value storing exact `UTF-16` code units.
@@ -55,10 +69,7 @@ struct VmValue final {
 /// REQ-WS-001-120
 inline VmValue makeVmText(const std::u16string& units)
 {
-    VmValue v;
-    v.tag = 4;
-    v.textVal = units;
-    return v;
+    return VmValue { VmStorage { 4, 0, 0.0, units, { }, { } } };
 }
 
 /// Build one immutable byte sequence value from unsigned 8-bit bytes.
@@ -66,10 +77,7 @@ inline VmValue makeVmText(const std::u16string& units)
 /// REQ-WS-001-120
 inline VmValue makeVmBytes(const std::vector<std::uint8_t>& raw)
 {
-    VmValue v;
-    v.tag = 5;
-    v.bytesVal = raw;
-    return v;
+    return VmValue { VmStorage { 5, 0, 0.0, { }, raw, { } } };
 }
 
 /// Execute checked 32-bit division or remainder rejecting zero and minimum / -1.
@@ -312,26 +320,26 @@ inline double vmRoundMode(std::uint32_t mode, double val)
 inline VmValue vmNumericIntrinsic(std::uint32_t id,
     const std::vector<VmValue>& args)
 {
-    const double x { args[0U].f64Val };
+    const double x { std::get<2>(args[0U].storage()) };
     if (id <= 2U) {
         if (id == 1U) {
-            return VmValue { 2, 0, vmCanonF64(std::abs(x)), { }, { }, { } };
+            return VmValue { VmStorage { 2, 0, vmCanonF64(std::abs(x)), { }, { }, { } } };
         }
-        return VmValue { 3, vmNear(x, args[1U].f64Val, args[2U].f64Val) ? 1 : 0, 0.0, { }, { }, { } };
+        return VmValue { VmStorage { 3, vmNear(x, std::get<2>(args[1U].storage()), std::get<2>(args[2U].storage())) ? 1 : 0, 0.0, { }, { }, { } } };
     }
     if (id <= 6U) {
         const bool isToF64 { (id % 2U) == 0U };
         if (isToF64) {
-            return VmValue { 2, 0, vmCanonF64(static_cast<double>(args[0U].num)), { }, { }, { } };
+            return VmValue { VmStorage { 2, 0, vmCanonF64(static_cast<double>(std::get<1>(args[0U].storage()))), { }, { }, { } } };
         }
-        const std::int64_t n { (id == 3U) ? args[0U].num : vmIntFromI64(args[0U].num) };
-        return VmValue { (id == 3U) ? 1 : 0, n, 0.0, { }, { }, { } };
+        const std::int64_t n { (id == 3U) ? std::get<1>(args[0U].storage()) : vmIntFromI64(std::get<1>(args[0U].storage())) };
+        return VmValue { VmStorage { (id == 3U) ? 1 : 0, n, 0.0, { }, { }, { } } };
     }
     const bool toI32 { id <= 10U };
     const double rounded { vmRoundMode(toI32 ? (id - 7U) : (id - 11U), x) };
     const std::int64_t out { toI32 ? static_cast<std::int64_t>(vmF64ToInt(rounded))
                                    : vmF64ToI64(rounded) };
-    return VmValue { toI32 ? 0 : 1, out, 0.0, { }, { }, { } };
+    return VmValue { VmStorage { toI32 ? 0 : 1, out, 0.0, { }, { }, { } } };
 }
 
 } // namespace compiler

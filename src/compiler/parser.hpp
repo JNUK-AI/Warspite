@@ -25,7 +25,7 @@ struct BlockFrame final {
     /// Saved local bindings restored when leaving this block.
     /// @par Satisfies
     /// REQ-WS-001-091
-    std::map<std::string, Local> savedLocals;
+    StringMap<Local> savedLocals;
     /// True when the current block has already hit a guaranteed return.
     /// @par Satisfies
     /// REQ-WS-001-024
@@ -50,7 +50,7 @@ struct BlockFrame final {
     /// Variants explicitly covered by arms of the active match statement.
     /// @par Satisfies
     /// REQ-WS-001-050
-    std::set<std::string> matchedVariants;
+    StringSet matchedVariants;
 };
 
 /// Return the expected number of variants for a matchable sum type.

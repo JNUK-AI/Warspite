@@ -418,9 +418,9 @@ def correct_operation(name,command):
 
 
 SUCCESS = {
-    'format':rb'WebKit format check passed \(18 files\)\.',
-    'code-standards':rb'\[PASS\] Code standards check: python=47, cpp=18, cpp23_exemptions=0, findings=0',
-    'doxygen':rb'Doxygen check passed: [1-9]\d* HTML files, [1-9]\d* XML files generated, 402 declarations 100% documented\.',
+    'format':rb'WebKit format check passed \(22 files\)\.',
+    'code-standards':rb'\[PASS\] Code standards check: python=50, cpp=22, cpp23_exemptions=0, findings=0',
+    'doxygen':rb'Doxygen check passed: [1-9]\d* HTML files, [1-9]\d* XML files generated, 421 declarations 100% documented\.',
     'coverage':rb'Host test coverage passed: lines \d+/\d+ \([\d.]+%\), functions \d+/\d+ \([\d.]+%\), branches \d+/\d+ \([\d.]+%\)\.',
 }
 
@@ -430,7 +430,7 @@ def valid_coverage(output):
     if not re.fullmatch(SUCCESS['coverage'],output):
         return False
     totals=re.findall(rb'(\d+)/(\d+) \(([\d.]+)%\)',output)
-    for (actual,total,percent),(size,limit) in zip(totals,[(4474,90),(281,95),(10998,30)],strict=True):
+    for (actual,total,percent),(size,limit) in zip(totals,[(4978,90),(314,95),(11681,30)],strict=True):
         if int(total)!=size or not size*limit<=int(actual)*100<=size*100:
             return False
         if percent!=f'{int(actual)*100/size:.1f}'.encode():
@@ -445,9 +445,10 @@ def valid_sanitiser_run(output):
     options=b'-runs=5000 -max_len=512 -seed=9 -timeout=5'
     expected=[b'[PASS] Sanitiser test suites completeness verified (1/1 files)',
               b'[PASS] Fuzz targets completeness verified (1/1 files)',
+              b'[PASS] Stateful differential fuzz policy verified (1 target(s), min_runs=5000)',
               builds[0],
               b'[PASS] run warspite_fuzz ('+options+b')',builds[1],b'[PASS] run warspite_host (ASan+UBSan)']
-    if lines[:8]!=expected+[b'',b'build/warspite_fuzz '+options] or [v for v in lines if b'[PASS]' in v]!=expected:
+    if lines[:9]!=expected+[b'',b'build/warspite_fuzz '+options] or [v for v in lines if b'[PASS]' in v]!=expected:
         return False
     if re.search(rb'ERROR:|runtime error:|SUMMARY:|ABORTING|DEADLYSIGNAL|skipped|segmentation fault|killed|fatal signal|failure|check failed|detected memory leaks',output,re.I):
         return False

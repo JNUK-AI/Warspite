@@ -153,9 +153,14 @@ ASSIGNMENT='assignment/2.3/2026-01-01'
 LATER='release/2.2/2026-01-02'
 EARLIER='release/2.2/2025-12-31'
 COVERAGE_ZERO='Host test coverage passed: lines 0/313 (0.0%), functions 0/30 (0.0%), branches 0/1004 (0.0%).'
+COVERAGE_CURRENT='Host test coverage passed: lines 4734/4978 (95.1%), functions 314/314 (100.0%), branches 6694/11681 (57.3%).'
+COVERAGE_PREVIOUS='Host test coverage passed: lines 4718/4951 (95.3%), functions 311/311 (100.0%), branches 6676/11627 (57.4%).'
+COVERAGE_STALE='Host test coverage passed: lines 4718/4843 (97.4%), functions 311/311 (100.0%), branches 6676/11627 (57.4%).'
 REGRESSION_INPUTS={
     'test_12_p05':['Use '+v+'.=2' for v in ('5 kPa','12 mL','34 MPa','50 mm','2.5 kg','5 kg/m²','3 m/s²')],
-    'test_12_p06':['coverage:0:0:'+COVERAGE_ZERO+'=False'],
+    'test_12_p06':['coverage:0:0:'+value+'='+result for value,result in (
+        (COVERAGE_ZERO,'False'),(COVERAGE_CURRENT,'True'),
+        (COVERAGE_PREVIOUS,'False'),(COVERAGE_STALE,'False'))],
     'test_12_p10':['misplaced opening','events:2','events:3','events:4'],
     'test_12_p11':['different corrections','events:2','events:3','events:4'],
     'test_12_p16':['garbage=False',ASSIGNMENT+' '+LATER+'=False',LATER+' '+ASSIGNMENT+'=False',
@@ -294,10 +299,10 @@ REGRESSION_INPUTS.update({'test_13_f08': ['[[277, {"consistent": "True", "files_
                  '["7b2261223a312c2261223a327d", [{}, {"category": "duplicate", "offset": null}]]',
                  '["7b", [{}, {"category": "syntax", "offset": 1}]]',
                  '["7b7d", [{}, null]]'],
- 'test_13_p19': ['["sanitisers", 0, 0, "097f88ea437fe093e57169fbf8f5990d22dd22ca8f37e4fed1bb2fdb4ba5733f", true]',
-                 '["sanitisers", 0, 0, "ba05dd6e7cc4a3cc86b1ec8352e543c1f823cd57ac2882188d0da0de517ce85b", false]',
-                 '["sanitisers", 0, 0, "541ab0861123edb8d305ecf72ac479970220f246d31301611b802e129676fc96", false]'],
- 'test_13_p20': ['["sanitisers", 0, 0, "f9236c89a44fb666d6bb5f43a84e06c7a9340cac47eee1079f64e1420bb39e24", false]']})
+ 'test_13_p19': ['["sanitisers", 0, 0, "03b48ef2a89e64d837af11e121b026a9bd4ef06f51b20eb88d607785ea7a6323", true]',
+                 '["sanitisers", 0, 0, "0b9300904876315a631f63e4ff9f5ac5a3410d18374303ac22cb25448600fbc3", false]',
+                 '["sanitisers", 0, 0, "30ff5098fc3b5208152de02753147fbddfbe56a96580003f53d81cba917c9b0e", false]'],
+ 'test_13_p20': ['["sanitisers", 0, 0, "d78471d5506616faddbaa9961770d3df91fe5e63bc5cf7e6bde93dde528dc778", false]']})
 
 
 def review_assertions(name,source):
@@ -383,7 +388,7 @@ TRIALS={
 def trial_declarations():
     result=_c().contract()['trial_inputs']
     require(set(result)==set(TRIALS) and _c().byte_digest(_c().signature_of(result).encode())==
-            "af2cca4740a0e995629de603132ee6446a740605fd55a66ab22fa9f4e87ce99d",'incorrect trial declarations')
+            "1ec17d32550028a782eafcaf20b30afc9b165e0a71d0b2216d5d1687935322c9",'incorrect trial declarations')
     return result
 
 

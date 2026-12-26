@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="backends-title backends-desc">
+  <title id="backends-title">Warspite Source to Two Deterministic Backends</title>
+  <desc id="backends-desc">One C++23 compiler lowers typed Warspite source to an ECMAScript module for Node.js or canonical WSBC bytecode for static verification and the deterministic C++23 virtual machine. Shared SysML requirements and differential tests govern both paths.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b121c"/>
+      <stop offset="50%" stop-color="#0f1a28"/>
+      <stop offset="100%" stop-color="#0a111a"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132539"/>
+      <stop offset="100%" stop-color="#0e1b2a"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17324b"/>
+      <stop offset="100%" stop-color="#112639"/>
+    </linearGradient>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f5b041"/>
+    </marker>
+    <style>
+      .sans { font-family: "Inter", "Segoe UI", "DejaVu Sans", system-ui, sans-serif; }
+      .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace; }
+      .title { font-size: 18px; font-weight: 700; fill: #e6f4ff; }
+      .subtitle { font-size: 11px; fill: #9ec2dc; }
+      .card-title { font-size: 13px; font-weight: 700; fill: #f0f8ff; }
+      .card-text { font-size: 11px; fill: #b4cfe2; }
+      .cyan { font-size: 11px; font-weight: 700; fill: #38bdf8; }
+      .amber { font-size: 11px; font-weight: 700; fill: #f5b041; }
+      .band-title { font-size: 12px; font-weight: 700; fill: #e6f4ff; }
+      .band-text { font-size: 11px; fill: #9ec2dc; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="470" rx="14" fill="url(#bg)"/>
+  <rect x="8" y="8" width="1184" height="454" rx="10" fill="none" stroke="#8aa4bf" stroke-width="1.5"/>
+  <path d="M 8 34 L 8 18 Q 8 8 18 8 L 42 8" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 1158 8 L 1182 8 Q 1192 8 1192 18 L 1192 34" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 8 436 L 8 452 Q 8 462 18 462 L 42 462" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 1158 462 L 1182 462 Q 1192 462 1192 452 L 1192 436" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+
+  <text x="28" y="37" class="sans title">Warspite: One Contract, Two Backends</text>
+  <text x="742" y="37" class="mono subtitle">C++23 · SysML · deterministic execution</text>
+
+  <rect x="22" y="58" width="1156" height="370" rx="8" fill="url(#panel)" stroke="#8aa4bf" stroke-width="1.2"/>
+
+  <rect x="42" y="110" width="190" height="120" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="62" y="140" class="mono card-title">.ws source</text>
+  <text x="62" y="166" class="sans card-text">Typed modules</text>
+  <text x="62" y="188" class="sans card-text">Explicit signatures</text>
+  <text x="62" y="210" class="sans card-text">Canonical data</text>
+
+  <line x1="232" y1="170" x2="278" y2="170" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
+
+  <rect x="282" y="110" width="220" height="120" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="302" y="140" class="sans card-title">C++23 compiler</text>
+  <text x="302" y="166" class="sans card-text">Parse and type</text>
+  <text x="302" y="188" class="sans card-text">Lower canonical IR</text>
+  <text x="302" y="210" class="sans cyan">One validated model</text>
+
+  <path d="M 502 160 L 540 160 L 540 135 L 576 135" fill="none" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
+  <path d="M 502 190 L 540 190 L 540 295 L 576 295" fill="none" stroke="#f5b041" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+  <rect x="580" y="80" width="220" height="110" rx="7" fill="url(#card)" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="600" y="110" class="mono card-title">.mjs backend</text>
+  <text x="600" y="136" class="sans card-text">ECMAScript module</text>
+  <text x="600" y="158" class="sans card-text">Node.js 22</text>
+  <text x="600" y="180" class="sans cyan">Boundary mappings</text>
+
+  <rect x="580" y="240" width="220" height="110" rx="7" fill="url(#card)" stroke="#f5b041" stroke-width="1.2"/>
+  <text x="600" y="270" class="mono card-title">.wsbc backend</text>
+  <text x="600" y="296" class="sans card-text">Canonical bytecode</text>
+  <text x="600" y="318" class="sans card-text">Static verifier</text>
+  <text x="600" y="340" class="sans amber">Deterministic data</text>
+
+  <line x1="800" y1="135" x2="876" y2="135" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
+  <line x1="800" y1="295" x2="876" y2="295" stroke="#f5b041" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+  <rect x="880" y="80" width="260" height="110" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="900" y="110" class="sans card-title">JavaScript execution</text>
+  <text x="900" y="136" class="sans card-text">Node.js 22 runtime</text>
+  <text x="900" y="158" class="sans card-text">Checked host boundary</text>
+  <text x="900" y="180" class="sans cyan">Same observable outcomes</text>
+
+  <rect x="880" y="240" width="260" height="110" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="900" y="270" class="sans card-title">C++23 virtual machine</text>
+  <text x="900" y="296" class="sans card-text">Iterative execution</text>
+  <text x="900" y="318" class="sans card-text">Verified bytecode</text>
+  <text x="900" y="340" class="sans amber">65,536-event budget</text>
+
+  <rect x="42" y="375" width="1098" height="36" rx="6" fill="url(#card)" stroke="#f5b041" stroke-width="1.2"/>
+  <text x="62" y="399" class="sans band-title">ONE SHARED CONTRACT</text>
+  <text x="400" y="399" class="sans band-text">SysML requirements · differential parity · deterministic outcomes</text>
+
+  <text x="42" y="452" class="sans subtitle">Source remains the authority; generated files are not edited.</text>
+</svg>

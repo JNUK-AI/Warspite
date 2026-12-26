@@ -19,11 +19,11 @@ namespace compiler {
 /// REQ-WS-001-079
 inline int binaryPrecedence(const std::string& op)
 {
-    static const std::map<std::string, int> table = {
+    static const StringMap<int> table = {
         { "||", 1 }, { "&&", 2 }, { "==", 3 }, { "!=", 3 }, { "<", 4 }, { ">", 4 }, { "<=", 4 },
         { ">=", 4 }, { "+", 5 }, { "-", 5 }, { "*", 6 }, { "/", 6 }, { "%", 6 }
     };
-    const std::map<std::string, int>::const_iterator found = table.find(op);
+    const StringMap<int>::const_iterator found = table.find(op);
     return (found == table.end()) ? 0 : found->second;
 }
 
@@ -91,7 +91,7 @@ struct ExprFrame final {
     /// Record field names already supplied in a record literal.
     /// @par Satisfies
     /// REQ-WS-001-064
-    std::set<std::string> seen;
+    StringSet seen;
     /// Result wrapper prefix for calls, variants, or active record field type.
     /// @par Satisfies
     /// REQ-WS-001-048
@@ -448,7 +448,7 @@ inline bool startAtom(Lexer& lex, const ModuleEnv& env,
 inline void emitOrderedRecord(std::string& out, const TypeDecl& decl,
     const ExprFrame& frame)
 {
-    std::map<std::string, std::string> paramMap;
+    StringMap<std::string> paramMap;
     std::string params;
     std::string args;
     for (std::size_t i = 0; i < frame.expected.size(); ++i) {

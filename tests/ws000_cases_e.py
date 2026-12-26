@@ -395,7 +395,7 @@ class CasesE:
         """REQ-WS-000-196"""
         from verification import standard,record
         import contextlib
-        for folder in ('history','verification','models','tests','src','examples','.github','docker','benchmarks'):
+        for folder in ('history','verification','models','tests','src','examples','docs/assets','.github','docker','benchmarks'):
             shutil.copytree(ROOT/folder,self.root/folder,dirs_exist_ok=True)
         for name in ('LICENSE','SPEC.md','WS-001.md','WS-002.md','CMakeLists.txt','Doxyfile','verify.sh','vanguard.toml','test_foundations.py','test_warspite.py','test_benchmarks.py'):
             shutil.copyfile(ROOT/name,self.root/name)

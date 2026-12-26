@@ -388,20 +388,24 @@ inline void bcEmitIrExpr(const IrModule& ir, std::uint32_t rootId,
             const std::uint32_t jEnd { static_cast<std::uint32_t>(instrs.size()) };
             instrs.push_back(BcInstr { 5U, 0U, 0U });
             instrs[cur.second].a = static_cast<std::uint32_t>(instrs.size());
+            const std::pair<std::uint8_t, std::uint32_t> right { work.back() };
+            work.pop_back();
             work.emplace_back(3U, jEnd);
+            work.push_back(right);
         } else if (cur.first == 3U) {
             instrs[cur.second].a = static_cast<std::uint32_t>(instrs.size());
         } else if (cur.first == 4U) {
             work.emplace_back(2U, static_cast<std::uint32_t>(instrs.size()));
-            instrs.push_back(BcInstr { static_cast<std::uint8_t>(cur.second - 3U), 0U, 0U });
+            work.emplace_back(5U, cur.second);
+            instrs.push_back(BcInstr { static_cast<std::uint8_t>(16U - cur.second), 0U, 0U });
         } else if (cur.first == 5U) {
-            instrs.push_back(BcInstr { 0U, bcAddConst(bc, 3U, static_cast<std::int64_t>(cur.second - 9U), 0ULL, { }), 0U });
+            instrs.push_back(BcInstr { 0U, bcAddConst(bc, 3U, static_cast<std::int64_t>(cur.second == 10U), 0ULL, { }), 0U });
         } else if (cur.first == 1U) {
             bcEmitIrPost(ir, ir.exprs[cur.second], bc, capArgs, instrs);
         } else {
             const IrExpr& ex { ir.exprs[cur.second] };
             if ((ex.kind == 9U) || (ex.kind == 10U)) {
-                work.insert(work.end(), { { 5U, ex.kind }, { 0U, ir.pool[ex.childStart + 1U] }, { 4U, ex.kind }, { 0U, ir.pool[ex.childStart] } });
+                work.insert(work.end(), { { 0U, ir.pool[ex.childStart + 1U] }, { 4U, ex.kind }, { 0U, ir.pool[ex.childStart] } });
                 continue;
             }
             work.emplace_back(1U, cur.second);

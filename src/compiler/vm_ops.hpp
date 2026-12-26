@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -40,9 +41,9 @@ inline void vmChargeN(std::int64_t& budgetLeft, std::uint64_t count)
 inline VmValue vmMakeOption(bool hasVal, const VmValue& payload)
 {
     const std::uint64_t enc { hasVal ? ((1ULL << 32U) | 1ULL) : 0ULL };
-    return VmValue { 8, static_cast<std::int64_t>(enc), 0.0,
+    return VmValue { VmStorage { 8, static_cast<std::int64_t>(enc), 0.0,
         hasVal ? u"Some" : u"None", { },
-        hasVal ? std::vector<VmValue> { payload } : std::vector<VmValue> { } };
+        hasVal ? std::vector<VmValue> { payload } : std::vector<VmValue> { } } };
 }
 
 /// Execute one pure `UTF-16` text slice or code-unit lookup operation.
@@ -51,7 +52,7 @@ inline VmValue vmMakeOption(bool hasVal, const VmValue& payload)
 inline VmValue vmTextSlice(std::int64_t& budgetLeft, const VmValue& s,
     std::int64_t start, std::int64_t end)
 {
-    const std::int64_t len { static_cast<std::int64_t>(s.textVal.size()) };
+    const std::int64_t len { static_cast<std::int64_t>(std::get<3>(s.storage()).size()) };
     if ((start < 0) || (end < start) || (end > len)) {
         return vmMakeOption(false, VmValue { });
     }
@@ -61,8 +62,7 @@ inline VmValue vmTextSlice(std::int64_t& budgetLeft, const VmValue& s,
     }
     vmChargeN(budgetLeft, span);
     return vmMakeOption(true,
-        makeVmText(s.textVal.substr(static_cast<std::size_t>(start),
-            static_cast<std::size_t>(span))));
+        makeVmText(std::get<3>(s.storage()).substr(static_cast<std::size_t>(start), static_cast<std::size_t>(span))));
 }
 
 /// Execute one `UTF-16` text contains, starts_with, or ends_with query.
@@ -71,20 +71,20 @@ inline VmValue vmTextSlice(std::int64_t& budgetLeft, const VmValue& s,
 inline VmValue vmTextMatch(std::int64_t& budgetLeft, std::uint32_t id,
     const VmValue& s, const VmValue& pat)
 {
-    const std::size_t sl { s.textVal.size() };
-    const std::size_t pl { pat.textVal.size() };
+    const std::size_t sl { std::get<3>(s.storage()).size() };
+    const std::size_t pl { std::get<3>(pat.storage()).size() };
     if ((pl == 0U) || (pl > sl)) {
-        return VmValue { 3, (pl == 0U) ? 1 : 0, 0.0, { }, { }, { } };
+        return VmValue { VmStorage { 3, (pl == 0U) ? 1 : 0, 0.0, { }, { }, { } } };
     }
     if (id == 18U) {
         vmChargeN(budgetLeft, static_cast<std::uint64_t>(sl));
-        const bool hit { s.textVal.find(pat.textVal) != std::u16string::npos };
-        return VmValue { 3, hit ? 1 : 0, 0.0, { }, { }, { } };
+        const bool hit { std::get<3>(s.storage()).find(std::get<3>(pat.storage())) != std::u16string::npos };
+        return VmValue { VmStorage { 3, hit ? 1 : 0, 0.0, { }, { }, { } } };
     }
     vmChargeN(budgetLeft, static_cast<std::uint64_t>(pl));
     const std::size_t off { (id == 19U) ? 0U : (sl - pl) };
-    const bool hit { s.textVal.compare(off, pl, pat.textVal) == 0 };
-    return VmValue { 3, hit ? 1 : 0, 0.0, { }, { }, { } };
+    const bool hit { std::get<3>(s.storage()).compare(off, pl, std::get<3>(pat.storage())) == 0 };
+    return VmValue { VmStorage { 3, hit ? 1 : 0, 0.0, { }, { }, { } } };
 }
 
 /// Execute List::concat or List::slice intrinsic operations.
@@ -94,28 +94,28 @@ inline VmValue vmListConcatOrSlice(std::int64_t& budgetLeft, std::uint32_t id,
     const std::vector<VmValue>& args)
 {
     const VmValue& xs { args[0U] };
-    const std::size_t len { xs.children.size() };
+    const std::size_t len { std::get<5>(xs.storage()).size() };
     if (id == 38U) {
-        const std::uint64_t total { static_cast<std::uint64_t>(len) + static_cast<std::uint64_t>(args[1U].children.size()) };
+        const std::uint64_t total { static_cast<std::uint64_t>(len) + static_cast<std::uint64_t>(std::get<5>(args[1U].storage()).size()) };
         if (total == 0ULL) {
             return xs;
         }
         vmChargeN(budgetLeft, total);
-        VmValue r { 6, 0, 0.0, { }, { }, xs.children };
-        r.children.insert(r.children.end(), args[1U].children.begin(), args[1U].children.end());
-        return r;
+        VmStorage storage { 6, 0, 0.0, { }, { }, std::get<5>(xs.storage()) };
+        std::get<5>(storage).insert(std::get<5>(storage).end(), std::get<5>(args[1U].storage()).begin(), std::get<5>(args[1U].storage()).end());
+        return VmValue { std::move(storage) };
     }
-    const std::int64_t s { args[1U].num };
-    const std::int64_t e { args[2U].num };
+    const std::int64_t s { std::get<1>(args[1U].storage()) };
+    const std::int64_t e { std::get<1>(args[2U].storage()) };
     if ((s < 0) || (e < s) || (static_cast<std::size_t>(e) > len)) {
         return vmMakeOption(false, VmValue { });
     }
-    VmValue r { 6, 0, 0.0, { }, { }, { } };
+    VmStorage storage { 6, 0, 0.0, { }, { }, { } };
     if (e > s) {
         vmChargeN(budgetLeft, static_cast<std::uint64_t>(e - s));
-        r.children.assign(xs.children.begin() + s, xs.children.begin() + e);
+        std::get<5>(storage).assign(std::get<5>(xs.storage()).begin() + s, std::get<5>(xs.storage()).begin() + e);
     }
-    return vmMakeOption(true, r);
+    return vmMakeOption(true, VmValue { std::move(storage) });
 }
 
 /// Execute one pure List intrinsic (ids 34 to 39) with exact budget charging.
@@ -125,21 +125,21 @@ inline VmValue vmListOp(std::int64_t& budgetLeft, std::uint32_t id,
     const std::vector<VmValue>& args)
 {
     const VmValue& xs { args[0U] };
-    const std::size_t len { xs.children.size() };
+    const std::size_t len { std::get<5>(xs.storage()).size() };
     if (id <= 35U) {
         const std::int64_t n { (id == 34U) ? static_cast<std::int64_t>(len) : ((len == 0U) ? 1 : 0) };
-        return VmValue { (id == 34U) ? 0 : 3, n, 0.0, { }, { }, { } };
+        return VmValue { VmStorage { (id == 34U) ? 0 : 3, n, 0.0, { }, { }, { } } };
     }
     if (id == 36U) {
-        const std::int64_t idx { args[1U].num };
+        const std::int64_t idx { std::get<1>(args[1U].storage()) };
         const bool oob { (idx < 0) || (static_cast<std::size_t>(idx) >= len) };
-        return oob ? vmMakeOption(false, VmValue { }) : vmMakeOption(true, xs.children[static_cast<std::size_t>(idx)]);
+        return oob ? vmMakeOption(false, VmValue { }) : vmMakeOption(true, std::get<5>(xs.storage())[static_cast<std::size_t>(idx)]);
     }
     if (id == 37U) {
         vmChargeN(budgetLeft, static_cast<std::uint64_t>(len + 1U));
-        VmValue r { 6, 0, 0.0, { }, { }, xs.children };
-        r.children.push_back(args[1U]);
-        return r;
+        VmStorage storage { 6, 0, 0.0, { }, { }, std::get<5>(xs.storage()) };
+        std::get<5>(storage).push_back(args[1U]);
+        return VmValue { std::move(storage) };
     }
     return vmListConcatOrSlice(budgetLeft, id, args);
 }
@@ -149,18 +149,18 @@ inline VmValue vmListOp(std::int64_t& budgetLeft, std::uint32_t id,
 /// REQ-WS-001-124
 inline VmValue vmBytesFromList(std::int64_t& budgetLeft, const VmValue& xs)
 {
-    const std::size_t n { xs.children.size() };
+    const std::size_t n { std::get<5>(xs.storage()).size() };
     if (n == 0U) {
         return vmMakeOption(true, makeVmBytes({ }));
     }
     vmChargeN(budgetLeft, static_cast<std::uint64_t>(n));
     std::vector<std::uint8_t> raw;
     raw.reserve(n);
-    for (const VmValue& item : xs.children) {
-        if ((item.num < 0) || (item.num > 255)) {
+    for (const VmValue& item : std::get<5>(xs.storage())) {
+        if ((std::get<1>(item.storage()) < 0) || (std::get<1>(item.storage()) > 255)) {
             return vmMakeOption(false, VmValue { });
         }
-        raw.push_back(static_cast<std::uint8_t>(item.num));
+        raw.push_back(static_cast<std::uint8_t>(std::get<1>(item.storage())));
     }
     return vmMakeOption(true, makeVmBytes(raw));
 }
@@ -170,17 +170,17 @@ inline VmValue vmBytesFromList(std::int64_t& budgetLeft, const VmValue& xs)
 /// REQ-WS-001-124
 inline VmValue vmBytesToList(std::int64_t& budgetLeft, const VmValue& bs)
 {
-    const std::size_t n { bs.bytesVal.size() };
-    VmValue out { 6, 0, 0.0, { }, { }, { } };
+    const std::size_t n { std::get<4>(bs.storage()).size() };
+    VmStorage storage { 6, 0, 0.0, { }, { }, { } };
     if (n == 0U) {
-        return out;
+        return VmValue { std::move(storage) };
     }
     vmChargeN(budgetLeft, static_cast<std::uint64_t>(n));
-    out.children.reserve(n);
-    for (const std::uint8_t byte : bs.bytesVal) {
-        out.children.push_back(VmValue { 0, static_cast<std::int64_t>(byte), 0.0, { }, { }, { } });
+    std::get<5>(storage).reserve(n);
+    for (const std::uint8_t byte : std::get<4>(bs.storage())) {
+        std::get<5>(storage).push_back(VmValue { VmStorage { 0, static_cast<std::int64_t>(byte), 0.0, { }, { }, { } } });
     }
-    return out;
+    return VmValue { std::move(storage) };
 }
 
 /// Append one validated Unicode scalar code point as `UTF-8` bytes.
@@ -210,7 +210,7 @@ inline void vmPushUtf8Cp(std::vector<std::uint8_t>& out, std::uint32_t cp)
 /// REQ-WS-001-124
 inline VmValue vmBytesFromUtf8(std::int64_t& budgetLeft, const VmValue& s)
 {
-    const std::size_t n { s.textVal.size() };
+    const std::size_t n { std::get<3>(s.storage()).size() };
     if (n == 0U) {
         return vmMakeOption(true, makeVmBytes({ }));
     }
@@ -219,20 +219,20 @@ inline VmValue vmBytesFromUtf8(std::int64_t& budgetLeft, const VmValue& s)
     }
     std::vector<std::uint8_t> out;
     for (std::size_t i { 0U }; i < n; ++i) {
-        const std::uint32_t u { static_cast<std::uint16_t>(s.textVal[i]) };
+        const std::uint32_t u { static_cast<std::uint16_t>(std::get<3>(s.storage())[i]) };
         if ((u >= 0xDC00U) && (u <= 0xDFFFU)) {
             vmChargeN(budgetLeft, static_cast<std::uint64_t>(n));
             return vmMakeOption(false, VmValue { });
         }
         if ((u >= 0xD800U) && (u <= 0xDBFFU)) {
             const bool badTrail { ((i + 1U) >= n)
-                || (static_cast<std::uint16_t>(s.textVal[i + 1U]) < 0xDC00U)
-                || (static_cast<std::uint16_t>(s.textVal[i + 1U]) > 0xDFFFU) };
+                || (static_cast<std::uint16_t>(std::get<3>(s.storage())[i + 1U]) < 0xDC00U)
+                || (static_cast<std::uint16_t>(std::get<3>(s.storage())[i + 1U]) > 0xDFFFU) };
             if (badTrail) {
                 vmChargeN(budgetLeft, static_cast<std::uint64_t>(n));
                 return vmMakeOption(false, VmValue { });
             }
-            const std::uint32_t u2 { static_cast<std::uint16_t>(s.textVal[i + 1U]) };
+            const std::uint32_t u2 { static_cast<std::uint16_t>(std::get<3>(s.storage())[i + 1U]) };
             vmPushUtf8Cp(out, 0x10000U + (((u - 0xD800U) << 10U) | (u2 - 0xDC00U)));
             i += 1U;
         } else {
@@ -286,7 +286,7 @@ inline bool vmDecodeOneUtf8(const std::vector<std::uint8_t>& raw,
 /// REQ-WS-001-124
 inline VmValue vmBytesToUtf8(std::int64_t& budgetLeft, const VmValue& bs)
 {
-    const std::size_t n { bs.bytesVal.size() };
+    const std::size_t n { std::get<4>(bs.storage()).size() };
     if (n == 0U) {
         return vmMakeOption(true, makeVmText(u""));
     }
@@ -295,7 +295,7 @@ inline VmValue vmBytesToUtf8(std::int64_t& budgetLeft, const VmValue& bs)
     std::size_t i { 0U };
     while (i < n) {
         std::uint32_t cp { 0U };
-        if (!vmDecodeOneUtf8(bs.bytesVal, i, cp)) {
+        if (!vmDecodeOneUtf8(std::get<4>(bs.storage()), i, cp)) {
             return vmMakeOption(false, VmValue { });
         }
         if (cp <= 0xFFFFU) {
@@ -315,7 +315,7 @@ inline VmValue vmBytesToUtf8(std::int64_t& budgetLeft, const VmValue& bs)
 inline VmValue vmBytesSlice(std::int64_t& budgetLeft, const VmValue& bs,
     std::int64_t s, std::int64_t e)
 {
-    const std::int64_t len { static_cast<std::int64_t>(bs.bytesVal.size()) };
+    const std::int64_t len { static_cast<std::int64_t>(std::get<4>(bs.storage()).size()) };
     if ((s < 0) || (e < s) || (e > len)) {
         return vmMakeOption(false, VmValue { });
     }
@@ -323,7 +323,7 @@ inline VmValue vmBytesSlice(std::int64_t& budgetLeft, const VmValue& bs,
         return vmMakeOption(true, makeVmBytes({ }));
     }
     vmChargeN(budgetLeft, static_cast<std::uint64_t>(e - s));
-    return vmMakeOption(true, makeVmBytes(std::vector<std::uint8_t>(bs.bytesVal.begin() + s, bs.bytesVal.begin() + e)));
+    return vmMakeOption(true, makeVmBytes(std::vector<std::uint8_t>(std::get<4>(bs.storage()).begin() + s, std::get<4>(bs.storage()).begin() + e)));
 }
 
 /// Execute direct byte inspection and mutation intrinsics (ids 23 to 27, 30).
@@ -336,36 +336,36 @@ inline VmValue vmBytesSimpleOp(std::int64_t& budgetLeft, std::uint32_t id,
         return makeVmBytes({ });
     }
     const VmValue& bs { args[0U] };
-    const std::size_t n { bs.bytesVal.size() };
+    const std::size_t n { std::get<4>(bs.storage()).size() };
     if (id == 24U) {
-        return VmValue { 0, static_cast<std::int64_t>(n), 0.0, { }, { }, { } };
+        return VmValue { VmStorage { 0, static_cast<std::int64_t>(n), 0.0, { }, { }, { } } };
     }
     if (id == 25U) {
-        return VmValue { 3, static_cast<std::int64_t>(n == 0U), 0.0, { }, { }, { } };
+        return VmValue { VmStorage { 3, static_cast<std::int64_t>(n == 0U), 0.0, { }, { }, { } } };
     }
     if (id == 26U) {
-        const std::int64_t idx { args[1U].num };
+        const std::int64_t idx { std::get<1>(args[1U].storage()) };
         if ((idx < 0) || (static_cast<std::size_t>(idx) >= n)) {
             return vmMakeOption(false, VmValue { });
         }
-        return vmMakeOption(true, VmValue { 0, static_cast<std::int64_t>(bs.bytesVal[static_cast<std::size_t>(idx)]), 0.0, { }, { }, { } });
+        return vmMakeOption(true, VmValue { VmStorage { 0, static_cast<std::int64_t>(std::get<4>(bs.storage())[static_cast<std::size_t>(idx)]), 0.0, { }, { }, { } } });
     }
     if (id == 27U) {
-        if ((args[1U].num < 0) || (args[1U].num > 255)) {
+        if ((std::get<1>(args[1U].storage()) < 0) || (std::get<1>(args[1U].storage()) > 255)) {
             return vmMakeOption(false, VmValue { });
         }
         vmChargeN(budgetLeft, static_cast<std::uint64_t>(n + 1U));
-        std::vector<std::uint8_t> out { bs.bytesVal };
-        out.push_back(static_cast<std::uint8_t>(args[1U].num));
+        std::vector<std::uint8_t> out { std::get<4>(bs.storage()) };
+        out.push_back(static_cast<std::uint8_t>(std::get<1>(args[1U].storage())));
         return vmMakeOption(true, makeVmBytes(out));
     }
-    const std::uint64_t total { static_cast<std::uint64_t>(n) + static_cast<std::uint64_t>(args[1U].bytesVal.size()) };
+    const std::uint64_t total { static_cast<std::uint64_t>(n) + static_cast<std::uint64_t>(std::get<4>(args[1U].storage()).size()) };
     if (total == 0ULL) {
         return bs;
     }
     vmChargeN(budgetLeft, total);
-    std::vector<std::uint8_t> out { bs.bytesVal };
-    out.insert(out.end(), args[1U].bytesVal.begin(), args[1U].bytesVal.end());
+    std::vector<std::uint8_t> out { std::get<4>(bs.storage()) };
+    out.insert(out.end(), std::get<4>(args[1U].storage()).begin(), std::get<4>(args[1U].storage()).end());
     return makeVmBytes(out);
 }
 
@@ -385,7 +385,7 @@ inline VmValue vmBytesOp(std::int64_t& budgetLeft, std::uint32_t id,
     case 29U:
         return vmBytesToList(budgetLeft, bs);
     case 31U:
-        return vmBytesSlice(budgetLeft, bs, args[1U].num, args[2U].num);
+        return vmBytesSlice(budgetLeft, bs, std::get<1>(args[1U].storage()), std::get<1>(args[2U].storage()));
     case 32U:
         return vmBytesFromUtf8(budgetLeft, bs);
     default:
@@ -398,16 +398,16 @@ inline VmValue vmBytesOp(std::int64_t& budgetLeft, std::uint32_t id,
 /// REQ-WS-001-125
 inline int vmCmpKeyRaw(const VmValue& a, const VmValue& c)
 {
-    if (a.tag == 4) {
-        return (a.textVal < c.textVal) ? -1 : static_cast<int>(a.textVal > c.textVal);
+    if (std::get<0>(a.storage()) == 4) {
+        return (std::get<3>(a.storage()) < std::get<3>(c.storage())) ? -1 : static_cast<int>(std::get<3>(a.storage()) > std::get<3>(c.storage()));
     }
-    if (a.tag != 5) {
-        return (a.num < c.num) ? -1 : static_cast<int>(a.num > c.num);
+    if (std::get<0>(a.storage()) != 5) {
+        return (std::get<1>(a.storage()) < std::get<1>(c.storage())) ? -1 : static_cast<int>(std::get<1>(a.storage()) > std::get<1>(c.storage()));
     }
-    if (a.bytesVal == c.bytesVal) {
+    if (std::get<4>(a.storage()) == std::get<4>(c.storage())) {
         return 0;
     }
-    return (a.bytesVal < c.bytesVal) ? -1 : 1;
+    return (std::get<4>(a.storage()) < std::get<4>(c.storage())) ? -1 : 1;
 }
 
 /// Compare two scalar map keys while charging byte comparisons for bytes keys.
@@ -415,17 +415,17 @@ inline int vmCmpKeyRaw(const VmValue& a, const VmValue& c)
 /// REQ-WS-001-125
 inline int vmCmpKey(std::int64_t& budgetLeft, const VmValue& a, const VmValue& c)
 {
-    if (a.tag != 5) {
+    if (std::get<0>(a.storage()) != 5) {
         return vmCmpKeyRaw(a, c);
     }
-    const std::size_t minLen { (a.bytesVal.size() < c.bytesVal.size()) ? a.bytesVal.size() : c.bytesVal.size() };
+    const std::size_t minLen { (std::get<4>(a.storage()).size() < std::get<4>(c.storage()).size()) ? std::get<4>(a.storage()).size() : std::get<4>(c.storage()).size() };
     for (std::size_t i { 0U }; i < minLen; ++i) {
         vmCharge(budgetLeft);
-        if (a.bytesVal[i] != c.bytesVal[i]) {
-            return (a.bytesVal[i] < c.bytesVal[i]) ? -1 : 1;
+        if (std::get<4>(a.storage())[i] != std::get<4>(c.storage())[i]) {
+            return (std::get<4>(a.storage())[i] < std::get<4>(c.storage())[i]) ? -1 : 1;
         }
     }
-    return (a.bytesVal.size() < c.bytesVal.size()) ? -1 : ((a.bytesVal.size() > c.bytesVal.size()) ? 1 : 0);
+    return (std::get<4>(a.storage()).size() < std::get<4>(c.storage()).size()) ? -1 : ((std::get<4>(a.storage()).size() > std::get<4>(c.storage()).size()) ? 1 : 0);
 }
 
 /// Sort flattened map key-value pairs canonically and reject duplicate keys.
@@ -464,12 +464,12 @@ inline std::size_t vmMapFind(std::int64_t& budgetLeft, const VmValue& mapVal,
     const VmValue& key, bool& found)
 {
     std::size_t lo { 0U };
-    std::size_t hi { mapVal.children.size() / 2U };
+    std::size_t hi { std::get<5>(mapVal.storage()).size() / 2U };
     found = false;
     while (lo < hi) {
         const std::size_t mid { lo + ((hi - lo) >> 1U) };
         vmCharge(budgetLeft);
-        const int cmp { vmCmpKey(budgetLeft, mapVal.children[mid * 2U], key) };
+        const int cmp { vmCmpKey(budgetLeft, std::get<5>(mapVal.storage())[mid * 2U], key) };
         if (cmp == 0) {
             found = true;
             return mid;
@@ -490,8 +490,8 @@ inline VmValue vmMapMutate(std::int64_t& budgetLeft, std::uint32_t id,
     const std::vector<VmValue>& args, std::size_t pos, bool found)
 {
     const VmValue& m { args[0U] };
-    const std::size_t len { m.children.size() / 2U };
-    VmValue out { 9, 0, 0.0, { }, { }, { } };
+    const std::size_t len { std::get<5>(m.storage()).size() / 2U };
+    VmStorage storage { 9, 0, 0.0, { }, { }, { } };
     if (id == 45U) {
         if (!found) {
             return m;
@@ -501,29 +501,29 @@ inline VmValue vmMapMutate(std::int64_t& budgetLeft, std::uint32_t id,
         }
         for (std::size_t i { 0U }; i < len; ++i) {
             if (i != pos) {
-                out.children.push_back(m.children[i * 2U]);
-                out.children.push_back(m.children[(i * 2U) + 1U]);
+                std::get<5>(storage).push_back(std::get<5>(m.storage())[i * 2U]);
+                std::get<5>(storage).push_back(std::get<5>(m.storage())[(i * 2U) + 1U]);
             }
         }
-        return out;
+        return VmValue { std::move(storage) };
     }
     vmChargeN(budgetLeft, static_cast<std::uint64_t>(found ? len : (len + 1U)));
     if (found) {
-        out.children = m.children;
-        out.children[(pos * 2U) + 1U] = args[2U];
-        return out;
+        std::get<5>(storage) = std::get<5>(m.storage());
+        std::get<5>(storage)[(pos * 2U) + 1U] = args[2U];
+        return VmValue { std::move(storage) };
     }
     for (std::size_t i { 0U }; i < pos; ++i) {
-        out.children.push_back(m.children[i * 2U]);
-        out.children.push_back(m.children[(i * 2U) + 1U]);
+        std::get<5>(storage).push_back(std::get<5>(m.storage())[i * 2U]);
+        std::get<5>(storage).push_back(std::get<5>(m.storage())[(i * 2U) + 1U]);
     }
-    out.children.push_back(args[1U]);
-    out.children.push_back(args[2U]);
+    std::get<5>(storage).push_back(args[1U]);
+    std::get<5>(storage).push_back(args[2U]);
     for (std::size_t i { pos }; i < len; ++i) {
-        out.children.push_back(m.children[i * 2U]);
-        out.children.push_back(m.children[(i * 2U) + 1U]);
+        std::get<5>(storage).push_back(std::get<5>(m.storage())[i * 2U]);
+        std::get<5>(storage).push_back(std::get<5>(m.storage())[(i * 2U) + 1U]);
     }
-    return out;
+    return VmValue { std::move(storage) };
 }
 
 /// Execute one pure Map intrinsic (ids 40 to 47) preserving canonical order.
@@ -533,102 +533,134 @@ inline VmValue vmMapOp(std::int64_t& budgetLeft, std::uint32_t id,
     const std::vector<VmValue>& args)
 {
     const VmValue& m { args[0U] };
-    const std::size_t len { m.children.size() / 2U };
+    const std::size_t len { std::get<5>(m.storage()).size() / 2U };
     if (id == 40U) {
-        return VmValue { 0, static_cast<std::int64_t>(len), 0.0, { }, { }, { } };
+        return VmValue { VmStorage { 0, static_cast<std::int64_t>(len), 0.0, { }, { }, { } } };
     }
     if (id == 41U) {
-        return VmValue { 3, (len == 0U) ? 1 : 0, 0.0, { }, { }, { } };
+        return VmValue { VmStorage { 3, (len == 0U) ? 1 : 0, 0.0, { }, { }, { } } };
     }
     if (id >= 46U) {
-        VmValue out { 6, 0, 0.0, { }, { }, { } };
+        VmStorage storage { 6, 0, 0.0, { }, { }, { } };
         if (len > 0U) {
             vmChargeN(budgetLeft, static_cast<std::uint64_t>(len));
             for (std::size_t i { 0U }; i < len; ++i) {
-                out.children.push_back(m.children[(i * 2U) + (id - 46U)]);
+                std::get<5>(storage).push_back(std::get<5>(m.storage())[(i * 2U) + (id - 46U)]);
             }
         }
-        return out;
+        return VmValue { std::move(storage) };
     }
     bool found { false };
     const std::size_t pos { (len == 0U) ? 0U : vmMapFind(budgetLeft, m, args[1U], found) };
     if (id == 42U) {
-        return VmValue { 3, found ? 1 : 0, 0.0, { }, { }, { } };
+        return VmValue { VmStorage { 3, found ? 1 : 0, 0.0, { }, { }, { } } };
     }
     if (id == 43U) {
-        return vmMakeOption(found, found ? m.children[(pos * 2U) + 1U] : VmValue { });
+        return vmMakeOption(found, found ? std::get<5>(m.storage())[(pos * 2U) + 1U] : VmValue { });
     }
     return vmMapMutate(budgetLeft, id, args, pos, found);
 }
 
-/// Compare two byte sequences iteratively charging one unit per byte.
+/// Compare one scalar, text, or byte leaf with exact charges.
 /// @par Satisfies
 /// REQ-WS-001-125
-inline bool vmEqBytes(std::int64_t& budgetLeft, const VmValue& a,
+inline bool vmEqLeaf(std::int64_t& budgetLeft, const VmValue& a,
     const VmValue& c)
 {
-    if (a.bytesVal.size() != c.bytesVal.size()) {
+    if (std::get<0>(a.storage()) == 2) {
+        throw std::runtime_error("invalid_data");
+    }
+    if (std::get<0>(a.storage()) == 4) {
+        return std::get<3>(a.storage()) == std::get<3>(c.storage());
+    }
+    if (std::get<0>(a.storage()) != 5) {
+        return std::get<1>(a.storage()) == std::get<1>(c.storage());
+    }
+    if (std::get<4>(a.storage()).size() != std::get<4>(c.storage()).size()) {
         return false;
     }
-    for (std::size_t i { 0U }; i < a.bytesVal.size(); ++i) {
+    for (std::size_t i { 0U }; i < std::get<4>(a.storage()).size(); ++i) {
         vmCharge(budgetLeft);
-        if (a.bytesVal[i] != c.bytesVal[i]) {
+        if (std::get<4>(a.storage())[i] != std::get<4>(c.storage())[i]) {
             return false;
         }
     }
     return true;
 }
 
-/// Compare one pair of equal-tag values and push child comparisons onto stack.
+/// Compare one node and push its first cursor frame onto the worklist.
 /// @par Satisfies
 /// REQ-WS-001-125
 inline bool vmEqStep(std::int64_t& budgetLeft, const VmValue& a,
-    const VmValue& c, std::vector<std::pair<const VmValue*, const VmValue*>>& stack)
+    const VmValue& c, std::vector<std::tuple<const VmValue*, const VmValue*, std::size_t, std::uint8_t, std::uint8_t>>& stack)
 {
-    if (a.tag != c.tag) {
+    if (std::get<0>(a.storage()) != std::get<0>(c.storage())) {
         return false;
     }
-    if (a.tag <= 3) {
-        return a.num == c.num;
+    if (std::get<0>(a.storage()) <= 5) {
+        return vmEqLeaf(budgetLeft, a, c);
     }
-    if (a.tag == 4) {
-        return a.textVal == c.textVal;
-    }
-    if (a.tag == 5) {
-        return vmEqBytes(budgetLeft, a, c);
-    }
-    if (a.tag == 8) {
-        if (a.num != c.num) {
+    if (std::get<0>(a.storage()) == 8) {
+        vmCharge(budgetLeft);
+        if (std::get<1>(a.storage()) != std::get<1>(c.storage())) {
             return false;
         }
-        if ((static_cast<std::uint64_t>(a.num) >> 32U) != 0ULL) {
-            vmCharge(budgetLeft);
-            stack.emplace_back(&a.children[0U], &c.children[0U]);
+        if ((static_cast<std::uint64_t>(std::get<1>(a.storage())) >> 32U) != 0ULL) {
+            stack.emplace_back(&std::get<5>(a.storage())[0U], &std::get<5>(c.storage())[0U], 0U, 0U, 0U);
         }
         return true;
     }
-    if (a.children.size() != c.children.size()) {
+    if ((std::get<0>(a.storage()) != 6) && (std::get<0>(a.storage()) != 7) && (std::get<0>(a.storage()) != 9)) {
+        throw std::runtime_error("invalid_data");
+    }
+    if (std::get<5>(a.storage()).size() != std::get<5>(c.storage()).size()) {
         return false;
     }
-    for (std::size_t i { 0U }; i < a.children.size(); ++i) {
-        vmCharge(budgetLeft);
-        stack.emplace_back(&a.children[i], &c.children[i]);
+    if (!std::get<5>(a.storage()).empty()) {
+        stack.emplace_back(&a, &c, 0U, (std::get<0>(a.storage()) == 9) ? 2U : 1U, 0U);
     }
     return true;
 }
 
-/// Compare two equatable values iteratively without pointer identity shortcuts.
+/// Compare two equatable values with ascending index-cursor frames.
 /// @par Satisfies
 /// REQ-WS-001-125
 inline bool vmEq(std::int64_t& budgetLeft, const VmValue& left,
     const VmValue& right)
 {
-    std::vector<std::pair<const VmValue*, const VmValue*>> stack { { &left, &right } };
+    std::vector<std::tuple<const VmValue*, const VmValue*, std::size_t,
+        std::uint8_t, std::uint8_t>>
+        stack { { &left, &right, 0U, 0U, 0U } };
     while (!stack.empty()) {
-        const std::pair<const VmValue*, const VmValue*> cur { stack.back() };
+        const decltype(stack)::value_type cur { stack.back() };
         stack.pop_back();
-        if (!vmEqStep(budgetLeft, *cur.first, *cur.second, stack)) {
-            return false;
+        const std::uint8_t kind { std::get<3>(cur) };
+        if (kind == 0U) {
+            if (!vmEqStep(budgetLeft, *std::get<0>(cur), *std::get<1>(cur), stack)) {
+                return false;
+            }
+            continue;
+        }
+        const VmValue& a { *std::get<0>(cur) };
+        const VmValue& c { *std::get<1>(cur) };
+        const std::size_t index { std::get<2>(cur) };
+        const std::size_t stride { (kind == 2U) ? 2U : 1U };
+        if (index >= (std::get<5>(a.storage()).size() / stride)) {
+            continue;
+        }
+        if (kind == 1U) {
+            vmCharge(budgetLeft);
+            stack.emplace_back(&a, &c, index + 1U, 1U, 0U);
+            stack.emplace_back(&std::get<5>(a.storage())[index], &std::get<5>(c.storage())[index], 0U, 0U, 0U);
+            continue;
+        }
+        if (std::get<4>(cur) == 0U) {
+            vmCharge(budgetLeft);
+            stack.emplace_back(&a, &c, index, 2U, 1U);
+            stack.emplace_back(&std::get<5>(a.storage())[index * 2U], &std::get<5>(c.storage())[index * 2U], 0U, 0U, 0U);
+        } else {
+            stack.emplace_back(&a, &c, index + 1U, 2U, 0U);
+            stack.emplace_back(&std::get<5>(a.storage())[(index * 2U) + 1U], &std::get<5>(c.storage())[(index * 2U) + 1U], 0U, 0U, 0U);
         }
     }
     return true;
@@ -640,12 +672,12 @@ inline bool vmEq(std::int64_t& budgetLeft, const VmValue& left,
 inline VmValue vmTextOp(std::int64_t& budgetLeft, std::uint32_t id,
     const std::vector<VmValue>& args)
 {
-    const std::u16string& s { args[0U].textVal };
+    const std::u16string& s { std::get<3>(args[0U].storage()) };
     if (id <= 16U) {
-        return VmValue { (id == 15U) ? 0 : 3, (id == 15U) ? static_cast<std::int64_t>(s.size()) : (s.empty() ? 1 : 0), 0.0, { }, { }, { } };
+        return VmValue { VmStorage { (id == 15U) ? 0 : 3, (id == 15U) ? static_cast<std::int64_t>(s.size()) : (s.empty() ? 1 : 0), 0.0, { }, { }, { } } };
     }
     if (id == 17U) {
-        const std::uint64_t total { static_cast<std::uint64_t>(s.size()) + static_cast<std::uint64_t>(args[1U].textVal.size()) };
+        const std::uint64_t total { static_cast<std::uint64_t>(s.size()) + static_cast<std::uint64_t>(std::get<3>(args[1U].storage()).size()) };
         if (total > 2147483647ULL) {
             throw std::range_error("range_error");
         }
@@ -653,18 +685,18 @@ inline VmValue vmTextOp(std::int64_t& budgetLeft, std::uint32_t id,
             return args[0U];
         }
         vmChargeN(budgetLeft, total);
-        return makeVmText(s + args[1U].textVal);
+        return makeVmText(s + std::get<3>(args[1U].storage()));
     }
     if (id <= 20U) {
         return vmTextMatch(budgetLeft, id, args[0U], args[1U]);
     }
     if (id == 21U) {
-        const std::int64_t idx { args[1U].num };
+        const std::int64_t idx { std::get<1>(args[1U].storage()) };
         return ((idx < 0) || (static_cast<std::size_t>(idx) >= s.size()))
             ? vmMakeOption(false, VmValue { })
-            : vmMakeOption(true, VmValue { 0, static_cast<std::int64_t>(static_cast<std::uint16_t>(s[static_cast<std::size_t>(idx)])), 0.0, { }, { }, { } });
+            : vmMakeOption(true, VmValue { VmStorage { 0, static_cast<std::int64_t>(static_cast<std::uint16_t>(s[static_cast<std::size_t>(idx)])), 0.0, { }, { }, { } } });
     }
-    return vmTextSlice(budgetLeft, args[0U], args[1U].num, args[2U].num);
+    return vmTextSlice(budgetLeft, args[0U], std::get<1>(args[1U].storage()), std::get<1>(args[2U].storage()));
 }
 
 } // namespace compiler

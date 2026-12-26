@@ -239,6 +239,7 @@ function $Check(b, x, type) {
   if (type[0] === "[") {
     if (!Array.isArray(x)) throw new TypeError("expected " + type);
     const copy = [], n = x.length;
+    if (Reflect.ownKeys(x).length !== n + 1) throw new TypeError("unexpected keys");
     for (let i = 0; i < n; i++) {
       $Charge(b);
       const d = Object.getOwnPropertyDescriptor(x, i);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "bc_verify.hpp"
+#include "bc_flow.hpp"
 #include "vm_ops.hpp"
 
 #include <cmath>
@@ -46,7 +46,7 @@ struct HostCap final {
 /// REQ-WS-001-126
 inline HostValue makeHostInt(std::int32_t value)
 {
-    return HostValue { 0, static_cast<std::int64_t>(value), 0.0, { }, { }, { } };
+    return HostValue { VmStorage { 0, static_cast<std::int64_t>(value), 0.0, { }, { }, { } } };
 }
 
 /// Split a binary generic inner string into its two type arguments.
@@ -123,25 +123,25 @@ inline void checkHostCap(const BcModule& mod, std::int64_t& budgetLeft,
 inline VmValue checkHostScalar(const std::string& tn, const HostValue& val)
 {
     if (tn == "int") {
-        if (val.tag != 0) {
+        if (std::get<0>(val.storage()) != 0) {
             throw std::runtime_error("invalid_data");
         }
-        if ((val.num < -2147483648LL) || (val.num > 2147483647LL)) {
+        if ((std::get<1>(val.storage()) < -2147483648LL) || (std::get<1>(val.storage()) > 2147483647LL)) {
             throw std::range_error("range_error");
         }
         return val;
     }
     if (tn == "f64") {
-        if (val.tag != 2) {
+        if (std::get<0>(val.storage()) != 2) {
             throw std::runtime_error("invalid_data");
         }
-        return VmValue { 2, 0, vmCanonF64(val.f64Val), { }, { }, { } };
+        return VmValue { VmStorage { 2, 0, vmCanonF64(std::get<2>(val.storage())), { }, { }, { } } };
     }
     const int want { (tn == "i64") ? 1 : ((tn == "bool") ? 3 : 4) };
-    if (val.tag != want) {
+    if (std::get<0>(val.storage()) != want) {
         throw std::runtime_error("invalid_data");
     }
-    if ((want == 4) && (val.textVal.size() > 2147483647U)) {
+    if ((want == 4) && (std::get<3>(val.storage()).size() > 2147483647U)) {
         throw std::range_error("range_error");
     }
     return val;
@@ -153,7 +153,7 @@ inline VmValue checkHostScalar(const std::string& tn, const HostValue& val)
 inline std::tuple<std::uint64_t, bool, std::string> vmResolveUnionTag(
     const BcModule& mod, const std::string& tn, const HostValue& val)
 {
-    const std::string vt(val.textVal.begin(), val.textVal.end());
+    const std::string vt(std::get<3>(val.storage()).begin(), std::get<3>(val.storage()).end());
     if (tn.starts_with("Option<")) {
         const std::uint64_t isSome { static_cast<std::uint64_t>(vt == "Some") };
         if ((vt != "Some") && (vt != "None")) {
@@ -182,55 +182,52 @@ inline std::tuple<std::uint64_t, bool, std::string> vmResolveUnionTag(
 /// Process one non-leaf node during iterative host input validation.
 /// @par Satisfies
 /// REQ-WS-001-126
-inline VmValue vmStepCheckNode(const BcModule& mod, std::int64_t& budgetLeft, const std::pair<std::string, const HostValue*>& task, std::vector<std::tuple<std::string, const HostValue*, bool>>& work, std::vector<std::tuple<std::uint8_t, std::uint64_t, std::u16string, std::size_t>>& done)
+inline void vmStepCheckNode(const BcModule& mod, std::int64_t& budgetLeft, const std::tuple<std::string, const HostValue*, std::size_t>& task, std::vector<std::tuple<std::string, const HostValue*, bool>>& work, std::vector<std::tuple<std::uint8_t, std::uint64_t, std::u16string, std::pair<std::size_t, std::size_t>>>& done)
 {
-    const std::string& tn { task.first };
-    const HostValue& val { *task.second };
+    const std::string& tn { std::get<0>(task) };
+    const HostValue& val { *std::get<1>(task) };
+    const std::size_t base { std::get<2>(task) };
     const bool isList { tn.starts_with("[") };
     if ((static_cast<int>(isList) + (2 * static_cast<int>(tn.starts_with("Map<")))) != 0) {
         static const int kSeqTag[2] { 6, 9 };
         static const std::size_t kStride[2] { 1U, 2U };
         const std::size_t m { static_cast<std::size_t>(!isList) };
-        if ((static_cast<int>(val.tag != kSeqTag[m]) + (static_cast<int>(m) * static_cast<int>(val.num != 0))) != 0) {
+        if ((static_cast<int>(std::get<0>(val.storage()) != kSeqTag[m]) + (static_cast<int>(m) * static_cast<int>(std::get<1>(val.storage()) != 0))) != 0) {
             throw std::runtime_error("invalid_data");
         }
-        done.emplace_back(static_cast<std::uint8_t>(kSeqTag[m]), 0ULL, u"", val.children.size());
-        const std::pair<std::string, std::string> pr { isList ? std::pair<std::string, std::string> { tn.substr(1U, tn.size() - 2U), "" } : vmSplitPair(tn.substr(4U, tn.size() - 5U)) };
-        for (std::size_t i { val.children.size() / kStride[m] }; i > 0U; --i) {
+        done.emplace_back(static_cast<std::uint8_t>(kSeqTag[m]), 0ULL, u"", std::pair<std::size_t, std::size_t> { base, std::get<5>(val.storage()).size() });
+        const std::pair<std::string, std::string> pr { vmSplitPair(tn.substr(1U + (3U * m), tn.size() - (2U + (3U * m)))) };
+        for (std::size_t i { std::get<5>(val.storage()).size() / kStride[m] }; i > 0U; --i) {
             if (!isList) {
-                work.emplace_back(pr.second, &val.children[((i - 1U) * 2U) + 1U], false);
+                work.emplace_back(pr.second, &std::get<5>(val.storage())[((i - 1U) * 2U) + 1U], false);
             }
-            work.emplace_back(pr.first, &val.children[(i - 1U) * kStride[m]], true);
+            work.emplace_back(pr.first, &std::get<5>(val.storage())[(i - 1U) * kStride[m]], true);
         }
-        return VmValue { -1, 0, 0.0, { }, { }, { } };
+        return;
     }
-    static const std::tuple<std::uint8_t, std::string, std::vector<std::pair<std::string, std::uint32_t>>> kDummyDecl { 1U, "", { } };
     const std::tuple<std::uint8_t, std::string, std::vector<std::pair<std::string, std::uint32_t>>>* const d { vmFindTypeDecl(mod, tn) };
-    const std::tuple<std::uint8_t, std::string, std::vector<std::pair<std::string, std::uint32_t>>>* const ds[2] { &kDummyDecl, d };
-    const std::tuple<std::uint8_t, std::string, std::vector<std::pair<std::string, std::uint32_t>>>& dRef { *ds[static_cast<std::size_t>(d != nullptr)] };
-    if (std::get<0>(dRef) == 0U) {
-        if ((static_cast<int>(val.tag != 7) + static_cast<int>(val.children.size() != std::get<2>(dRef).size())) != 0) {
+    if ((d != nullptr) && (std::get<0>(*d) == 0U)) {
+        if ((static_cast<int>(std::get<0>(val.storage()) != 7) + static_cast<int>(std::get<5>(val.storage()).size() != std::get<2>(*d).size())) != 0) {
             throw std::runtime_error("invalid_data");
         }
-        done.emplace_back(7U, 0ULL, u"", std::get<2>(dRef).size());
-        for (std::size_t i { std::get<2>(dRef).size() }; i > 0U; --i) {
-            work.emplace_back(mod.types[std::get<2>(dRef)[i - 1U].second].first, &val.children[i - 1U], true);
+        done.emplace_back(7U, 0ULL, u"", std::pair<std::size_t, std::size_t> { base, std::get<2>(*d).size() });
+        for (std::size_t i { std::get<2>(*d).size() }; i > 0U; --i) {
+            work.emplace_back(mod.types[std::get<2>(*d)[i - 1U].second].first, &std::get<5>(val.storage())[i - 1U], true);
         }
-        return VmValue { -1, 0, 0.0, { }, { }, { } };
+        return;
     }
-    if (val.tag != 8) {
+    if (std::get<0>(val.storage()) != 8) {
         throw std::runtime_error("invalid_data");
     }
     vmCharge(budgetLeft);
     const std::tuple<std::uint64_t, bool, std::string> uInfo { vmResolveUnionTag(mod, tn, val) };
-    if (val.children.size() != static_cast<std::size_t>(std::get<1>(uInfo))) {
+    if (std::get<5>(val.storage()).size() != static_cast<std::size_t>(std::get<1>(uInfo))) {
         throw std::runtime_error("invalid_data");
     }
-    done.emplace_back(8U, std::get<0>(uInfo), val.textVal, static_cast<std::size_t>(std::get<1>(uInfo)));
+    done.emplace_back(8U, std::get<0>(uInfo), std::get<3>(val.storage()), std::pair<std::size_t, std::size_t> { base, static_cast<std::size_t>(std::get<1>(uInfo)) });
     if (std::get<1>(uInfo)) {
-        work.emplace_back(std::get<2>(uInfo), &val.children[0U], false);
+        work.emplace_back(std::get<2>(uInfo), &std::get<5>(val.storage())[0U], false);
     }
-    return VmValue { -1, 0, 0.0, { }, { }, { } };
 }
 
 /// Validate one incoming host value iteratively with exact micro-ordering.
@@ -239,9 +236,9 @@ inline VmValue vmStepCheckNode(const BcModule& mod, std::int64_t& budgetLeft, co
 inline VmValue checkHostInput(const BcModule& mod, std::int64_t& budgetLeft,
     const std::string& typeName, const HostValue& root)
 {
-    static const std::set<std::string> kScalars { "int", "i64", "f64", "bool", "text" };
+    static const StringSet kScalars { "int", "i64", "f64", "bool", "text" };
     std::vector<std::tuple<std::string, const HostValue*, bool>> work { { typeName, &root, false } };
-    std::vector<std::tuple<std::uint8_t, std::uint64_t, std::u16string, std::size_t>> pending;
+    std::vector<std::tuple<std::uint8_t, std::uint64_t, std::u16string, std::pair<std::size_t, std::size_t>>> pending;
     std::vector<VmValue> values;
     while (!work.empty()) {
         const std::tuple<std::string, const HostValue*, bool> cur { work.back() };
@@ -252,33 +249,34 @@ inline VmValue checkHostInput(const BcModule& mod, std::int64_t& budgetLeft,
         const std::string& tn { std::get<0>(cur) };
         const HostValue& v { *std::get<1>(cur) };
         if (tn == "bytes") {
-            if (v.tag != 5) {
+            if (std::get<0>(v.storage()) != 5) {
                 throw std::runtime_error("invalid_data");
             }
-            vmChargeN(budgetLeft, static_cast<std::uint64_t>(v.bytesVal.size()));
-            if (v.num != 0) {
+            vmChargeN(budgetLeft, static_cast<std::uint64_t>(std::get<4>(v.storage()).size()));
+            if (std::get<1>(v.storage()) != 0) {
                 throw std::runtime_error("invalid_data");
             }
-            values.push_back(makeVmBytes(v.bytesVal));
+            values.push_back(makeVmBytes(std::get<4>(v.storage())));
         } else if (kScalars.contains(tn)) {
             values.push_back(checkHostScalar(tn, v));
         } else {
-            const VmValue res { vmStepCheckNode(mod, budgetLeft, { tn, &v }, work, pending) };
-            if (res.tag >= 0) {
-                values.push_back(res);
-            }
+            vmStepCheckNode(mod, budgetLeft, { tn, &v, values.size() }, work, pending);
         }
-        while (!pending.empty() && (values.size() >= std::get<3>(pending.back()))) {
-            const std::tuple<std::uint8_t, std::uint64_t, std::u16string, std::size_t> pd { pending.back() };
+        while (!pending.empty()) {
+            const decltype(pending)::value_type pd { pending.back() };
+            const std::size_t base { std::get<3>(pd).first };
+            const std::size_t count { std::get<3>(pd).second };
+            if ((values.size() - base) < count) {
+                break;
+            }
             pending.pop_back();
-            VmValue node { static_cast<int>(std::get<0>(pd)), static_cast<std::int64_t>(std::get<1>(pd)), 0.0, std::get<2>(pd), { }, { } };
-            const std::size_t base { values.size() - std::get<3>(pd) };
-            node.children.assign(values.begin() + static_cast<std::ptrdiff_t>(base), values.end());
+            VmStorage storage { static_cast<int>(std::get<0>(pd)), static_cast<std::int64_t>(std::get<1>(pd)), 0.0, std::get<2>(pd), { }, { } };
+            std::get<5>(storage).assign(values.begin() + static_cast<std::ptrdiff_t>(base), values.begin() + static_cast<std::ptrdiff_t>(base + count));
             values.resize(base);
             if (std::get<0>(pd) == 9U) {
-                vmSortMap(node.children);
+                vmSortMap(std::get<5>(storage));
             }
-            values.push_back(std::move(node));
+            values.push_back(VmValue { std::move(storage) });
         }
     }
     return values.back();
@@ -352,17 +350,17 @@ inline void vmPushCloneWork(
     if (tn.starts_with("Map<")) {
         work.emplace_back(tn, &v, 1);
         const std::pair<std::string, std::string> pr { vmSplitPair(tn.substr(4U, tn.size() - 5U)) };
-        for (std::size_t i { v.children.size() / 2U }; i > 0U; --i) {
-            work.emplace_back(pr.second, &v.children[((i - 1U) * 2U) + 1U], 0);
-            work.emplace_back(pr.first, &v.children[(i - 1U) * 2U], 2);
+        for (std::size_t i { std::get<5>(v.storage()).size() / 2U }; i > 0U; --i) {
+            work.emplace_back(pr.second, &std::get<5>(v.storage())[((i - 1U) * 2U) + 1U], 0);
+            work.emplace_back(pr.first, &std::get<5>(v.storage())[(i - 1U) * 2U], 2);
         }
         return;
     }
     if (tn.starts_with("[")) {
         work.emplace_back(tn, &v, 1);
         const std::string elem { tn.substr(1U, tn.size() - 2U) };
-        for (std::size_t i { v.children.size() }; i > 0U; --i) {
-            work.emplace_back(elem, &v.children[i - 1U], 2);
+        for (std::size_t i { std::get<5>(v.storage()).size() }; i > 0U; --i) {
+            work.emplace_back(elem, &std::get<5>(v.storage())[i - 1U], 2);
         }
         return;
     }
@@ -371,18 +369,18 @@ inline void vmPushCloneWork(
         work.emplace_back(tn, &v, 1);
         const std::vector<std::pair<std::string, std::uint32_t>>& fs { std::get<2>(*d) };
         for (std::size_t i { fs.size() }; i > 0U; --i) {
-            work.emplace_back(mod.types[fs[i - 1U].second].first, &v.children[i - 1U], 2);
+            work.emplace_back(mod.types[fs[i - 1U].second].first, &std::get<5>(v.storage())[i - 1U], 2);
         }
         return;
     }
     vmCharge(budgetLeft);
-    const std::uint64_t rawBits { static_cast<std::uint64_t>(v.num) };
+    const std::uint64_t rawBits { static_cast<std::uint64_t>(std::get<1>(v.storage())) };
     if ((rawBits >> 32U) == 0ULL) {
         out.push_back(v);
         return;
     }
     work.emplace_back(tn, &v, 1);
-    work.emplace_back(vmCloneVariantType(mod, tn, rawBits), &v.children[0U], 0);
+    work.emplace_back(vmCloneVariantType(mod, tn, rawBits), &std::get<5>(v.storage())[0U], 0);
 }
 
 /// Clone mutable bytes, map, and wrapper nodes iteratively with exact charges.
@@ -402,11 +400,11 @@ inline HostValue cloneHostOutput(const BcModule& mod, std::int64_t& budgetLeft,
         const std::string& tn { std::get<0>(item) };
         const VmValue& v { *std::get<1>(item) };
         if (std::get<2>(item) == 1) {
-            const std::size_t base { out.size() - v.children.size() };
-            HostValue node { v.tag, v.num, v.f64Val, v.textVal, v.bytesVal, { } };
-            node.children.assign(out.begin() + static_cast<std::ptrdiff_t>(base), out.end());
+            const std::size_t base { out.size() - std::get<5>(v.storage()).size() };
+            VmStorage storage { std::get<0>(v.storage()), std::get<1>(v.storage()), std::get<2>(v.storage()), std::get<3>(v.storage()), std::get<4>(v.storage()), { } };
+            std::get<5>(storage).assign(out.begin() + static_cast<std::ptrdiff_t>(base), out.end());
             out.resize(base);
-            out.push_back(std::move(node));
+            out.push_back(HostValue { std::move(storage) });
             continue;
         }
         if (std::get<2>(item) == 2) {
@@ -415,8 +413,8 @@ inline HostValue cloneHostOutput(const BcModule& mod, std::int64_t& budgetLeft,
         if (!needsVmClone(mod, tn)) {
             out.push_back(v);
         } else if (tn == "bytes") {
-            vmChargeN(budgetLeft, static_cast<std::uint64_t>(v.bytesVal.size()));
-            out.push_back(makeVmBytes(v.bytesVal));
+            vmChargeN(budgetLeft, static_cast<std::uint64_t>(std::get<4>(v.storage()).size()));
+            out.push_back(makeVmBytes(std::get<4>(v.storage())));
         } else {
             vmPushCloneWork(mod, budgetLeft, { tn, &v }, work, out);
         }
@@ -440,21 +438,29 @@ struct VmOutcome final {
         transcript;
 };
 
-/// Apply one unary, binary, or relational opcode (ids 9 to 21) on stack.
+/// Apply one discard, unary, binary, or relational opcode on stack.
 /// @par Satisfies
 /// REQ-WS-001-128
 inline void vmExecAluOp(const BcModule& mod, std::int64_t& budgetLeft,
     const BcInstr& ins, std::vector<VmValue>& stack)
 {
+    if (ins.op == 3U) {
+        stack.pop_back();
+        return;
+    }
     if (ins.op == 10U) {
-        stack.back().num = static_cast<std::int64_t>(stack.back().num == 0);
+        VmStorage storage { stack.back().storage() };
+        std::get<1>(storage) = static_cast<std::int64_t>(std::get<1>(storage) == 0);
+        stack.back() = VmValue { std::move(storage) };
         return;
     }
     const std::string& tn { mod.types[ins.a].first };
     if (ins.op == 9U) {
-        VmValue& a { stack.back() };
-        a.f64Val = (tn == "f64") ? vmF64Op(9U, a.f64Val, 0.0) : a.f64Val;
-        a.num = (tn == "f64") ? a.num : ((tn == "int") ? vmI32Op(9U, static_cast<std::int32_t>(a.num), 0) : vmI64Op(9U, a.num, 0));
+        VmStorage storage { stack.back().storage() };
+        std::get<2>(storage) = (tn == "f64") ? vmF64Op(9U, std::get<2>(storage), 0.0) : std::get<2>(storage);
+        std::get<1>(storage) = (tn == "f64") ? std::get<1>(storage) : ((tn == "int") ? vmI32Op(9U, static_cast<std::int32_t>(std::get<1>(storage)), 0) : vmI64Op(9U, std::get<1>(storage), 0));
+        VmValue replacement { std::move(storage) };
+        stack.back() = std::move(replacement);
         return;
     }
     const VmValue b { std::move(stack.back()) };
@@ -463,23 +469,24 @@ inline void vmExecAluOp(const BcModule& mod, std::int64_t& budgetLeft,
     stack.pop_back();
     if (ins.op >= 20U) {
         const bool eq { vmEq(budgetLeft, a, b) };
-        stack.push_back(VmValue { 3, static_cast<std::int64_t>((ins.op == 20U) == eq), 0.0, { }, { }, { } });
+        stack.push_back(VmValue { VmStorage { 3, static_cast<std::int64_t>((ins.op == 20U) == eq), 0.0, { }, { }, { } } });
         return;
     }
     if (ins.op >= 16U) {
-        const bool fCmp[4] { a.f64Val<b.f64Val, a.f64Val <= b.f64Val, a.f64Val> b.f64Val, a.f64Val >= b.f64Val };
-        const bool cmp { (tn == "f64") ? fCmp[ins.op - 16U] : vmIntCmp(ins.op, a.num, b.num) };
-        stack.push_back(VmValue { 3, static_cast<std::int64_t>(cmp), 0.0, { }, { }, { } });
+        const bool fCmp[4] { std::get<2>(a.storage()) < std::get<2>(b.storage()), std::get<2>(a.storage()) <= std::get<2>(b.storage()), std::get<2>(a.storage()) > std::get<2>(b.storage()), std::get<2>(a.storage()) >= std::get<2>(b.storage()) };
+        const bool cmp { (tn == "f64") ? fCmp[ins.op - 16U] : vmIntCmp(ins.op, std::get<1>(a.storage()), std::get<1>(b.storage())) };
+        stack.push_back(VmValue { VmStorage { 3, static_cast<std::int64_t>(cmp), 0.0, { }, { }, { } } });
         return;
     }
+    VmStorage storage { a.storage() };
     if (tn == "f64") {
-        a.f64Val = vmF64Op(ins.op, a.f64Val, b.f64Val);
+        std::get<2>(storage) = vmF64Op(ins.op, std::get<2>(storage), std::get<2>(b.storage()));
     } else if (tn == "int") {
-        a.num = vmI32Op(ins.op, static_cast<std::int32_t>(a.num), static_cast<std::int32_t>(b.num));
+        std::get<1>(storage) = vmI32Op(ins.op, static_cast<std::int32_t>(std::get<1>(storage)), static_cast<std::int32_t>(std::get<1>(b.storage())));
     } else {
-        a.num = vmI64Op(ins.op, a.num, b.num);
+        std::get<1>(storage) = vmI64Op(ins.op, std::get<1>(storage), std::get<1>(b.storage()));
     }
-    stack.push_back(std::move(a));
+    stack.push_back(VmValue { std::move(storage) });
 }
 
 /// Construct one sum-type variant value on the operand stack.
@@ -489,25 +496,25 @@ inline void vmPushVariant(const BcModule& mod, const BcInstr& ins,
     std::vector<VmValue>& stack)
 {
     const std::string& tn { mod.types[ins.a].first };
-    VmValue u { 8, 0, 0.0, { }, { }, { } };
+    VmStorage storage { 8, 0, 0.0, { }, { }, { } };
     bool hp { false };
     if (tn.starts_with("Option<")) {
         hp = (ins.b == 1U);
-        u.textVal = hp ? u"Some" : u"None";
+        std::get<3>(storage) = hp ? u"Some" : u"None";
     } else if (tn.starts_with("Result<")) {
         hp = true;
-        u.textVal = (ins.b == 0U) ? u"Ok" : u"Err";
+        std::get<3>(storage) = (ins.b == 0U) ? u"Ok" : u"Err";
     } else {
         const std::pair<std::string, std::uint32_t>& v { std::get<2>(*vmFindTypeDecl(mod, tn))[ins.b] };
-        u.textVal.assign(v.first.begin(), v.first.end());
+        std::get<3>(storage).assign(v.first.begin(), v.first.end());
         hp = (v.second != 0xFFFFFFFFU);
     }
-    u.num = static_cast<std::int64_t>((static_cast<std::uint64_t>(hp) << 32U) | static_cast<std::uint64_t>(ins.b));
+    std::get<1>(storage) = static_cast<std::int64_t>((static_cast<std::uint64_t>(hp) << 32U) | static_cast<std::uint64_t>(ins.b));
     if (hp) {
-        u.children.push_back(std::move(stack.back()));
+        std::get<5>(storage).push_back(std::move(stack.back()));
         stack.pop_back();
     }
-    stack.push_back(std::move(u));
+    stack.push_back(VmValue { std::move(storage) });
 }
 
 /// Apply one composite opcode (ids 22 to 31) on stack and locals.
@@ -524,43 +531,43 @@ inline void vmExecCompOp(const BcModule& mod, std::int64_t& budgetLeft,
     static const std::set<std::uint8_t> kBuildOps { 22U, 27U };
     if (kBuildOps.contains(ins.op)) {
         vmChargeN(budgetLeft, static_cast<std::uint64_t>(ins.b * static_cast<std::uint32_t>(ins.op == 22U)));
-        VmValue node { 6 + static_cast<int>(ins.op == 27U), 0, 0.0, { }, { }, { } };
-        node.children.resize(ins.b);
+        VmStorage storage { 6 + static_cast<int>(ins.op == 27U), 0, 0.0, { }, { }, { } };
+        std::get<5>(storage).resize(ins.b);
         for (std::uint32_t i { ins.b }; i > 0U; --i) {
-            node.children[i - 1U] = std::move(stack.back());
+            std::get<5>(storage)[i - 1U] = std::move(stack.back());
             stack.pop_back();
         }
-        stack.push_back(std::move(node));
+        stack.push_back(VmValue { std::move(storage) });
         return;
     }
     if (ins.op == 25U) {
-        const std::int64_t idx { stack.back().num };
+        const std::int64_t idx { std::get<1>(stack.back().storage()) };
         stack.pop_back();
         const VmValue list { std::move(stack.back()) };
         stack.pop_back();
-        if ((static_cast<int>(idx < 0) + static_cast<int>(static_cast<std::size_t>(idx) >= list.children.size())) != 0) {
+        if ((static_cast<int>(idx < 0) + static_cast<int>(static_cast<std::size_t>(idx) >= std::get<5>(list.storage()).size())) != 0) {
             throw std::range_error("range_error");
         }
-        stack.push_back(list.children[static_cast<std::size_t>(idx)]);
+        stack.push_back(std::get<5>(list.storage())[static_cast<std::size_t>(idx)]);
         return;
     }
     if (ins.op == 31U) {
-        const std::uint64_t rb { static_cast<std::uint64_t>(locals[ins.a].num) };
+        const std::uint64_t rb { static_cast<std::uint64_t>(std::get<1>(locals[ins.a].storage())) };
         if ((static_cast<int>((rb & 0xFFFFFFFFULL) != static_cast<std::uint64_t>(ins.b)) + static_cast<int>((rb >> 32U) == 0ULL)) != 0) {
             throw std::range_error("range_error");
         }
-        stack.push_back(locals[ins.a].children[0U]);
+        stack.push_back(std::get<5>(locals[ins.a].storage())[0U]);
         return;
     }
     if (ins.op == 24U) {
-        stack.back() = VmValue { 0, static_cast<std::int64_t>(stack.back().children.size()), 0.0, { }, { }, { } };
+        stack.back() = VmValue { VmStorage { 0, static_cast<std::int64_t>(std::get<5>(stack.back().storage()).size()), 0.0, { }, { }, { } } };
     } else if (ins.op == 28U) {
         const VmValue rec { std::move(stack.back()) };
-        stack.back() = rec.children[ins.b];
+        stack.back() = std::get<5>(rec.storage())[ins.b];
     } else if (ins.op == 30U) {
-        stack.push_back(VmValue { 3, static_cast<std::int64_t>((static_cast<std::uint64_t>(locals[ins.a].num) & 0xFFFFFFFFULL) == static_cast<std::uint64_t>(ins.b)), 0.0, { }, { }, { } });
+        stack.push_back(VmValue { VmStorage { 3, static_cast<std::int64_t>((static_cast<std::uint64_t>(std::get<1>(locals[ins.a].storage())) & 0xFFFFFFFFULL) == static_cast<std::uint64_t>(ins.b)), 0.0, { }, { }, { } } });
     } else {
-        stack.push_back(VmValue { 6 + (3 * static_cast<int>(ins.op == 26U)), 0, 0.0, { }, { }, { } });
+        stack.push_back(VmValue { VmStorage { 6 + (3 * static_cast<int>(ins.op == 26U)), 0, 0.0, { }, { }, { } } });
     }
 }
 
@@ -670,7 +677,7 @@ inline VmValue vmExecFrames(
         std::get<1>(fr) += 1U;
         if (ins.op == 0U) {
             const std::tuple<std::uint8_t, std::int64_t, std::uint64_t, std::u16string>& k { mod.consts[ins.a] };
-            stack.push_back(VmValue { static_cast<int>(std::get<0>(k)), std::get<1>(k), std::bit_cast<double>(std::get<2>(k)), std::get<3>(k), { }, { } });
+            stack.push_back(VmValue { VmStorage { static_cast<int>(std::get<0>(k)), std::get<1>(k), std::bit_cast<double>(std::get<2>(k)), std::get<3>(k), { }, { } } });
         } else if (ins.op == 1U) {
             stack.push_back(std::get<2>(fr)[ins.a]);
         } else if (ins.op == 2U) {
@@ -680,8 +687,8 @@ inline VmValue vmExecFrames(
             vmCharge(std::get<3>(state));
         } else if (ins.op == 5U) {
             std::get<1>(fr) = static_cast<std::size_t>(ins.a);
-        } else if (ins.op <= 7U) {
-            const bool isZero { stack.back().num == 0 };
+        } else if ((ins.op - 6U) <= 1U) {
+            const bool isZero { std::get<1>(stack.back().storage()) == 0 };
             const bool take { (ins.op == 6U) == isZero };
             stack.pop_back();
             std::get<1>(fr) = (static_cast<std::size_t>(!take) * std::get<1>(fr)) + (static_cast<std::size_t>(take) * static_cast<std::size_t>(ins.a));
@@ -718,7 +725,7 @@ public:
     /// Invoke one exported function with positional data and capability args.
     /// @par Satisfies
     /// REQ-WS-001-128
-    VmOutcome invoke(const std::string& fnName, std::span<const HostValue> positionalArgs, const std::map<std::string, HostCap>& capMap = { })
+    VmOutcome invoke(const std::string& fnName, std::span<const HostValue> positionalArgs, const StringMap<HostCap>& capMap = { })
     {
         const BcModule& mod { *std::get<0>(state) };
         VmOutcome res;
@@ -735,7 +742,7 @@ public:
             throw std::runtime_error("unknown exported function");
         }
         state = { &mod, true, false, 65536, { } };
-        static const std::set<std::string> kKnown { "budget_exhausted", "reentrant_call", "argument_count", "capability_trap", "range_error", "invalid_data" };
+        static const StringSet kKnown { "budget_exhausted", "reentrant_call", "argument_count", "capability_trap", "range_error", "invalid_data" };
         try {
             const std::vector<std::pair<std::uint32_t, std::uint8_t>>& params { std::get<3>(mod.funcs[fnIdx]) };
             if (positionalArgs.size() != params.size()) {
@@ -748,9 +755,9 @@ public:
                     initLoc[i] = checkHostInput(mod, std::get<3>(state), mod.types[params[i].first].first, positionalArgs[i]);
                     continue;
                 }
-                const std::string cid(positionalArgs[i].textVal.begin(), positionalArgs[i].textVal.end());
-                const std::map<std::string, HostCap>::const_iterator it { capMap.find(cid) };
-                if ((static_cast<int>(positionalArgs[i].tag != 10) + static_cast<int>(it == capMap.end())) != 0) {
+                const std::string cid(std::get<3>(positionalArgs[i].storage()).begin(), std::get<3>(positionalArgs[i].storage()).end());
+                const StringMap<HostCap>::const_iterator it { capMap.find(cid) };
+                if ((static_cast<int>(std::get<0>(positionalArgs[i].storage()) != 10) + static_cast<int>(it == capMap.end())) != 0) {
                     throw std::runtime_error("invalid_data");
                 }
                 checkHostCap(mod, std::get<3>(state), params[i].first, it->second);

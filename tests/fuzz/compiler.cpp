@@ -1,4 +1,4 @@
-#include <cstdlib>
+#include <cassert>
 #define main warspiteCommand
 #include "../../src/compiler/main.cpp"
 
@@ -74,6 +74,23 @@ std::string synthesiseModule(const uint8_t* data, size_t size)
     return out;
 }
 
+/// Check canonical string ordering without library size subtraction.
+/// @par Satisfies
+/// REQ-WS-001-090
+void checkStringOrdering()
+{
+    const compiler::StringLess less;
+    const std::string low { "z" };
+    const std::string high { "\xC3\xA9" };
+    const std::string nul { "a\0", 2U };
+    const std::string one { "a\1", 2U };
+    assert(less("a", "aa"));
+    assert(!less("aa", "a"));
+    assert(less(low, high));
+    assert(!less(high, low));
+    assert(less(nul, one));
+}
+
 /// @par Satisfies
 /// REQ-WS-001-020 REQ-WS-001-108 REQ-WS-001-091 REQ-WS-001-033
 /// REQ-WS-001-116 REQ-WS-001-117 REQ-WS-001-118 REQ-WS-001-119
@@ -82,26 +99,19 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size == 0) {
         return 0;
     }
+    checkStringOrdering();
     const std::string input(data, data + size);
-    if (translate(input) != translate(input)) {
-        std::abort();
-    }
+    assert(translate(input) == translate(input));
     compiler::BcModule rawMod;
     std::string err;
     if (compiler::decodeBytecodeModule(input, rawMod, err)
         && compiler::verifyBytecodeModule(rawMod, err)) {
-        if (compiler::encodeBytecodeModule(rawMod) != input) {
-            std::abort();
-        }
+        assert(compiler::encodeBytecodeModule(rawMod) == input);
     }
     const std::string expression = "fn f() -> int { return " + input + "; }";
-    if (translate(expression) != translate(expression)) {
-        std::abort();
-    }
+    assert(translate(expression) == translate(expression));
     const std::string structured = synthesiseModule(data, size);
-    if (translate(structured) != translate(structured)) {
-        std::abort();
-    }
+    assert(translate(structured) == translate(structured));
     return 0;
 }
 } // namespace fuzz

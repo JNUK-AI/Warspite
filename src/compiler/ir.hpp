@@ -1,8 +1,11 @@
 #pragma once
 
+#include "lexer.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -149,17 +152,28 @@ inline std::uint32_t irInternType(IrModule& mod, const std::string& typeName)
     return idx;
 }
 
+/// Intern one type and check the canonical table postcondition.
+/// @par Satisfies
+/// REQ-WS-001-113
+inline void requireIrType(IrModule& mod, const std::string& typeName)
+{
+    const std::uint32_t index { irInternType(mod, typeName) };
+    if (mod.types[index] != typeName) {
+        throw std::runtime_error("type interning failure");
+    }
+}
+
 /// Map one binary operator token to its canonical bytecode opcode (11 to 21).
 /// @par Satisfies
 /// REQ-WS-001-111
 inline std::uint8_t irBinaryOpCode(const std::string& op)
 {
-    static const std::map<std::string, std::uint8_t> kOps {
+    static const StringMap<std::uint8_t> kOps {
         { "+", 11U }, { "-", 12U }, { "*", 13U }, { "/", 14U },
         { "%", 15U }, { "<", 16U }, { "<=", 17U }, { ">", 18U },
         { ">=", 19U }, { "==", 20U }, { "!=", 21U }
     };
-    const std::map<std::string, std::uint8_t>::const_iterator found { kOps.find(op) };
+    const StringMap<std::uint8_t>::const_iterator found { kOps.find(op) };
     return (found == kOps.end()) ? static_cast<std::uint8_t>(0U) : found->second;
 }
 

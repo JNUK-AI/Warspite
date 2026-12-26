@@ -1,0 +1,184 @@
+# Runtime correctness implementation status
+
+## Baseline
+
+- Baseline commit: `bbe8393ef6910cef74951057ea9f438aa602a3e9` on `main`. The current branch maintains the complete change as one plain-message local commit; both remotes remain at the baseline.
+- Applicable specifications: `WS-000` Issue 0.16, `WS-001` Issue 0.6, and `WS-002` Issue 0.1. WS-001 adds atomic traceability clauses 69 and 70 without changing a language feature or expected runtime outcome.
+- Verification environment: Python 3.14.11, Node.js 22.23.4, Clang 22.1.8, CMake 4.3.0, original Vanguard `ef3c1d3cc999189cdcad0f1a97bc24f547ed169e`, previous reviewed Vanguard `f81ef0ce8a9d425389051c049cc62428f9fb655a`, and current reviewed Vanguard `978aa0b14c56adda93a639ea86fd8db14dc81cad`.
+- Vanguard directory: `/home/jon/Documents/Code/JNUKAi/Warspite/tools/vanguard`.
+- Existing evidence: run `434b99a4dc494e88a317cd87ea0496b1` records 401 passing conformance tests and 12 passing regression tests.
+- Historical failure: run `bde543ef38784d4db851761673d2b66e` stopped at `sysml-verify` because the then-used host `syster` digest differed from the locked digest. This is not the current blocker when the provisioned tool directory is used.
+- Locked `syster` SHA-256: `8c38a1ee63466dacdef4ed36bad4c21da5c3b8415e8f072f9497d94c5bcb3ab5`; the provisioned `build/vanguard-tools/bin/syster` matches it exactly. The older host digest `73f5125181fbfd92a3ec5fa3182bf12d068548b92e8043ae2b89833ce755a5d8` is retained only as history.
+
+## Work packages
+
+- [x] WP-01 Baseline — existing evidence and host tool mismatches are recorded above; a clean reproducible run remains a WP-10 blocker.
+- [x] WP-02 Backend equivalence harness — the record-cursor regression detects intentional divergence.
+- [x] WP-03 Structural equality — cursor equality and composite input reconstruction pass targeted regressions.
+- [x] WP-04 Runtime type refactoring — `POP`, declaration checks, typed flow, calls, and composite verification pass adverse and integrated regressions.
+- [x] WP-05 Runtime value abstraction — private `VmStorage` tuple and one-argument construction isolate all direct field dependencies; nine requirement traces remain.
+- [x] WP-06 Immutable storage migration — const-only consumer storage, whole-value mutation, compile-time immutability regression, and deep-copy ownership regressions pass.
+- [x] WP-07 Resource accounting audit — 67 appended exact-charge cases pass on both backends; permanent logical truth-table and zero-budget short-circuit regressions also pass.
+- [x] WP-08 Generated differential testing — deterministic independent-oracle corpora pass Smoke 100, Standard 1,000, Extended 10,000, and Release 100,000 with full value/category/budget/transcript comparisons.
+- [x] WP-09 Performance regression coverage — native three-target smoke metrics, mocked full-profile logic and reports, logarithmic map probes, independent mutation storage, and 2,000-level iterative equality pass. The provisioned TypeScript bundle is present and the benchmark gates pass; no full four-target release run is claimed.
+- [ ] WP-10 Verification and standards alignment — implementation and focused evidence are complete. Complete root conformance remains blocked by the host libstdc++ sanitiser incompatibility and the open human-review hold; earlier `syster` and TypeScript blockers are resolved by `build/vanguard-tools`.
+- [ ] WP-11 Strict Vanguard adoption (`f81ef0c`, with reviewed update `978aa0b`) — implementation and available evidence are complete; final verification remains blocked by the reproduced host libstdc++ `shared_ptr` unsigned-wrap finding and the open human review. The dropped-key defect is fixed in Vanguard `978aa0b`.
+- [x] WP-12 Review Vanguard `978aa0b`, the SVG accessibility policy, the README, and the Victorios graphic style — completed; the former dropped-key defect is fixed in this revision.
+- [x] WP-13 Opt in to SVG accessibility checking and correct every finding without waivers — the registered diagrams pass the direct auditor and the actual CTest gate with two checks.
+- [x] WP-14 Improve first-time README comprehension with loosely style-matched graphics and concise text — completed with two accessible SVGs and a reduced quick-start-first structure.
+- [x] WP-15 Repeat applicable verification and record the new revision, evidence, and remaining blockers — available evidence is recorded below; external blockers remain with WP-10 and WP-11.
+- [x] WP-16 Move `WS-001-REVIEW.md` into `docs/reviews` and preserve its local links.
+- [x] WP-17 Run focused documentation and repository verification after the review move.
+- [x] WP-18 Correct SysML orphan, component traceability, leaf fan-out, and stale observation records — the provisioned audit now reports 108 requirements, 450 traced symbols, zero orphans, and no component or fan-out violations.
+- [ ] WP-19 Rerun pre-push verification and push the corrected commit to `origin` and `github` without attribution trailers — every gate except `compiler_sanitisers` passes; the push remains blocked by the independently reproduced host libstdc++ finding.
+
+The packages follow the execution-order table. Runtime type refactoring and runtime value abstraction are separate packages, and final verification is distinct.
+
+## Confirmed defects
+
+- `D01`: `vmEq` charged every sibling before inspection and visited siblings in reverse order.
+- `D02`: `vmEq` charged two units per map entry instead of one.
+- `D03`: `vmEq` charged zero units for unit-variant union steps.
+- `D04`: `POP` executed as a conditional jump and could repeat until budget exhaustion.
+- `D05`: the verifier accepted `EQ` on `f64`; execution compared the unused integer payload.
+- `D06`: the verifier accepted out-of-range `GET_FIELD` and cyclic declarations.
+- `D07`: composite input reconstruction used a global value count and malformed records with multiple composite fields.
+- `D08`: flow verification lacked stack typing, local assignment, exact returns, call signatures, composite counts, and payload checks. The pre-correction host probe aborted on an out-of-bounds type access; initial probes also accepted invalid `POP`, `f64` equality, `GET_FIELD`, and cyclic modules.
+- `D09`: bytecode lowering for `&&` and `||` evaluated the right operand unconditionally and produced the wrong constant. WP-07 reproduced wrong truth values and charging for skipped work; JavaScript matched the standard.
+- `D10`: canonical outcome JSON emits positional `f0`, `f1` record field names instead of declared names. The strengthened WP-08 Smoke corpus reproduces the mismatch at generated case 7; the emitted record cannot round-trip through the declared-type request decoder.
+- `D11`: the request parser accepted malformed JSON numbers including `1e`, `1.2.3`, `+`, `-`, `.5`, `5.`, `01`, and `1-2`.
+- `D12`: escaped UTF-16 surrogate pairs were encoded independently as CESU-8 and valid pair input failed strict UTF-8 decoding.
+- `D13`: `f64` outcome encoding used six decimal places and did not round-trip small, precise, or subnormal values.
+- `D14`: runner argument decoding preceded the arity check, allowing a malformed extra argument to mask `argument_count`.
+- `D15`: byte `hex` fields accepted non-string JSON values.
+- `D16`: outcome strings emitted raw control bytes and could produce invalid JSON transcripts.
+- `D17`: generated JavaScript list checks accepted extra symbol, named, and non-enumerable own keys.
+- `D18`: WP-09 benchmark processes bypassed the observed-process audit, and report generation indirectly launched `uname`.
+- `D19`: sixteen calls discarded status or value results through void casts. The updated Vanguard lexical checker identified them even though the former Vanguard `f81ef0c` CTest configuration dropped the two new option keys; Vanguard `978aa0b` resolves that configuration defect.
+- `D20`: libstdc++ ordered-string comparison performed unsigned size subtraction in `isLowerName`, `isReservedTypeName`, and `binaryPrecedence`, stopping the new unsigned-overflow fuzz profile.
+- `D21`: lexer diagnostics and suffix checks used library operations with intentional unsigned wrap (`rfind`, `npos` subtraction, and short-suffix `compare`). JSON literal suffix checks had the same comparison pattern.
+- `D22`: `flowScalar` used a vector fill constructor whose libstdc++ initialisation loop post-decremented zero.
+- `D23`: the JSON file decomposition left `vm_out_json.hpp` orphaned, assigned REQ-WS-001-108/115 to the wrong components, and exceeded the ten-symbol leaf limit for REQ-WS-001-129/130/131.
+- `D24`: expanded WS-000 regression cases retained stale observation sequences and sanitiser digest inputs in the current verification register.
+- `D25`: the new benchmark missing-TypeScript assertion depended on the host tool directory instead of isolating its fixture, so it failed only when the correct provisioned bundle was present.
+- The budget-reset ordering text differs from the VM reset position, but WS-001 defines no alternative `budget_used` for `argument_count`; observable behaviour remains unchanged pending standards review.
+
+## Corrected defects
+
+- `D01`, `D02`, `D03`: ascending index-cursor equality stops at the first mismatch with the specified charges.
+- `D04`: `POP` now discards one value through the ALU dispatcher; the valid regression returns `7` with one consumed unit.
+- `D05`, `D06`, `D08`: canonical type and flag checks, declaration ordering, opcode bounds, exact stack flow, local assignment, composite metadata, call signatures, capability confinement, and variant refinement are verified before execution.
+- `D07`: pending input nodes store their base index and immediate-child count. The reconstruction probe returns two correct lists with five validation units.
+- `D09`: logical lowering now conditionally selects the right operand, emits the correct short-circuit constant on the left path, and joins both paths with a boolean stack result. IR kind 9 is `&&` and kind 10 is `||`; opcode 7 jumps on nonzero and opcode 6 on zero.
+- `D10`: `src/compiler/vm_out_json.hpp` now carries module and declared-type context through iterative outcome encoding. Record fields use declared names at every depth, and capability transcript types are recovered from call declarations. Nested outcome and transcript round-trip regressions pass.
+- `D11`, `D12`: `src/compiler/vm_json_parse.hpp` now applies the JSON number grammar, checks complete numeric conversion, and combines valid surrogate pairs. The iterative depth and delimiter checks are preserved.
+- `D13`, `D16`: outcome scalars use active-tag formatting, shortest round-trip binary64 tokens, positive-zero normalisation, and escaping for every JSON control byte.
+- `D14`: `execJsonArity` invokes the VM with the original argument count before any payload decoding. Existing zero `budget_used` behaviour is pinned.
+- `D15`: byte hex input must be a JSON string; odd and non-hex strings retain their existing parse-failure path.
+- `D17`: generated JavaScript list shape checks require exactly the array indices plus `length` in `Reflect.ownKeys`.
+- `D18`: the observed runner now tracks real cold-start compiler launches, distinguishes performance Node calls from assertion modules, and reports platform fields without indirect process launches.
+- `D19`: every discarded result is now inspected. Defensive failures use the existing lexer error paths or explicit exceptions; valid compiler output is unchanged. `requireIntrinsic` keeps `lowerIrUpper` within the complexity limit.
+- `D20`: `StringLess` preserves `std::string::compare` byte and length ordering with `char_traits::compare` plus a direct size comparison. `StringMap` and `StringSet` are used consistently at all ordered-string container sites; the fixed two-character token set uses linear equality.
+- `D21`: lexer diagnostics use a bounded reverse scan and explicit column calculation. Lexer and JSON suffix checks use `string_view` equality, which preserves the accepted inputs and diagnostic text.
+- `D22`: `flowScalar` constructs its at-most-two operand strings through a range constructor. Build, format, code-standards, coverage, and the 20 Python tests pass after this correction.
+- `D23`: REQ-WS-001-108/115 regained their semantic components. Atomic REQ-WS-001-132 and REQ-WS-001-133 now own the nine JSON scanner helpers and five host-output helpers respectively, with coordinated standard, model, register, inventory, and executable-test traces.
+- `D24`: the current WS-000 register now records every expanded coverage, Doxygen, sanitiser, and format observation. All 373 WS-000 tests and the complete SMT proof pass.
+- `D25`: the benchmark missing-tool case now mocks an empty tools directory; its expected `RuntimeError`, successful compile, and cold-start timeout checks pass with and without the provisioned bundle.
+- The complete host sanitiser stage remains blocked by a separate libstdc++ `shared_ptr` reference-count decrement in `ext/atomicity.h`; no ownership rewrite or sanitiser suppression was introduced.
+
+## Regression tests added
+
+- `tests/host/compiler.cpp` checks exact list, record, union, and map equality results and charges.
+- `tests/host/vm_verifier.hpp` checks valid `POP`, empty `POP`, opcode 35, stack depth and types, local assignment, returns, equality flags, composite counts, nested cycles, map keys, type depth, tag refinement, stack merges, intrinsic signatures, and capability confinement.
+- `tests/warspite_vm.py` adds matching JavaScript and VM record-cursor boundary calls at pad lengths 65523 and 65524.
+- `verification/ws000-register.json` appends the two reviewed Node assertion records without changing earlier records.
+- `models/sysml/warspite_verification.sysml` names the adverse tests and deliberately maps REQ-WS-001-119 to `src/compiler/bc_flow.hpp`.
+- The proposed SMT edit was blocked by session policy and was not applied.
+- WP-05 migrated 80 construction sites and 333 direct field accesses to `VmStorage`/`std::get`. `JsonValue.children` accesses remain unchanged. Build, 20 Python tests, coverage, format, module-DAG, and clean-code gates pass after the migration.
+- WP-06 added `checkVmStorage` and a const-access `static_assert`. The runtime ownership test passed before the fix; the static assertion failed before the mutable accessor was removed. Final build, 20 Python tests, coverage, format, module-DAG, and clean-code gates pass. Production REQ-WS-001-120 traces total eight, plus one test trace.
+- WP-07 appends 67 independently derived exact-charge cases without changing the original 23. Test-only JavaScript instrumentation reads the existing private counter; production output is unchanged. `checkVmLogicalLowering` covers both operators' truth tables, skipped charges, and required right-operand traps at zero remaining budget.
+- WP-08 adds `tests/warspite_gen.py` and `tests/warspite_oracle.py`, registered in `verification/inventory.toml`. Counter-based deterministic cases cover scalar, collection, UTF, map, record, capability, logical, and periodic large-budget families with independent value/category/budget/transcript expectations. All four profiles pass, including Release 100,000 in 44.141 s. Full composite comparisons exposed D10 and now pass after its correction.
+- D10 adds `checkVmOutcomeRecordCodec`, covering declared names, nested outcome round trips, capability transcript argument/return round trips, and rejection of an undeclared record type. `src/compiler/vm_out_json.hpp` is registered in the inventory.
+- WP-09 adds `checkVmMapComplexity` and `checkVmDeepEquality`, real native smoke measurements for `ws_js`/`ws_bc`/`js`, deterministic full-profile tests, adverse metric tests, and synthetic full-report tests. A global allocation-counter approach was rejected by MISRA and removed without suppressions; allocation evidence uses independent storage and per-process RSS instead.
+- WP-10 adds `tests/warspite_boundary.py` and `checkVmJsonBoundaries`. The pre-correction VM run recorded 13 failures and 3 errors across D11–D16; the JavaScript collection test recorded a missing expected exception for D17. The same VM test and host coverage suite pass after correction. Additional host cases cover wrong arity and adverse runner envelopes.
+- WP-11 converts the four deterministic fuzz checks to active equality assertions and adds `checkStringOrdering` for prefix length, embedded NUL, and high-bit UTF-8 ordering. The updated fuzz target completes 5,000 runs with the stateful differential policy enabled.
+
+## Verification commands and results
+
+- `cmake --build build`: passed after the verifier split.
+- `python3 -m unittest test_warspite test_foundations -v`: 20 tests passed after the final verifier changes.
+- CTest `host_coverage_check`: passed, including the expanded adverse suite and per-file coverage thresholds.
+- CTest `code_standards_check`: passed with `cpp=20` and zero findings.
+- CTest `webkit_format_check`: passed.
+- CTest `module_dag_check`: passed.
+- CTest `host_sanitisers_and_fuzz_check`: passed with ASan, UBSan, and libFuzzer after WP-04, WP-07 (45.81 s), WP-08 (85.45 s), and WP-09 (86.20 s).
+- `WARSPITE_TEST_PROFILE=Release python3 -m unittest test_foundations.Foundations.test_06_bytecode_vm -v`: passed all 100,000 generated cases in 44.141 s. Smoke, Standard, and Extended also pass with full composite comparisons.
+- Historical WP-09 `python3 -m unittest test_benchmarks -v`: native three-target smoke and synthetic profile/report tests passed. At that checkpoint, actual TypeScript and full four-target measurement were blocked by the missing pinned bundle; this was not recorded as a real full run. The provisioned bundle and latest benchmark gates are recorded above.
+- `python3 -m verification.standard --check`: passed with 408 linked tests.
+- Observed register reconciliation: actual output records 408 tests, 231 launches, 10 updated generated-module digests, and three new collection assertions. The follow-up observed run passes membership, digest, module, and launch comparisons; only two TypeScript errors and one TypeScript-dependent CLI failure remain.
+- Root run `db4e37a3ae104c5c8d230ab606de7ce1`: STE100 passed with 86 files and 4,118 sentences; format, Doxygen, code standards, coverage, and sanitisers all passed. Doxygen measured 135 HTML files, 47 XML files, and 416 documented declarations. The run stopped only at the known `syster` mismatch. Earlier run `1e9c715b0ff0426bbc4cc6561bf8d3e5` recorded a transient Doxygen AST capture failure under memory pressure; the exact Clang stream and the archived pre-change stream were independently validated as JSON.
+- Final Release profile after D11–D18: all 100,000 generated cases passed in 46.396 s.
+- WP-11 measured independent totals: format 22 files; code standards python=50, cpp=22; Doxygen 137 HTML files, 48 XML files, 421 declarations; coverage lines 4734/4978 (95.1%), functions 314/314 (100.0%), branches 6694/11681 (57.3%); STE100 86 files and 4,139 sentences.
+- CTest `sysml_verify`: blocked before traceability by the known `syster` SHA-256 mismatch.
+- Final normal root run `72382f4be0114599a37b04a476021a14`: standard, STE100, regression, configure, compile, and symbols completed; format, Doxygen, code standards, coverage, and sanitisers all returned 0. The run stopped at `sysml-verify` on the external digest mismatch.
+- Final sanitised-profile root run `9ae52b8da84545d9923c5ac1ad6af188`: the same independent gates returned 0. It stopped at `sysml-verify` after `symbols`; `instrument`, `rebuild`, and the sanitised conformance stage were not reached.
+- Final `python3 -m unittest test_warspite test_foundations -v`: 20 tests passed in 9.686 s. Final static inventory check passed with 408 linked tests, and `git diff --check` passed.
+- WP-11 build, WebKit format, module DAG, code standards, STE100, and host coverage pass after the string-ordering corrections. Code standards reports `python=50, cpp=22, cpp23_exemptions=0, findings=0`; the direct updated void-cast and ceiling-division checkers report `checked=22 findings=0`.
+- WP-11 `host_sanitisers_and_fuzz_check` passes the complete 5,000-run stateful fuzz stage and builds the host suite. The host run stops in libstdc++ `ext/atomicity.h:120` during `shared_ptr` destruction from `buildScriptedCap`; the gate therefore remains failed and is not recorded as a pass.
+- WP-11 `test_matrix_check` passes format-independent draft gates but retains the TypeScript-dependent `test_06_cli_and_transcripts` failure. The pinned directory `tools/vanguard/.cache/verify-tools/typescript/lib` is still absent. The final matrix rerun passes `draft_unit` (373 checks), `draft_smoke`, `draft_integration` (12 checks), and `draft_system` (2 checks), with no additional failure.
+- WP-11 repeated `python3 -m unittest test_warspite test_foundations -v`: 20 tests passed in 10.823 s. Static inventory passed with 408 linked tests. A standalone Doxygen CTest invocation had no generated HTML and is not valid evidence; Doxygen will be measured in the root run.
+- WP-11 Release profile: all 100,000 generated cases passed in 30.787 s with seed `0x5eed0802`; smaller profiles remain prefixes of the Release corpus.
+- WP-11 normal root run `2348daa10f974be69c56bdf83cbe3432`: standard, STE100, regression, configure, compile, and symbols completed; format, Doxygen, code standards, and coverage returned 0. The main sequence stopped at `sysml-verify` on the unchanged external digest mismatch, and the independent sanitiser gate returned 1 at the libstdc++ `shared_ptr` finding.
+- WP-11 sanitised-profile root run `104a95a6f8fe4be089372a52a9f9337e`: the same independent gates returned 0 except sanitisers, which returned 1. It stopped at `sysml-verify` after `symbols`; `instrument`, `rebuild`, and sanitised conformance were not reached.
+- WP-11 observed suite `build/verification/observed-wp11.log`: 408 tests ran in 34.373 s with only the known TypeScript failure and two errors. Build-local reconciliation reported `tests=408 launches=231 modules=10 scripts=10 problems=0`; all available evidence matches the register, and only the TypeScript-dependent module/script is absent.
+- Final WP-11 normal root run `e7a3b8b8fec84da3aad84a8ee9089fa9` and sanitised-profile run `aa66ea7803ca4562bf5406c827b8cdf0` confirm the same results after the evidence-runner changes: format, Doxygen, code standards, and coverage return 0; sanitisers returns 1; both main sequences stop at `sysml-verify`. The sanitised profile does not reach `instrument`, `rebuild`, or sanitised conformance.
+- Final observed suite `build/verification/observed-wp11-final.log`: 408 tests ran in 33.258 s with only the known TypeScript failure and two errors. Final reconciliation again reports `tests=408 launches=231 modules=10 scripts=10 problems=0`.
+- WP-12 reviewed Vanguard `978aa0b14c56adda93a639ea86fd8db14dc81cad`, including its verification rules, coding standards, R5.1 gates, and SVG accessibility policy. The resolver now retains both `forbid_void_cast_calls` and `forbid_overflow_prone_ceil_div`; the former dropped-key defect is resolved without patching the submodule.
+- WP-13 registered `docs/assets/warspite-backends.svg` and `docs/assets/warspite-verification.svg`, enabled `accessibility_svg_diagrams`, and mirrored that reviewed gate in `verification/ws000_audit.py`. An intentional empty-graphics run failed with `matched zero SVG files`, proving the gate active. The direct auditor subsequently reported `issues=0` for both diagrams, and the actual CTest matrix reported `[PASS] TEST [accessibility] accessibility_svg_diagrams (2 checks, 0.003 s, 0 kB RSS)` before stopping at the known TypeScript-dependent benchmark gate.
+- WP-13 isolated-fixture regression `python3 -m unittest test_ws000.Rules.test_15_p01 -v` passed after copying `docs/assets` into the fixture. The SVG inventory entries and inventory checks remain intact.
+- WP-14 reduced `README.md` from 137 lines, 2,130 words, and 18,089 bytes to 133 lines, 909 words, and 7,263 bytes. It now leads with Quick Start, uses two Victorios-inspired accessible SVGs, and retains the normative-document links. The local link check found 26 links with only the generated `build/verification/traceability_matrix.md` absent because `syster` verification is blocked.
+- WP-15 normal root run `3e8ba5cbceef4066a074e6602feb9f6e` on Vanguard `978aa0b`: standard, STE100, regression, configure, compile, and symbols passed; independent format, Doxygen, code-standards, and coverage checks returned 0; sanitisers returned 1 at the known libstdc++ `shared_ptr` unsigned-overflow finding. The main sequence stopped at `sysml-verify` on the unchanged external digest mismatch.
+- WP-15 sanitised-profile root run `f60631d91c1e4bd7ad0fe794925c9f45` produced the same independent gate results and stopped at `sysml-verify` after `symbols`. It did not reach `instrument`, `rebuild`, or sanitised conformance. The complete 5,000-run stateful fuzz target passed in both root runs; the host sanitiser suite remains blocked by libstdc++ `ext/atomicity.h:120`.
+- Final focused WP-15 checks passed after the status update: both SVG audits reported `issues=0`; the standard inventory checked 408 linked tests; CTest passed `webkit_format_check`, `ste100_style_check`, `module_dag_check`, and `code_standards_check`; `cmake --build build -j2` built the current target; and `git diff --check` passed.
+- At the WP-15 checkpoint, complete root conformance could not be claimed while the external `syster` mismatch remained. CTest-relative Doxygen paths did not provide valid evidence. The later provisioned-tool evidence is recorded above.
+- At the WP-15 checkpoint, the four-target benchmark was blocked because pinned TypeScript was absent from the old tool directory. The correct `build/vanguard-tools` bundle is now present and the latest benchmark gates pass; no full release run is claimed.
+
+### WP-18/WP-19 push-gate evidence
+
+- Managed root pre-push process `process-d63534a7dc66-eb855b5b170d5bcb3cc6243f` used `VANGUARD_DIR=tools/vanguard` and `VANGUARD_TOOLS_DIR=build/vanguard-tools`. All four tool pins passed. SysML validation passed eight files; normative references covered 108 requirements; the zero-orphan audit checked 27 files and 450 symbols with no component, binding, or fan-out violation.
+- The same process passed all 19 SMT scripts, including `verification/smt/ws000.py` in 140.54 s, and all 373 WS-000 tests. It passed the SVG gate, benchmark coverage and system gates with 15 checks each, benchmark runtime smoke, compiler system with 20 checks, compiler CTest, and compiler coverage with 18 checks.
+- The only failed pre-push gate was `compiler_sanitisers`: the host suite stopped at GCC 16 libstdc++ `ext/atomicity.h:120` with unsigned overflow `2 + 4294967295`. The process exited `1`; neither remote was updated.
+- A minimal build-local `std::make_shared` probe compiled with the same Clang 22 and `-fsanitize=address,undefined,unsigned-integer-overflow -fno-sanitize-recover=all` flags failed with the identical header, expression, and summary. This isolates the remaining failure to the host standard-library/sanitiser combination rather than Warspite ownership.
+- After the corrections, `python3 -m verification.standard --check` passed with 408 linked tests; the four focused CTest gates passed; both SVG audits reported `issues=0`; `cmake --build build -j2` and `git diff --check` passed. The benchmark compile/timeout regression passed in both host and provisioned-tool environments.
+- The latest complete normal and sanitised root profiles have not been rerun after WP-18/WP-19. Earlier root-run statements above are historical evidence, not a current release claim.
+
+## Implementation decisions
+
+- The normative specifications remain authoritative; no language feature or expected outcome changed.
+- WS-001 clauses 69 and 70 are an atomic traceability decomposition of existing JSON parser and canonical-output behaviour. Existing requirement sentences and criterion text remain unchanged; the new leaves have independent owners, outputs, criteria, model traces, register entries, and executable test coverage.
+- Flow stack types use canonical type names rather than table indices. This preserves exact typing without requiring new type-table entries or changing canonical bytecode.
+- REQ-WS-001-119 has a deliberate `bc_flow.hpp` component so each source file remains below 800 lines and each leaf remains within ten implementation symbols. REQ-WS-001-117/118 remain in `bc_verify.hpp`.
+- No waiver, `clean-allow`, expected-output change, or coverage reduction was used.
+- The ambiguous budget-reset behaviour will not change without standards review.
+- WP-05 uses a one-argument `VmStorage` constructor because six constructor parameters would violate CC-002. The nine traced symbols are the alias, class, field, two constructors, two accessors, and two factories.
+- WP-06 retains acyclic C++ value storage and deep copies. Consumers receive only const storage; mutations use local tuples/vectors before whole-value construction. No shared-pointer or copy-on-write semantics are introduced.
+- Boundary review resolved the earlier leads: dirty direct `HostValue` fields, non-canonical boolean payloads, and odd map child counts are not reachable through the normative JSON interface; identifier byte conversion and output passthrough did not establish a spec violation. Invalid-map validation order matches JavaScript and WS-001. These paths were not changed without executable evidence.
+- The JSON parser is separated into `src/compiler/vm_json_parse.hpp` to keep every source file below 800 lines. New files are registered in `verification/inventory.toml` and the 86-file language inventory.
+- Observed diagnostics emit actual `WS-EXEC` data before the same mandatory membership and launch checks. A failing run cannot become release evidence. Register updates come only from measured output; missing TypeScript module evidence is preserved rather than replaced with null.
+- Read-only audits reported possible boundary-canonicality, argument-count budget ordering, generated-test, request-parser, and benchmark gaps. Confirmed items are recorded as D11–D18 above; unconfirmed items remain unchanged. The earlier claimed WS-001 register gap was refuted; the current coordinated register now contains entries through REQ-WS-001-133.
+- WP-11 reviewed Vanguard `f81ef0ce8a9d425389051c049cc62428f9fb655a` and enabled every applicable new policy without changing normative clauses. No BMC mutator claim is made because no BMC harness exists.
+- Vanguard `f81ef0c` omitted `forbid_void_cast_calls` and `forbid_overflow_prone_ceil_div` while resolving its configuration. Review of `978aa0b` confirmed that both keys are now retained. The shared submodule was not patched, and the former direct-checker evidence is retained as history rather than as a current workaround.
+- `StringLess` compares the common byte prefix with `char_traits::compare` and compares lengths directly. This is equivalent to canonical `std::string` ordering, including embedded NUL and high-bit bytes, but does not perform unsigned size subtraction. No sanitiser ignorelist, waiver, or expected-output change was used.
+- After deliberate review of the independent root logs, the evidence inventory pins now record 421 Doxygen declarations and coverage denominators 4978/314/11681. Regression tests accept the new measured evidence and reject both the previous 416/4951 evidence and the older stale cases; all coverage thresholds remain unchanged.
+- `valid_sanitiser_run` now requires Vanguard’s stateful differential policy line as well as both complete executions. Positive, missing-policy, stale-seed, skipped-build, and contradictory-diagnostic regressions pass; the shared synthetic fixture includes the new line.
+
+## Outstanding blockers
+
+- The host Clang 22/GCC 16 libstdc++ combination reports unsigned overflow in `ext/atomicity.h:120` during an ordinary `std::make_shared` destruction. The minimal independent probe reproduces the same failure, so this is a toolchain/policy blocker rather than a confirmed Warspite defect.
+- The WS-000 Issue 0.16 review records an open human-review hold for WS-001.
+- Both remotes remain at `bbe8393ef6910cef74951057ea9f438aa602a3e9`; no push has succeeded. The pre-push hook must not be bypassed.
+- The latest complete normal and sanitised root profiles remain to be rerun after the WP-18/WP-19 corrections. No release or full four-target completion is claimed.
+
+## Next executable action
+
+Use a reviewed canonical CI toolchain that resolves the libstdc++ unsigned-overflow incompatibility, or obtain an explicit platform-review decision; do not add a suppression or rewrite ownership to hide it. Keep the corrected changes in the existing plain-message local commit, rerun the complete root profiles and pre-push gate, then push separately to `origin` and `github` and verify all three refs. Preserve the open human-review hold. No completion or release approval is recorded.

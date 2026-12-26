@@ -1,7 +1,9 @@
 """Adverse, parity, statistics, and command line tests for WS-002 Issue 0.1."""
+import contextlib
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -11,6 +13,31 @@ import unittest
 from unittest import mock
 
 from verification.driver import ASSERTIONS
+
+
+def _fake_warm_raw(task, target, artefact, spec):
+    """Return deterministic raw warm timings with distinct warm-up and retained samples."""
+    w, n = spec['w_warm'], spec['n_warm']
+    warm = [10 ** 9 + i for i in range(w)]
+    singles = warm + [100 + i for i in range(n)]
+    directs = None if target == 'ws_bc' else warm + [10 + i for i in range(n)]
+    compiles = [20, 30, 40] if target == 'ts' else None
+    return {'singles': singles, 'larges': [50, 51, 52], 'directs': directs, 'compiles': compiles}
+
+
+def _profile_stack(**samplers):
+    """Build an ExitStack patching runtime samplers with defaults for profile tests."""
+    from benchmarks import runtime
+    defaults = {'measure_compile': {'return_value': (100, b'art')},
+                '_cold_sample': {'return_value': (200, 1024, True)},
+                '_warm_raw': {'side_effect': _fake_warm_raw}}
+    defaults.update(samplers)
+    stack = contextlib.ExitStack()
+    stack.enter_context(mock.patch.object(runtime, 'verify_typescript_toolchain',
+                                         return_value={'version': '5.8.3'}))
+    for name, kwargs in defaults.items():
+        stack.enter_context(mock.patch.object(runtime, name, **kwargs))
+    return stack
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -197,18 +224,16 @@ class BenchmarkTests(unittest.TestCase):
         with mock.patch('benchmarks.runtime.subprocess.Popen', return_value=fake_proc), \
                 mock.patch('benchmarks.runtime.os.wait4', return_value=(1234, 0, rusage)), \
                 mock.patch('benchmarks.runtime.os.waitstatus_to_exitcode', return_value=0):
-            cold_ns, rss_kb = measure_cold_start(['node', '-e', '1'], b'in')
-            self.assertTrue(cold_ns > 0 and rss_kb > 0)
+            cold_ns, rss_kb, out = measure_cold_start(['node', '-e', '1'], b'in')
+            self.assertTrue(cold_ns > 0 and rss_kb > 0 and out == b'1')
         with mock.patch('benchmarks.runtime.subprocess.Popen', return_value=mock.Mock(pid=1, stdin=io.BytesIO(), stdout=io.BytesIO(b''), stderr=io.BytesIO(b''))), \
                 mock.patch('benchmarks.runtime.os.wait4', return_value=(1, 1, rusage)), \
                 mock.patch('benchmarks.runtime.os.waitstatus_to_exitcode', return_value=1):
             with self.assertRaises(RuntimeError):
                 measure_cold_start(['node', '-e', '1'], b'')
-        with mock.patch('benchmarks.runtime.measure_compile', return_value=(100, b'bc')), \
-                mock.patch('benchmarks.runtime.measure_cold_start', return_value=(200, 1024)):
+        with _profile_stack():
             smoke = measure_warm_profile('ci-smoke')
-            full = measure_warm_profile('full')
-            self.assertEqual((smoke['profile'], full['profile'], len(smoke['records'])), ('ci-smoke', 'full', 8))
+            self.assertEqual((smoke['profile'], len(smoke['records'])), ('ci-smoke', 8))
 
     def test_06_cli_and_transcripts(self):
         """REQ-WS-002-014 REQ-WS-002-015 REQ-WS-002-016"""
@@ -284,6 +309,235 @@ class BenchmarkTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_transcript_file(bad_path)
             self.assertFalse(os.path.exists(Path(tmp) / 'missing.jsonl'))
+
+
+    def test_09_runtime_profile_full(self):
+        """REQ-WS-002-012 REQ-WS-002-013"""
+        from benchmarks import runtime
+        from benchmarks.runtime import compute_batch_slope, compute_quantiles, measure_warm_profile
+
+        counter = [0]
+
+        def fake_cold(task, target, artefact):
+            counter[0] += 1
+            return 200 + counter[0], 1000 + counter[0], True
+
+        def fake_compile(source, target):
+            return 100, ('artefact:' + target).encode('utf-8')
+
+        with mock.patch.object(runtime, 'verify_typescript_toolchain', return_value={'version': '5.8.3'}), \
+                mock.patch.object(runtime, 'measure_compile', side_effect=fake_compile) as m_compile, \
+                mock.patch.object(runtime, '_cold_sample', side_effect=fake_cold) as m_cold, \
+                mock.patch.object(runtime, '_warm_raw', side_effect=_fake_warm_raw) as m_warm, \
+                mock.patch.object(runtime, 'compute_quantiles', wraps=compute_quantiles) as m_q, \
+                mock.patch.object(runtime, 'compute_batch_slope', wraps=compute_batch_slope) as m_slope:
+            full = measure_warm_profile('full')
+        records = full['records']
+        self.assertEqual((full['profile'], len(records)), ('full', 48))
+        self.assertEqual((full['n_cold'], full['w_warm'], full['n_warm']), (15, 200, 2000))
+        self.assertEqual({r['task_id'] for r in records}, {f'T{i:02d}' for i in range(1, 13)})
+        self.assertEqual((m_compile.call_count, m_cold.call_count, m_warm.call_count), (48, 720, 48))
+        specs = {(c.args[3]['n_cold'], c.args[3]['w_warm'], c.args[3]['n_warm']) for c in m_warm.call_args_list}
+        self.assertEqual(specs, {(15, 200, 2000)})
+        retained = [100 + i for i in range(2000)]
+        self.assertTrue(any(c.args[0] == retained for c in m_q.call_args_list))
+        self.assertTrue(any(c.args == (1099, 51, 2000) for c in m_slope.call_args_list))
+        rec = next(r for r in records if r['task_id'] == 'T01' and r['target'] == 'ws_js')
+        self.assertEqual(rec['warm_quantiles_ns'], compute_quantiles(retained))
+        self.assertEqual(rec['warm_batch_per_call_ns'], 0)
+        self.assertEqual(rec['warm_inproc_ns'], compute_quantiles([10 + i for i in range(2000)])['p50'])
+        self.assertEqual(rec['artefact_bytes'], len(b'artefact:ws_js'))
+        self.assertEqual(rec['cold_quantiles_ns']['max'] - rec['cold_quantiles_ns']['min'], 14)
+        base = {'task_id', 'target', 'compile_ns', 'artefact_bytes', 'cold_start_ns', 'cold_quantiles_ns',
+                'peak_rss_kb', 'warm_quantiles_ns', 'warm_batch_quantiles_ns', 'warm_batch_per_call_ns',
+                'output_equal'}
+        self.assertEqual(set(rec), base | {'warm_inproc_ns'})
+        ts_rec = next(r for r in records if r['target'] == 'ts')
+        bc_rec = next(r for r in records if r['target'] == 'ws_bc')
+        self.assertEqual(ts_rec['compile_inproc_ns'], 30)
+        self.assertEqual(set(ts_rec), base | {'warm_inproc_ns', 'compile_inproc_ns'})
+        self.assertEqual((set(bc_rec) == base, 'warm_inproc_ns' in bc_rec), (True, False))
+        self.assertTrue(all(r['output_equal'] for r in records))
+
+    def test_10_runtime_profile_adverse(self):
+        """REQ-WS-002-012 REQ-WS-002-013"""
+        from benchmarks.runtime import measure_warm_profile
+
+        def expect_error(**samplers):
+            with _profile_stack(**samplers):
+                with self.assertRaises(RuntimeError):
+                    measure_warm_profile('ci-smoke')
+
+        with self.assertRaises(ValueError):
+            measure_warm_profile('bogus')
+        good = {'_warm_raw': {'side_effect': _fake_warm_raw}}
+        expect_error(_cold_sample={'return_value': (200, 1024, False)}, **good)
+        expect_error(measure_compile={'return_value': (100, b'')}, **good)
+        expect_error(_cold_sample={'return_value': (200, 0, True)}, **good)
+        expect_error(measure_compile={'return_value': (0, b'art')}, **good)
+
+        def zero_warm(task, target, artefact, spec):
+            raw = _fake_warm_raw(task, target, artefact, spec)
+            raw['singles'][1] = 0
+            return raw
+
+        expect_error(_warm_raw={'side_effect': zero_warm})
+
+
+    def test_11_runtime_value_decoding(self):
+        """REQ-WS-002-011 REQ-WS-002-012"""
+        from benchmarks.runtime import _cold_output_equal, _decode_tagged
+
+        self.assertEqual(_decode_tagged({'t': 'int', 'v': 7}), 7)
+        self.assertEqual(_decode_tagged({'t': 'i64', 'v': '10'}), 10)
+        self.assertEqual(_decode_tagged({'t': 'f64', 'v': 1.5}), 1.5)
+        self.assertTrue(math.isnan(_decode_tagged({'t': 'f64', 'v': 'NaN'})))
+        self.assertEqual(_decode_tagged({'t': 'f64', 'v': 'Infinity'}), float('inf'))
+        self.assertEqual(_decode_tagged({'t': 'f64', 'v': '1.000000'}), 1.0)
+        self.assertEqual(_decode_tagged({'t': 'bool', 'v': True}), True)
+        self.assertEqual(_decode_tagged({'t': 'text', 'v': 'hi'}), 'hi')
+        self.assertEqual(_decode_tagged({'t': 'text', 'u16': [104, 105]}), 'hi')
+        self.assertEqual(_decode_tagged({'t': 'bytes', 'hex': '6869'}), b'hi')
+        self.assertEqual(_decode_tagged({'t': 'list', 'v': [{'t': 'int', 'v': 1}]}), [1])
+        self.assertEqual(_decode_tagged({'t': 'record', 'fields': [['a', {'t': 'int', 'v': 1}]]}), {'a': 1})
+        self.assertEqual(_decode_tagged({'t': 'union', 'tag': 'Some', 'value': {'t': 'int', 'v': 3}}),
+                         {'tag': 'Some', 'value': 3})
+        self.assertEqual(_decode_tagged({'t': 'union', 'tag': 'None'}), {'tag': 'None'})
+        mapped = _decode_tagged({'t': 'map', 'entries': [[{'t': 'bytes', 'hex': '02'}, {'t': 'int', 'v': 2}],
+                                                         [{'t': 'bytes', 'hex': '01'}, {'t': 'int', 'v': 1}]]})
+        self.assertEqual(mapped, [[b'\x01', 1], [b'\x02', 2]])
+        with self.assertRaises(ValueError):
+            _decode_tagged({'t': 'cap', 'id': 'c1', 'ops': {}})
+        vec = {'kind': 'value', 'value': {'t': 'int', 'v': 1300}}
+        self.assertTrue(_cold_output_equal('js', b'{"equal": true}\n', vec))
+        self.assertFalse(_cold_output_equal('js', b'{"equal": false}\n', vec))
+        self.assertFalse(_cold_output_equal('js', b'not json\n', vec))
+        bc_ok = b'{"outcomes": [{"status": "ok", "value": {"t": "int", "v": 1300}}]}\n'
+        self.assertTrue(_cold_output_equal('ws_bc', bc_ok, vec))
+        bad_val = b'{"outcomes": [{"status": "ok", "value": {"t": "int", "v": 1}}]}\n'
+        self.assertFalse(_cold_output_equal('ws_bc', bad_val, vec))
+        trap = {'kind': 'trap', 'category': 'range_error'}
+        bc_trap = b'{"outcomes": [{"status": "error", "category": "range_error"}]}\n'
+        self.assertTrue(_cold_output_equal('ws_bc', bc_trap, trap))
+        bc_wrong = b'{"outcomes": [{"status": "error", "category": "type_error"}]}\n'
+        self.assertFalse(_cold_output_equal('ws_bc', bc_wrong, trap))
+        self.assertFalse(_cold_output_equal('ws_bc', b'{"outcomes": []}\n', vec))
+
+    def test_12_runtime_warm_samplers(self):
+        """REQ-WS-002-012 REQ-WS-002-013"""
+        from benchmarks import runtime
+        from benchmarks.corpus import load_corpus
+        from benchmarks.runtime import _warm_bc_raw, _warm_fields, _warm_node_raw
+
+        spec = {'task_ids': ('T01',), 'n_cold': 1, 'w_warm': 1, 'n_warm': 2}
+        raw = {'singles': [10 ** 9, 100, 200], 'larges': [150, 160, 170],
+               'directs': [10 ** 9, 10, 20], 'compiles': [20, 30, 40]}
+        fields = _warm_fields(raw, spec)
+        self.assertEqual(fields['warm_quantiles_ns'], runtime.compute_quantiles([100, 200]))
+        self.assertEqual(fields['warm_batch_per_call_ns'], runtime.compute_batch_slope(100, 160, 2))
+        self.assertEqual((fields['warm_inproc_ns'], fields['compile_inproc_ns']), (10, 30))
+        slim = _warm_fields(dict(raw, directs=None, compiles=None), spec)
+        self.assertNotIn('warm_inproc_ns', slim)
+        self.assertNotIn('compile_inproc_ns', slim)
+        with self.assertRaises(RuntimeError):
+            _warm_fields(dict(raw, singles=[1, 2]), spec)
+        task = load_corpus().tasks[0]
+        ok = subprocess.CompletedProcess([], 0, stdout=b'{}', stderr=b'')
+        with mock.patch.object(runtime.subprocess, 'run', return_value=ok) as m_run:
+            bc = _warm_bc_raw(task, b'bc', spec)
+        self.assertEqual((len(bc['singles']), len(bc['larges']), bc['directs']), (3, 3, None))
+        sizes = [len(json.loads(c.kwargs['input'])['calls']) for c in m_run.call_args_list]
+        self.assertEqual(sizes, [1, 1, 1, 3, 3, 3])
+        failed = subprocess.CompletedProcess([], 1, stdout=b'', stderr=b'')
+        with mock.patch.object(runtime.subprocess, 'run', return_value=failed):
+            with self.assertRaises(RuntimeError):
+                _warm_bc_raw(task, b'bc', spec)
+        payload = {'singles': [1, 2, 3], 'larges': [4], 'directs': [5, 6, 7], 'compiles': None}
+        ok_node = subprocess.CompletedProcess([], 0, stdout=json.dumps(payload) + '\n', stderr=b'')
+        with mock.patch.object(runtime.subprocess, 'run', return_value=ok_node) as m_run:
+            node = _warm_node_raw(task, 'js', b'export function f() {}', spec)
+        self.assertEqual(node, payload)
+        script = m_run.call_args.kwargs['input']
+        self.assertIn('"w_warm": 1', script)
+        self.assertIn(task.public.entry_fn, script)
+        with mock.patch.object(runtime.subprocess, 'run', return_value=ok_node) as m_run:
+            _warm_node_raw(task, 'ts', b'emit', spec)
+        self.assertIn('"ts"', m_run.call_args.kwargs['input'])
+        with mock.patch.object(runtime.subprocess, 'run', return_value=failed):
+            with self.assertRaises(RuntimeError):
+                _warm_node_raw(task, 'js', b'x', spec)
+
+    def test_13_runtime_compile_and_timeout(self):
+        """REQ-WS-002-012"""
+        from benchmarks import runtime
+        from benchmarks.runtime import _compile_typescript, measure_cold_start
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(runtime, 'resolve_tools_dir', return_value=Path(tmp)):
+                with self.assertRaises(RuntimeError):
+                    _compile_typescript('const x: number = 1;')
+        with tempfile.TemporaryDirectory() as tmp:
+            lib = Path(tmp) / 'typescript' / 'lib'
+            lib.mkdir(parents=True)
+            (lib / 'tsc.js').write_text('// pinned tsc placeholder', encoding='utf-8')
+
+            def fake_tsc(cmd, **kwargs):
+                out = Path(cmd[cmd.index('--outDir') + 1]) / 'module.js'
+                out.write_bytes(b'emit')
+                return subprocess.CompletedProcess(cmd, 0, stdout=b'', stderr=b'')
+
+            with mock.patch.object(runtime, 'resolve_tools_dir', return_value=Path(tmp)), \
+                    mock.patch.object(runtime.subprocess, 'run', side_effect=fake_tsc):
+                ns, art = _compile_typescript('const x: number = 1;')
+            self.assertTrue(ns > 0 and art == b'emit')
+        fake_proc = mock.Mock(pid=4321, stdin=io.BytesIO(), stdout=io.BytesIO(b''), stderr=io.BytesIO(b''))
+        with mock.patch.object(runtime.subprocess, 'Popen', return_value=fake_proc), \
+                mock.patch.object(runtime.os, 'wait4', return_value=(0, 0, mock.Mock(ru_maxrss=0))), \
+                mock.patch.object(runtime.time, 'monotonic_ns', side_effect=[0, 10 ** 18]):
+            with self.assertRaises(RuntimeError):
+                measure_cold_start(['node', '-e', '1'], b'')
+        fake_proc.kill.assert_called_once()
+
+    def test_14_runtime_full_report(self):
+        """REQ-WS-002-016"""
+        from benchmarks.runner import _write_runtime_report
+        rec = {'task_id': 'T01', 'target': 'ws_bc', 'compile_ns': 100,
+               'cold_start_ns': 200, 'peak_rss_kb': 1024, 'warm_batch_per_call_ns': 3}
+        rep = {'profile': 'full', 'records': [rec]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            custom = root / 'custom.json'
+            with mock.patch('benchmarks.runner.platform.processor',
+                            side_effect=AssertionError('unexpected processor probe')), \
+                    mock.patch('benchmarks.runner.platform.platform',
+                               side_effect=AssertionError('unexpected platform probe')):
+                txt = _write_runtime_report(rep, {'--out': str(custom)}, root / 'default')
+            self.assertEqual(json.loads(txt), rep)
+            self.assertEqual(json.loads(custom.read_text(encoding='utf-8')), rep)
+            self.assertEqual(json.loads((root / 'default' / 'report.json').read_text(encoding='utf-8')), rep)
+            summary = (root / 'default' / 'summary.md').read_text(encoding='utf-8')
+            self.assertIn('Processor:', summary)
+            self.assertIn('Kernel:', summary)
+            self.assertIn('T01', summary)
+
+    def test_15_runtime_native_smoke(self):
+        """REQ-WS-002-012 REQ-WS-002-013"""
+        from benchmarks.corpus import load_corpus
+        from benchmarks.runtime import PROFILES, _measure_target
+        task = load_corpus().tasks[0]
+        for target in ('ws_js', 'ws_bc', 'js'):
+            with self.subTest(target=target):
+                rec = _measure_target(task, target, PROFILES['ci-smoke'])
+                self.assertTrue(rec['output_equal'])
+                self.assertGreater(rec['compile_ns'], 0)
+                self.assertGreater(rec['artefact_bytes'], 0)
+                self.assertGreater(rec['cold_start_ns'], 0)
+                self.assertGreater(rec['peak_rss_kb'], 0)
+                self.assertGreater(rec['warm_quantiles_ns']['min'], 0)
+                self.assertGreater(rec['warm_batch_quantiles_ns']['min'], 0)
+                self.assertGreaterEqual(rec['warm_batch_per_call_ns'], 0)
+                if target != 'ws_bc':
+                    self.assertGreater(rec['warm_inproc_ns'], 0)
 
 
 if __name__ == '__main__':

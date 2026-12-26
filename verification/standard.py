@@ -461,39 +461,64 @@ def check_helper(executable, argv, test):
         tests.update('test_foundations.Foundations.test_' + name for name in
                      ('authority', 'storage', 'repeatability', 'budget', '06_bytecode_vm'))
         tests.add('test_benchmarks.BenchmarkTests.test_07_four_target_benchmarks')
-        require(test in tests and argv == ['node', '--input-type=module'], 'unexpected node command')
+        performance = 'test_benchmarks.BenchmarkTests.test_15_runtime_native_smoke'
+        tests.add(performance)
+        commands = [['node', '--input-type=module']]
+        if test == performance:
+            commands.append(['node', '--check', '--input-type=module'])
+        require(test in tests and argv in commands, 'unexpected node command')
     else:
         require(test == 'test_ws000.Rules.test_no_detached_finalisation'
                 and argv in [[sys.executable, '-B', '-m', 'verification.record', mode]
                              for mode in ('start', 'finish')], 'unexpected Python command')
 
 
-def observe_module(modules, test, result, script):
+def observe_module(modules, test, result, script, digests):
     from verification import contracts
     key = test.split('.')[-1]
-    contracts.module_input(script, contracts.contract()['scripts'][key])
     require(key not in modules, 'duplicate module test')
     modules[key] = result.stdout.splitlines()
+    digests[key] = contracts.byte_digest(script)
+    contracts.module_input(script, contracts.contract()['scripts'][key])
+
+
+def cold_tracker(runtime, contracts, launches, observed, active):
+    """Track real cold-start children while preserving their measurement interface."""
+    execute = runtime.measure_cold_start
+
+    def track(*args, **kwargs):
+        start = len(launches)
+        source = contracts.launch_input(args[0], args[1])
+        active[0] = True
+        try:
+            result = execute(*args, **kwargs)
+        finally:
+            active[0] = False
+        if len(launches) != start:
+            completed = subprocess.CompletedProcess(args[0], 0, stdout=result[2], stderr=b'')
+            launches[start].update(contracts.launch_values(args[0], source, completed))
+        return result
+
+    return track
 
 
 def run_observed(suite):
     from verification import contracts
-    observed, launches, modules = [], [], {}
+    from benchmarks import runtime
+    observed, launches, modules, script_digests = [], [], {}, {}
     class Observed(unittest.TextTestResult):
         def startTest(self, case):
             super().startTest(case)
             observed.append(case.id())
-
     expected = Path(os.environ.get('WARSPITE_TEST_BINARY', 'build/warspite')).absolute()
-    active = False
-
+    active = [False]
     def launch(event, args):
-        require(active or event not in ('os.system', 'os.exec', 'os.posix_spawn', 'os.spawn', 'os.fork'),
+        require(active[0] or event not in ('os.system', 'os.exec', 'os.posix_spawn', 'os.spawn', 'os.fork'),
                 'unsupported test process interface')
         if event != 'subprocess.Popen':
             return
         executable = os.fsdecode(args[0])
-        require(active, 'unsupported test process interface')
+        require(active[0], 'unsupported test process interface')
         if executable in ('node', sys.executable):
             check_helper(executable, args[1], observed[-1])
             return
@@ -504,26 +529,28 @@ def run_observed(suite):
     execute = subprocess.run
 
     def track(*args, **kwargs):
-        nonlocal active
         start = len(launches)
         source = contracts.launch_input(args[0], kwargs.get('input', b''))
-        active = True
+        active[0] = True
         try:
             result = execute(*args, **kwargs)
         finally:
-            active = False
-        if args and args[0][0] == 'node':
-            observe_module(modules, observed[-1], result, kwargs['input'])
+            active[0] = False
+        key = observed[-1].split('.')[-1]
+        if args and args[0][0] == 'node' and key in contracts.contract()['scripts']:
+            observe_module(modules, observed[-1], result, kwargs['input'], script_digests)
         if len(launches) != start:
             launches[start].update(contracts.launch_values(args[0], source, result))
         return result
 
     sys.addaudithook(launch)
-    with patch.object(subprocess, 'run', track):
+    cold = cold_tracker(runtime, contracts, launches, observed, active)
+    with patch.object(subprocess, 'run', track), patch.object(runtime, 'measure_cold_start', cold):
         result = unittest.TextTestRunner(verbosity=2, resultclass=Observed).run(suite)
+    print('WS-EXEC ' + json.dumps(dict(tests=observed, launches=launches, modules=modules,
+                                      script_digests=script_digests)))
     contracts.membership(contracts.contract()['tests']['all'], observed)
     contracts.launches(launches, contracts.compiler_identity(expected))
-    print('WS-EXEC ' + json.dumps(dict(tests=observed, launches=launches, modules=modules)))
     require(result.wasSuccessful() and not result.skipped and not result.expectedFailures,
             'conformance tests must all pass')
 

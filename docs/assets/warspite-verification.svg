@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="verification-title verification-desc">
+  <title id="verification-title">Warspite Verification Flow</title>
+  <desc id="verification-desc">Six stages connect normative standards and SysML traces to Z3 proofs, compiler and conformance tests, backend differential checks, sanitiser evidence, SVG accessibility checks, and human review.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b121c"/>
+      <stop offset="50%" stop-color="#0f1a28"/>
+      <stop offset="100%" stop-color="#0a111a"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132539"/>
+      <stop offset="100%" stop-color="#0e1b2a"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17324b"/>
+      <stop offset="100%" stop-color="#112639"/>
+    </linearGradient>
+    <marker id="arrow-steel" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8aa4bf"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f5b041"/>
+    </marker>
+    <style>
+      .sans { font-family: "Inter", "Segoe UI", "DejaVu Sans", system-ui, sans-serif; }
+      .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace; }
+      .title { font-size: 18px; font-weight: 700; fill: #e6f4ff; }
+      .subtitle { font-size: 11px; fill: #9ec2dc; }
+      .stage { font-size: 10.5px; font-weight: 700; fill: #38bdf8; letter-spacing: 0.4px; }
+      .stage-amber { font-size: 10.5px; font-weight: 700; fill: #f5b041; letter-spacing: 0.4px; }
+      .card-title { font-size: 13px; font-weight: 700; fill: #f0f8ff; }
+      .card-text { font-size: 11px; fill: #b4cfe2; }
+      .band-title { font-size: 12px; font-weight: 700; fill: #e6f4ff; }
+      .band-text { font-size: 11px; fill: #9ec2dc; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="420" rx="14" fill="url(#bg)"/>
+  <rect x="8" y="8" width="1184" height="404" rx="10" fill="none" stroke="#8aa4bf" stroke-width="1.5"/>
+  <path d="M 8 34 L 8 18 Q 8 8 18 8 L 42 8" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 1158 8 L 1182 8 Q 1192 8 1192 18 L 1192 34" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 8 386 L 8 402 Q 8 412 18 412 L 42 412" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 1158 412 L 1182 412 Q 1192 412 1192 402 L 1192 386" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+
+  <text x="28" y="37" class="sans title">Warspite Verification Flow</text>
+  <text x="820" y="37" class="mono subtitle">MODEL / EXECUTION / EVIDENCE</text>
+
+  <rect x="22" y="58" width="1156" height="290" rx="8" fill="url(#panel)" stroke="#8aa4bf" stroke-width="1.2"/>
+
+  <rect x="32" y="110" width="176" height="170" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="46" y="138" class="sans stage">01 · SPECIFY</text>
+  <text x="46" y="166" class="sans card-title">Standards</text>
+  <text x="46" y="194" class="mono card-text">WS-000 · WS-001</text>
+  <text x="46" y="216" class="mono card-text">WS-002</text>
+  <text x="46" y="238" class="sans card-text">Normative clauses</text>
+
+  <line x1="208" y1="195" x2="222" y2="195" stroke="#8aa4bf" stroke-width="1.8" marker-end="url(#arrow-steel)"/>
+
+  <rect x="224" y="110" width="176" height="170" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="238" y="138" class="sans stage">02 · TRACE</text>
+  <text x="238" y="166" class="sans card-title">SysML</text>
+  <text x="238" y="194" class="sans card-text">Requirements</text>
+  <text x="238" y="216" class="sans card-text">Evidence links</text>
+  <text x="238" y="238" class="sans card-text">No orphan code</text>
+
+  <line x1="400" y1="195" x2="414" y2="195" stroke="#8aa4bf" stroke-width="1.8" marker-end="url(#arrow-steel)"/>
+
+  <rect x="416" y="110" width="176" height="170" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="430" y="138" class="sans stage">03 · PROVE</text>
+  <text x="430" y="166" class="sans card-title">Z3 models</text>
+  <text x="430" y="194" class="sans card-text">Witnesses</text>
+  <text x="430" y="216" class="sans card-text">Fault variants</text>
+  <text x="430" y="238" class="sans card-text">Counterexamples</text>
+
+  <line x1="592" y1="195" x2="606" y2="195" stroke="#8aa4bf" stroke-width="1.8" marker-end="url(#arrow-steel)"/>
+
+  <rect x="608" y="110" width="176" height="170" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="622" y="138" class="sans stage">04 · EXECUTE</text>
+  <text x="622" y="166" class="sans card-title">Compiler</text>
+  <text x="622" y="194" class="sans card-text">Python + Node</text>
+  <text x="622" y="216" class="sans card-text">Conformance</text>
+  <text x="622" y="238" class="sans card-text">Regression tests</text>
+
+  <line x1="784" y1="195" x2="798" y2="195" stroke="#8aa4bf" stroke-width="1.8" marker-end="url(#arrow-steel)"/>
+
+  <rect x="800" y="110" width="176" height="170" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="814" y="138" class="sans stage">05 · COMPARE</text>
+  <text x="814" y="166" class="sans card-title">Both backends</text>
+  <text x="814" y="194" class="sans card-text">Fuzz + coverage</text>
+  <text x="814" y="216" class="sans card-text">Sanitisers</text>
+  <text x="814" y="238" class="sans card-text">Differential parity</text>
+
+  <line x1="976" y1="195" x2="990" y2="195" stroke="#f5b041" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+  <rect x="992" y="110" width="176" height="170" rx="7" fill="url(#card)" stroke="#f5b041" stroke-width="1.2"/>
+  <text x="1006" y="138" class="sans stage-amber">06 · REVIEW</text>
+  <text x="1006" y="166" class="sans card-title">Evidence</text>
+  <text x="1006" y="194" class="sans card-text">SVG access</text>
+  <text x="1006" y="216" class="sans card-text">Fresh results</text>
+  <text x="1006" y="238" class="sans card-text">Human decision</text>
+
+  <rect x="32" y="310" width="1136" height="78" rx="7" fill="url(#card)" stroke="#8aa4bf" stroke-width="1.2"/>
+  <text x="52" y="338" class="sans band-title">EVIDENCE BEFORE RELEASE</text>
+  <text x="52" y="362" class="sans band-text">Proofs pair with runtime tests; failed, missing, or stale checks block release.</text>
+  <text x="52" y="382" class="sans band-text">The compiler, VM, proof encoding, JavaScript engine, and host remain in the trusted computing base.</text>
+
+  <text x="32" y="404" class="sans subtitle">Accessibility checks cover every SVG in docs/assets.</text>
+</svg>

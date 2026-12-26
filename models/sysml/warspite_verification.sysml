@@ -683,7 +683,7 @@ package WarspiteVerification {
 
     }
     verification def VerifyDeterministicExecution {
-        doc /* This trace links the requirement for scheduled event and transcript outcomes to the runtime, test, and proof. */
+        doc /* This trace links the requirement for scheduled event and transcript outcomes to the runtime, test, and proof. Updated Vanguard policies also link equality fuzzing and recovery gates to this requirement. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-108";
             subsystem = "Core";
@@ -694,8 +694,8 @@ package WarspiteVerification {
             bmcProof = "";
             tlaModel = "";
             runtimeTest = "test_foundations.py";
-            testCategories = "system,coverage,fuzz";
-            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+            testCategories = "system,coverage,fuzz,resilience,security";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers,draft_resilience,draft_security";
         }
 
     }
@@ -853,7 +853,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyBytecodeFunctionLowering {
-        doc /* This trace links the requirement for bytecode function lowering to the compiler and test. */
+        doc /* This trace links the requirement for bytecode function lowering to the compiler and test. Explicit return checks cover the updated Vanguard policy. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-115";
             subsystem = "Core";
@@ -864,8 +864,8 @@ package WarspiteVerification {
             bmcProof = "";
             tlaModel = "";
             runtimeTest = "test_foundations.py";
-            testCategories = "system,coverage,fuzz";
-            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers";
+            testCategories = "system,coverage,fuzz,security";
+            testTargets = "compiler_system,compiler_coverage,compiler_sanitisers,draft_security";
         }
     }
 
@@ -904,7 +904,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyBytecodeDeclarationVerification {
-        doc /* This trace links the requirement for bytecode declaration verification to the compiler and test. */
+        doc /* This trace links the requirement for bytecode declaration verification to the compiler, cyclic declaration test, and proof. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-118";
             subsystem = "Core";
@@ -921,13 +921,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyBytecodeFlowVerification {
-        doc /* This trace links the requirement for bytecode flow verification to the compiler and test. */
+        doc /* This trace links the requirement for bytecode flow verification to the compiler, adverse stack test, and proof. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-119";
             subsystem = "Core";
             status = "verified";
             targetPhase = "Phase 1";
-            component = "src/compiler/bc_verify.hpp";
+            component = "src/compiler/bc_flow.hpp";
             smtProof = "verification/smt/bytecode_verifier.py";
             bmcProof = "";
             tlaModel = "";
@@ -1023,7 +1023,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyVmMapAndEqualityOperations {
-        doc /* This trace links the requirement for virtual machine map and equality operations to the compiler and test. */
+        doc /* This trace links the requirement for virtual machine map and equality operations to the compiler, adverse cursor test, and proof. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-125";
             subsystem = "Core";
@@ -1040,7 +1040,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyVmInputBoundaryValidation {
-        doc /* This trace links the requirement for virtual machine input boundary validation to the compiler and test. */
+        doc /* This trace links the requirement for virtual machine input boundary validation to the compiler, composite reconstruction test, and proof. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-126";
             subsystem = "Core";
@@ -1074,7 +1074,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyVmInterpreterAndCapabilities {
-        doc /* This trace links the requirement for virtual machine interpreter and capabilities to the compiler and test. */
+        doc /* This trace links the requirement for virtual machine interpreter and capabilities to the compiler, adverse opcode test, and proof. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-128";
             subsystem = "Core";
@@ -1091,13 +1091,13 @@ package WarspiteVerification {
     }
 
     verification def VerifyVmJsonParsing {
-        doc /* This trace links the requirement for request JSON parser to the compiler and test. */
+        doc /* This trace links the requirement for request JSON parser to the compiler and test. Explicit digit checks cover the updated Vanguard policy. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-129";
             subsystem = "Core";
             status = "runtime";
             targetPhase = "Phase 1";
-            component = "src/compiler/vm_stdio.hpp";
+            component = "src/compiler/vm_json_parse.hpp";
             smtProof = "";
             bmcProof = "";
             tlaModel = "";
@@ -1141,8 +1141,42 @@ package WarspiteVerification {
         }
     }
 
+    verification def VerifyVmJsonScalarScanning {
+        doc /* This trace links the atomic JSON scalar scanner to its parser component and executable regression test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-132";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/vm_json_parse.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_foundations.py";
+            testCategories = "system,coverage,integration";
+            testTargets = "compiler_system,compiler_coverage,compiler_ctest";
+        }
+    }
+
+    verification def VerifyVmHostJsonOutput {
+        doc /* This trace links the atomic host JSON output encoder to its component and executable regression test. */
+        @VerificationTrace {
+            requirementId = "REQ-WS-001-133";
+            subsystem = "Core";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "src/compiler/vm_out_json.hpp";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "test_foundations.py";
+            testCategories = "system,coverage,integration";
+            testTargets = "compiler_system,compiler_coverage,compiler_ctest";
+        }
+    }
+
     verification def VerifyCompilerInterface {
-        doc /* This trace links the requirement for the command line interface to the compiler and test. */
+        doc /* This trace links the requirement for the command line interface to the compiler and test. Explicit output checks cover the updated Vanguard policy. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-110";
             subsystem = "Core";

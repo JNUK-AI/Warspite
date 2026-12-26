@@ -83,7 +83,7 @@ struct ModuleEnv final {
     /// Declared user records and unions indexed by type name.
     /// @par Satisfies
     /// REQ-WS-001-045
-    std::map<std::string, TypeDecl> types;
+    StringMap<TypeDecl> types;
     /// Ordered list of user type names for deterministic runtime emission.
     /// @par Satisfies
     /// REQ-WS-001-045
@@ -91,7 +91,7 @@ struct ModuleEnv final {
     /// Declared capability interfaces indexed by UpperCamelCase name.
     /// @par Satisfies
     /// REQ-WS-001-067
-    std::map<std::string, CapabilityDecl> capabilities;
+    StringMap<CapabilityDecl> capabilities;
     /// Ordered list of capability names for deterministic runtime emission.
     /// @par Satisfies
     /// REQ-WS-001-067
@@ -99,11 +99,11 @@ struct ModuleEnv final {
     /// Declared functions indexed by value name.
     /// @par Satisfies
     /// REQ-WS-001-055
-    std::map<std::string, Signature> functions;
+    StringMap<Signature> functions;
     /// Active visible bindings in the current function scope.
     /// @par Satisfies
     /// REQ-WS-001-055
-    std::map<std::string, Local> locals;
+    StringMap<Local> locals;
     /// Name of the function currently being parsed.
     /// @par Satisfies
     /// REQ-WS-001-055
@@ -499,7 +499,7 @@ inline void parseRecordDecl(Lexer& lex, ModuleEnv& env)
     lex.need("{");
     TypeDecl decl;
     decl.isRecord = true;
-    std::set<std::string> seen;
+    StringSet seen;
     if (lex.token == "}") {
         lex.fail("empty record " + name);
     }
@@ -541,7 +541,7 @@ inline void parseUnionDecl(Lexer& lex, ModuleEnv& env)
     lex.need("{");
     TypeDecl decl;
     decl.isRecord = false;
-    std::set<std::string> seen;
+    StringSet seen;
     if (lex.token == "}") {
         lex.fail("empty union " + name);
     }
@@ -578,7 +578,7 @@ inline void parseUnionDecl(Lexer& lex, ModuleEnv& env)
 /// REQ-WS-001-067
 inline std::pair<std::string, Signature>
 parseCapabilityOp(Lexer& lex, const ModuleEnv& env,
-    std::set<std::string>& seenOps)
+    StringSet& seenOps)
 {
     lex.need("fn");
     const std::string opName = readValueName(lex, env, false);
@@ -588,7 +588,7 @@ parseCapabilityOp(Lexer& lex, const ModuleEnv& env,
     seenOps.insert(opName);
     lex.need("(");
     Signature sig;
-    std::set<std::string> seenParams;
+    StringSet seenParams;
     if (lex.token != ")") {
         do {
             const std::string paramName = readValueName(lex, env, false);
@@ -623,7 +623,7 @@ inline void parseCapabilityDecl(Lexer& lex, ModuleEnv& env)
         lex.fail("empty capability " + name);
     }
     CapabilityDecl decl;
-    std::set<std::string> seenOps;
+    StringSet seenOps;
     while (lex.token != "}") {
         decl.ops.push_back(parseCapabilityOp(lex, env, seenOps));
     }

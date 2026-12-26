@@ -15,10 +15,13 @@ int main()
 // Use the production translation unit with a separate test entry.
 #define main warspiteCommand
 #include "../../src/compiler/main.cpp"
+#include "vm_verifier.hpp"
 #include <sstream>
 
 /// Tests of the compiler on the host.
 namespace host {
+
+using compiler::StringMap;
 
 /// @par Satisfies
 /// REQ-WS-001-019 REQ-WS-001-091 REQ-WS-001-092 REQ-WS-001-024 REQ-WS-001-105 REQ-WS-001-033 REQ-WS-001-055
@@ -357,7 +360,7 @@ bool checkVmAndStdio()
         compiler::makeHostInt(20), compiler::makeHostInt(22)
     };
     const compiler::VmOutcome ok = vm.invoke("add", args);
-    if (!std::get<0>(ok.result) || (std::get<2>(ok.result).num != 42)) {
+    if (!std::get<0>(ok.result) || (std::get<1>(std::get<2>(ok.result).storage()) != 42)) {
         return false;
     }
     const std::vector<compiler::HostValue> bad {
@@ -450,16 +453,16 @@ bool checkVmArithmeticAndText()
         return false;
     }
     compiler::VmInstance vm(mod);
-    const std::vector<compiler::HostValue> args { compiler::makeHostInt(1), compiler::makeHostInt(2), { 1, 5, 0.0, { }, { }, { } }, { 2, 0, 2.5, { }, { }, { } } };
+    const std::vector<compiler::HostValue> args { compiler::makeHostInt(1), compiler::makeHostInt(2), compiler::HostValue { compiler::VmStorage { 1, 5, 0.0, { }, { }, { } } }, compiler::HostValue { compiler::VmStorage { 2, 0, 2.5, { }, { }, { } } } };
     const compiler::HostCap cap { { "k", true, { { "op", true, true } } }, [](const std::string&, const std::vector<compiler::HostValue>& a) { return a[0U]; } };
-    const std::map<std::string, compiler::HostCap> caps { { "k", cap } };
+    const StringMap<compiler::HostCap> caps { { "k", cap } };
     const std::vector<compiler::HostValue> i1v { compiler::makeHostInt(1) };
-    const std::vector<compiler::HostValue> mc1 { { 10, 0, 0.0, u"k", { }, { } }, compiler::makeHostInt(7), { 3, 1, 0.0, { }, { }, { } } }, mc0 { { 10, 0, 0.0, u"k", { }, { } }, compiler::makeHostInt(7), { 3, 0, 0.0, { }, { }, { } } };
-    const std::vector<compiler::HostValue> ua { { 8, static_cast<std::int64_t>(1ULL << 32U), 0.0, u"A", { }, { compiler::makeHostInt(9) } } }, ub { { 8, 1, 0.0, u"B", { }, { } } }, uc { { 8, 2, 0.0, u"C", { }, { } } };
+    const std::vector<compiler::HostValue> mc1 { compiler::HostValue { compiler::VmStorage { 10, 0, 0.0, u"k", { }, { } } }, compiler::makeHostInt(7), compiler::HostValue { compiler::VmStorage { 3, 1, 0.0, { }, { }, { } } } }, mc0 { compiler::HostValue { compiler::VmStorage { 10, 0, 0.0, u"k", { }, { } } }, compiler::makeHostInt(7), compiler::HostValue { compiler::VmStorage { 3, 0, 0.0, { }, { }, { } } } };
+    const std::vector<compiler::HostValue> ua { compiler::HostValue { compiler::VmStorage { 8, static_cast<std::int64_t>(1ULL << 32U), 0.0, u"A", { }, { compiler::makeHostInt(9) } } } }, ub { compiler::HostValue { compiler::VmStorage { 8, 1, 0.0, u"B", { }, { } } } }, uc { compiler::HostValue { compiler::VmStorage { 8, 2, 0.0, u"C", { }, { } } } };
     const auto fbits = [](double x) { return std::bit_cast<std::uint64_t>(x); };
-    return allOk({ std::get<0>(vm.invoke("arith", args).result), std::get<2>(vm.invoke("mid", mc1, caps).result).num == 7,
-        std::get<2>(vm.invoke("mid", mc0, caps).result).num == 7, std::get<2>(vm.invoke("mt", ua).result).num == 9,
-        std::get<2>(vm.invoke("mt", ub).result).num == 1, std::get<2>(vm.invoke("mt", uc).result).num == 2,
+    return allOk({ std::get<0>(vm.invoke("arith", args).result), std::get<1>(std::get<2>(vm.invoke("mid", mc1, caps).result).storage()) == 7,
+        std::get<1>(std::get<2>(vm.invoke("mid", mc0, caps).result).storage()) == 7, std::get<1>(std::get<2>(vm.invoke("mt", ua).result).storage()) == 9,
+        std::get<1>(std::get<2>(vm.invoke("mt", ub).result).storage()) == 1, std::get<1>(std::get<2>(vm.invoke("mt", uc).result).storage()) == 2,
         fbits(compiler::vmRne(0.5)) == fbits(0.0), fbits(compiler::vmRne(1.5)) == fbits(2.0),
         fbits(compiler::vmRne(2.6)) == fbits(3.0), fbits(compiler::vmRne(4503599627370496.0)) == fbits(4503599627370496.0),
         fbits(compiler::vmRne(-2.5)) == fbits(-2.0), compiler::vmNear(1.0, 1.0, 0.0),
@@ -470,6 +473,34 @@ bool checkVmArithmeticAndText()
         compiler::bcIntrinsicId("No::such") == 0U });
 }
 
+/// Exercise ascending equality cursor order and exact charges.
+/// @par Satisfies
+/// REQ-WS-001-125
+bool checkVmEqualityCursor()
+{
+    const compiler::VmValue ls1 { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(1) } } };
+    const compiler::VmValue ls2 { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(2) } } };
+    const compiler::VmValue listA { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(1), compiler::makeHostInt(2) } } };
+    const compiler::VmValue listB { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(3), compiler::makeHostInt(4) } } };
+    const compiler::VmValue second { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(10), compiler::makeHostInt(20) } } };
+    const compiler::VmValue pairA { compiler::VmStorage { 7, 0, 0.0, { }, { }, { ls1, second } } }, pairB { compiler::VmStorage { 7, 0, 0.0, { }, { }, { ls2, second } } };
+    const compiler::VmValue noneA { compiler::vmMakeOption(false, compiler::VmValue { }) };
+    const compiler::VmValue noneB { compiler::vmMakeOption(false, compiler::VmValue { }) };
+    const compiler::VmValue someA { compiler::vmMakeOption(true, compiler::makeHostInt(1)) };
+    const compiler::VmValue mapA { compiler::VmStorage { 9, 0, 0.0, { }, { }, { compiler::makeHostInt(1), compiler::makeHostInt(10) } } };
+    const compiler::VmValue mapB { compiler::VmStorage { 9, 0, 0.0, { }, { }, { compiler::makeHostInt(1), compiler::makeHostInt(20) } } };
+    const auto eqCost = [](const compiler::VmValue& left, const compiler::VmValue& right) {
+        std::int64_t remaining { 65536 };
+        const bool equal { compiler::vmEq(remaining, left, right) };
+        return std::pair<bool, std::int64_t> { equal, 65536 - remaining };
+    };
+    return allOk({ eqCost(listA, listB) == std::pair<bool, std::int64_t> { false, 1 },
+        eqCost(pairA, pairB) == std::pair<bool, std::int64_t> { false, 2 },
+        eqCost(noneA, noneB) == std::pair<bool, std::int64_t> { true, 1 },
+        eqCost(someA, noneA) == std::pair<bool, std::int64_t> { false, 1 },
+        eqCost(mapA, mapB) == std::pair<bool, std::int64_t> { false, 1 } });
+}
+
 /// Exercise bytes, UTF-8, map, equality, and text or list edge cases.
 /// @par Satisfies
 /// REQ-WS-001-121 REQ-WS-001-122 REQ-WS-001-123 REQ-WS-001-124 REQ-WS-001-125
@@ -477,45 +508,46 @@ bool checkVmBytesMapsEq()
 {
     std::int64_t b { 65536 };
     const compiler::VmValue eB { compiler::vmBytesOp(b, 23U, { }) };
-    const compiler::VmValue b1 { compiler::vmBytesOp(b, 27U, { eB, compiler::makeHostInt(65) }).children[0U] };
+    const compiler::VmValue b1 { std::get<5>(compiler::vmBytesOp(b, 27U, { eB, compiler::makeHostInt(65) }).storage())[0U] };
     const compiler::VmValue b2 { compiler::vmBytesOp(b, 30U, { b1, compiler::makeVmBytes({ 66U }) }) };
     const compiler::VmValue uOk { compiler::vmBytesOp(b, 32U, { compiler::makeVmText(u"Aé€😀") }) };
-    const compiler::VmValue dOk { compiler::vmBytesOp(b, 33U, { uOk.children[0U] }) };
-    const compiler::VmValue m0 { 9, 0, 0.0, { }, { }, { } }, m1 { compiler::vmMapOp(b, 44U, { m0, b1, compiler::makeHostInt(1) }) };
+    const compiler::VmValue dOk { compiler::vmBytesOp(b, 33U, { std::get<5>(uOk.storage())[0U] }) };
+    const compiler::VmValue m0 { compiler::VmStorage { 9, 0, 0.0, { }, { }, { } } }, m1 { compiler::vmMapOp(b, 44U, { m0, b1, compiler::makeHostInt(1) }) };
     const compiler::VmValue m2 { compiler::vmMapOp(b, 44U, { m1, b2, compiler::makeHostInt(2) }) }, m3 { compiler::vmMapOp(b, 44U, { m2, b1, compiler::makeHostInt(9) }) };
     const compiler::VmValue m4 { compiler::vmMapOp(b, 45U, { m3, b1 }) }, tx { compiler::makeVmText(u"hi") }, emptyTx { compiler::makeVmText(u"") };
-    const compiler::VmValue ls1 { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(1) } }, cBad { compiler::makeVmBytes({ 0xC0U, 0xAFU }) };
+    const compiler::VmValue ls1 { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(1) } } };
+    const compiler::VmValue cBad { compiler::makeVmBytes({ 0xC0U, 0xAFU }) };
     return allOk({ compiler::vmEq(b, m2, m2), !compiler::vmEq(b, m2, m3), !compiler::vmEq(b, b1, b2),
         compiler::vmEq(b, b1, b1), compiler::vmEq(b, tx, tx), !compiler::vmEq(b, tx, b1),
         compiler::vmEq(b, dOk, dOk), !compiler::vmEq(b, dOk, cBad),
-        compiler::vmMapOp(b, 40U, { m3 }).num == 2, compiler::vmMapOp(b, 41U, { m0 }).num == 1,
-        compiler::vmMapOp(b, 42U, { m3, b1 }).num == 1, compiler::vmMapOp(b, 43U, { m3, eB }).num == 0,
-        compiler::vmMapOp(b, 46U, { m3 }).children.size() == 2U, compiler::vmMapOp(b, 47U, { m3 }).children.size() == 2U,
-        compiler::vmMapOp(b, 45U, { m4, eB }).children.size() == 2U,
-        compiler::vmBytesOp(b, 24U, { b2 }).num == 2, compiler::vmBytesOp(b, 25U, { eB }).num == 1,
-        compiler::vmBytesOp(b, 26U, { b2, compiler::makeHostInt(1) }).num != 0,
-        compiler::vmBytesOp(b, 26U, { b2, compiler::makeHostInt(9) }).num == 0,
-        compiler::vmBytesOp(b, 27U, { eB, compiler::makeHostInt(300) }).num == 0,
-        compiler::vmBytesOp(b, 29U, { b2 }).children.size() == 2U, compiler::vmBytesOp(b, 29U, { eB }).children.empty(),
-        compiler::vmBytesOp(b, 30U, { eB, eB }).bytesVal.empty(),
-        compiler::vmBytesOp(b, 28U, { compiler::VmValue { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(0), compiler::makeHostInt(255) } } }).num != 0,
-        compiler::vmBytesOp(b, 28U, { compiler::VmValue { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(256) } } }).num == 0,
-        compiler::vmBytesOp(b, 31U, { b2, compiler::makeHostInt(0), compiler::makeHostInt(1) }).num != 0,
-        compiler::vmBytesOp(b, 31U, { b2, compiler::makeHostInt(1), compiler::makeHostInt(1) }).num != 0,
-        compiler::vmBytesOp(b, 31U, { b2, compiler::makeHostInt(2), compiler::makeHostInt(1) }).num == 0,
-        dOk.num != 0, compiler::vmBytesOp(b, 33U, { cBad }).num == 0,
-        compiler::vmBytesOp(b, 33U, { compiler::makeVmBytes({ 0xEDU, 0xA0U, 0x80U }) }).num == 0,
-        compiler::vmBytesOp(b, 33U, { compiler::makeVmBytes({ 0xE2U, 0x82U }) }).num == 0,
-        compiler::vmBytesOp(b, 32U, { compiler::makeVmText(u"\xDC00") }).num == 0,
-        compiler::vmBytesOp(b, 32U, { compiler::makeVmText(u"\xD800") }).num == 0,
-        compiler::vmTextOp(b, 17U, { tx, tx }).textVal.size() == 4U, compiler::vmTextOp(b, 17U, { emptyTx, emptyTx }).textVal.empty(),
-        compiler::vmTextOp(b, 18U, { tx, emptyTx }).num == 1, compiler::vmTextOp(b, 19U, { tx, compiler::makeVmText(u"h") }).num == 1,
-        compiler::vmTextOp(b, 20U, { tx, compiler::makeVmText(u"i") }).num == 1, compiler::vmTextOp(b, 21U, { tx, compiler::makeHostInt(9) }).num == 0,
-        compiler::vmTextOp(b, 22U, { tx, compiler::makeHostInt(0), compiler::makeHostInt(1) }).num != 0,
-        compiler::vmTextOp(b, 22U, { tx, compiler::makeHostInt(1), compiler::makeHostInt(1) }).num != 0,
-        compiler::vmTextOp(b, 22U, { tx, compiler::makeHostInt(3), compiler::makeHostInt(1) }).num == 0,
-        compiler::vmListOp(b, 39U, { ls1, compiler::makeHostInt(0), compiler::makeHostInt(0) }).num != 0,
-        compiler::vmListOp(b, 39U, { ls1, compiler::makeHostInt(2), compiler::makeHostInt(1) }).num == 0,
+        std::get<1>(compiler::vmMapOp(b, 40U, { m3 }).storage()) == 2, std::get<1>(compiler::vmMapOp(b, 41U, { m0 }).storage()) == 1,
+        std::get<1>(compiler::vmMapOp(b, 42U, { m3, b1 }).storage()) == 1, std::get<1>(compiler::vmMapOp(b, 43U, { m3, eB }).storage()) == 0,
+        std::get<5>(compiler::vmMapOp(b, 46U, { m3 }).storage()).size() == 2U, std::get<5>(compiler::vmMapOp(b, 47U, { m3 }).storage()).size() == 2U,
+        std::get<5>(compiler::vmMapOp(b, 45U, { m4, eB }).storage()).size() == 2U,
+        std::get<1>(compiler::vmBytesOp(b, 24U, { b2 }).storage()) == 2, std::get<1>(compiler::vmBytesOp(b, 25U, { eB }).storage()) == 1,
+        std::get<1>(compiler::vmBytesOp(b, 26U, { b2, compiler::makeHostInt(1) }).storage()) != 0,
+        std::get<1>(compiler::vmBytesOp(b, 26U, { b2, compiler::makeHostInt(9) }).storage()) == 0,
+        std::get<1>(compiler::vmBytesOp(b, 27U, { eB, compiler::makeHostInt(300) }).storage()) == 0,
+        std::get<5>(compiler::vmBytesOp(b, 29U, { b2 }).storage()).size() == 2U, std::get<5>(compiler::vmBytesOp(b, 29U, { eB }).storage()).empty(),
+        std::get<4>(compiler::vmBytesOp(b, 30U, { eB, eB }).storage()).empty(),
+        std::get<1>(compiler::vmBytesOp(b, 28U, { compiler::VmValue { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(0), compiler::makeHostInt(255) } } } }).storage()) != 0,
+        std::get<1>(compiler::vmBytesOp(b, 28U, { compiler::VmValue { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(256) } } } }).storage()) == 0,
+        std::get<1>(compiler::vmBytesOp(b, 31U, { b2, compiler::makeHostInt(0), compiler::makeHostInt(1) }).storage()) != 0,
+        std::get<1>(compiler::vmBytesOp(b, 31U, { b2, compiler::makeHostInt(1), compiler::makeHostInt(1) }).storage()) != 0,
+        std::get<1>(compiler::vmBytesOp(b, 31U, { b2, compiler::makeHostInt(2), compiler::makeHostInt(1) }).storage()) == 0,
+        std::get<1>(dOk.storage()) != 0, std::get<1>(compiler::vmBytesOp(b, 33U, { cBad }).storage()) == 0,
+        std::get<1>(compiler::vmBytesOp(b, 33U, { compiler::makeVmBytes({ 0xEDU, 0xA0U, 0x80U }) }).storage()) == 0,
+        std::get<1>(compiler::vmBytesOp(b, 33U, { compiler::makeVmBytes({ 0xE2U, 0x82U }) }).storage()) == 0,
+        std::get<1>(compiler::vmBytesOp(b, 32U, { compiler::makeVmText(u"\xDC00") }).storage()) == 0,
+        std::get<1>(compiler::vmBytesOp(b, 32U, { compiler::makeVmText(u"\xD800") }).storage()) == 0,
+        std::get<3>(compiler::vmTextOp(b, 17U, { tx, tx }).storage()).size() == 4U, std::get<3>(compiler::vmTextOp(b, 17U, { emptyTx, emptyTx }).storage()).empty(),
+        std::get<1>(compiler::vmTextOp(b, 18U, { tx, emptyTx }).storage()) == 1, std::get<1>(compiler::vmTextOp(b, 19U, { tx, compiler::makeVmText(u"h") }).storage()) == 1,
+        std::get<1>(compiler::vmTextOp(b, 20U, { tx, compiler::makeVmText(u"i") }).storage()) == 1, std::get<1>(compiler::vmTextOp(b, 21U, { tx, compiler::makeHostInt(9) }).storage()) == 0,
+        std::get<1>(compiler::vmTextOp(b, 22U, { tx, compiler::makeHostInt(0), compiler::makeHostInt(1) }).storage()) != 0,
+        std::get<1>(compiler::vmTextOp(b, 22U, { tx, compiler::makeHostInt(1), compiler::makeHostInt(1) }).storage()) != 0,
+        std::get<1>(compiler::vmTextOp(b, 22U, { tx, compiler::makeHostInt(3), compiler::makeHostInt(1) }).storage()) == 0,
+        std::get<1>(compiler::vmListOp(b, 39U, { ls1, compiler::makeHostInt(0), compiler::makeHostInt(0) }).storage()) != 0,
+        std::get<1>(compiler::vmListOp(b, 39U, { ls1, compiler::makeHostInt(2), compiler::makeHostInt(1) }).storage()) == 0,
         compiler::vmCmpKeyRaw(tx, compiler::makeVmText(u"hz")) < 0,
         compiler::vmCmpKey(b, compiler::makeHostInt(1), compiler::makeHostInt(2)) < 0,
         compiler::vmCmpKey(b, b1, b2) < 0, compiler::vmCmpKey(b, b2, b1) > 0 });
@@ -544,25 +576,25 @@ bool checkVmBoundaries()
     const compiler::HostCap c2 { { "c2", true, { { "f", true, false } } }, [bv](const std::string&, const std::vector<compiler::HostValue>&) { return bv; } };
     const compiler::HostCap c3 { { "c3", true, { { "f", true, true } } }, [&vm, bv](const std::string&, const std::vector<compiler::HostValue>&) { (void)vm.invoke("run_l", { }); return bv; } };
     const compiler::HostCap c4 { { "c4", true, { { "f", true, true } } }, [](const std::string&, const std::vector<compiler::HostValue>&) -> compiler::HostValue { throw std::runtime_error("boom"); } };
-    const std::map<std::string, compiler::HostCap> caps { { "c1", c1 }, { "c2", c2 }, { "c3", c3 }, { "c4", c4 } };
+    const StringMap<compiler::HostCap> caps { { "c1", c1 }, { "c2", c2 }, { "c3", c3 }, { "c4", c4 } };
     const auto call = [&](const char* fn, const std::vector<compiler::HostValue>& a) { return vm.invoke(fn, a, caps); };
     const compiler::HostValue i1 { compiler::makeHostInt(1) };
-    const compiler::HostValue rVal { 7, 0, 0.0, { }, { }, { bv, compiler::makeHostInt(3) } };
-    const compiler::HostValue uPay { 8, static_cast<std::int64_t>(1ULL << 32U), 0.0, u"P", { }, { bv } };
-    const compiler::HostValue uUnit { 8, 1, 0.0, u"E", { }, { } };
-    const compiler::HostValue resE { 8, static_cast<std::int64_t>((1ULL << 32U) | 1ULL), 0.0, u"Err", { }, { bv } };
-    const compiler::HostValue lVal { 6, 0, 0.0, { }, { }, { bv } };
-    const compiler::HostValue mVal { 9, 0, 0.0, { }, { }, { bv, compiler::VmValue { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(4) } } } };
-    const compiler::HostValue mDup { 9, 0, 0.0, { }, { }, { bv, i1, bv, compiler::makeHostInt(2) } };
+    const compiler::HostValue rVal { compiler::VmStorage { 7, 0, 0.0, { }, { }, { bv, compiler::makeHostInt(3) } } };
+    const compiler::HostValue uPay { compiler::VmStorage { 8, static_cast<std::int64_t>(1ULL << 32U), 0.0, u"P", { }, { bv } } };
+    const compiler::HostValue uUnit { compiler::VmStorage { 8, 1, 0.0, u"E", { }, { } } };
+    const compiler::HostValue resE { compiler::VmStorage { 8, static_cast<std::int64_t>((1ULL << 32U) | 1ULL), 0.0, u"Err", { }, { bv } } };
+    const compiler::HostValue lVal { compiler::VmStorage { 6, 0, 0.0, { }, { }, { bv } } };
+    const compiler::HostValue mVal { compiler::VmStorage { 9, 0, 0.0, { }, { }, { bv, compiler::VmValue { compiler::VmStorage { 6, 0, 0.0, { }, { }, { compiler::makeHostInt(4) } } } } } };
+    const compiler::HostValue mDup { compiler::VmStorage { 9, 0, 0.0, { }, { }, { bv, i1, bv, compiler::makeHostInt(2) } } };
     const std::vector<bool> checks {
         std::get<0>(call("run_r", { rVal }).result), std::get<0>(call("run_u", { uPay }).result),
         std::get<0>(call("run_u", { uUnit }).result), std::get<0>(call("run_res", { resE }).result),
         std::get<0>(call("run_l", { lVal }).result), std::get<0>(call("run_m", { mVal }).result),
-        std::get<0>(call("run_c", { { 10, 0, 0.0, u"c1", { }, { } }, i1 }).result),
+        std::get<0>(call("run_c", { compiler::HostValue { compiler::VmStorage { 10, 0, 0.0, u"c1", { }, { } } }, i1 }).result),
         std::get<1>(call("run_r", { }).result) == "argument_count",
-        std::get<1>(call("run_c", { { 10, 0, 0.0, u"c2", { }, { } }, i1 }).result) == "invalid_data",
-        std::get<1>(call("run_c", { { 10, 0, 0.0, u"c3", { }, { } }, i1 }).result) == "reentrant_call",
-        std::get<1>(call("run_c", { { 10, 0, 0.0, u"c4", { }, { } }, i1 }).result) == "capability_trap",
+        std::get<1>(call("run_c", { compiler::HostValue { compiler::VmStorage { 10, 0, 0.0, u"c2", { }, { } } }, i1 }).result) == "invalid_data",
+        std::get<1>(call("run_c", { compiler::HostValue { compiler::VmStorage { 10, 0, 0.0, u"c3", { }, { } } }, i1 }).result) == "reentrant_call",
+        std::get<1>(call("run_c", { compiler::HostValue { compiler::VmStorage { 10, 0, 0.0, u"c4", { }, { } } }, i1 }).result) == "capability_trap",
         !std::get<0>(call("run_u", { i1 }).result), !std::get<0>(call("run_r", { i1 }).result),
         !std::get<0>(call("run_m", { mDup }).result)
     };
@@ -574,25 +606,26 @@ bool checkVmBoundaries()
 /// REQ-WS-001-116 REQ-WS-001-121 REQ-WS-001-122 REQ-WS-001-123
 bool checkNumericTraps()
 {
-    using TrapFn = void (*)();
+    using TrapFn = bool (*)();
     const TrapFn traps[] {
-        []() { (void)compiler::canonF64Bits(std::numeric_limits<double>::infinity()); },
-        []() { std::int64_t z { 0 }; compiler::vmCharge(z); },
-        []() { (void)compiler::vmNear(1.0, 2.0, -1.0); },
-        []() { (void)compiler::vmF64ToInt(1e12); },
-        []() { (void)compiler::vmF64ToI64(1e20); },
-        []() { (void)compiler::vmIntFromI64(3000000000LL); },
-        []() { (void)compiler::vmI32Op(11U, 2147483647, 1); },
-        []() { (void)compiler::vmI64Op(14U, 1, 0); }
+        []() { return compiler::canonF64Bits(std::numeric_limits<double>::infinity()) == 0ULL; },
+        []() { std::int64_t z { 0 }; compiler::vmCharge(z); return z == 0; },
+        []() { return compiler::vmNear(1.0, 2.0, -1.0); },
+        []() { return compiler::vmF64ToInt(1e12) == 0; },
+        []() { return compiler::vmF64ToI64(1e20) == 0; },
+        []() { return compiler::vmIntFromI64(3000000000LL) == 0; },
+        []() { return compiler::vmI32Op(11U, 2147483647, 1) == 0; },
+        []() { return compiler::vmI64Op(14U, 1, 0) == 0; }
     };
     for (const TrapFn fn : traps) {
         bool caught { false };
+        bool completed { false };
         try {
-            fn();
+            completed = fn();
         } catch (const std::exception&) {
             caught = true;
         }
-        if (!caught) {
+        if (!caught || completed) {
             return false;
         }
     }
@@ -717,7 +750,7 @@ bool checkJsonCodecAndRunner()
         hex.push_back(kH[bv & 0x0FU]);
     }
     const std::string env { "{\"bc_hex\":\"" + hex + "\",\"calls\":[{\"fn\":\"fi\",\"args\":[{\"t\":\"int\",\"v\":5}]},"
-                                                     "{\"fn\":\"fi\",\"args\":[{\"t\":\"int\",\"v\":1.5}]},{\"fn\":\"fl\",\"args\":[{\"t\":\"i64\",\"v\":\"9\"}]},"
+                                                     "{\"fn\":\"fi\",\"args\":[]},{\"fn\":\"fi\",\"args\":[{\"t\":\"int\",\"v\":1},{\"t\":\"bool\",\"v\":1}]},{\"fn\":\"fi\",\"args\":[{\"t\":\"int\",\"v\":1.5}]},{\"fn\":\"fl\",\"args\":[{\"t\":\"i64\",\"v\":\"9\"}]},"
                                                      "{\"fn\":\"fl\",\"args\":[{\"t\":\"i64\",\"v\":\"abc\"}]},{\"fn\":\"ff\",\"args\":[{\"t\":\"f64\",\"v\":\"1.5\"}]},"
                                                      "{\"fn\":\"ff\",\"args\":[{\"t\":\"f64\",\"v\":\"NaN\"}]},{\"fn\":\"ff\",\"args\":[{\"t\":\"f64\",\"v\":\"bad\"}]},"
                                                      "{\"fn\":\"fb\",\"args\":[{\"t\":\"bool\",\"v\":true}]},{\"fn\":\"ft\",\"args\":[{\"t\":\"text\",\"v\":\"hi\"}]},"
@@ -730,12 +763,13 @@ bool checkJsonCodecAndRunner()
                                                      "{\"fn\":\"fk\",\"args\":[{\"t\":\"cap\",\"id\":\"k2\",\"ops\":{\"p\":[{\"trap\":\"x\"}]}}]},"
                                                      "{\"fn\":\"fk\",\"args\":[{\"t\":\"cap\",\"id\":\"k3\",\"ops\":{\"p\":[{\"reenter\":{\"fn\":\"fi\",\"swallow\":true,\"fallback\":{\"t\":\"int\",\"v\":0}}}]}}]}]}" };
     return allOk({ compiler::runVmStdio(env, false, true, out, err) == 0, out.contains("\"status\":\"ok\""),
-        out.contains("capability_trap"), out.contains("reentrant_call"),
+        out.contains("\"category\":\"argument_count\""), out.contains("capability_trap"), out.contains("reentrant_call"),
         compiler::runVmStdio("{\"bc_hex\":\"" + hex + "\",\"calls\":[{\"fn\":\"ft\",\"args\":[{\"t\":\"text\",\"u16\":[99999]}]}]}", false, true, out, err) == 1,
         compiler::runVmStdio("{\"bc_hex\":\"" + hex + "\",\"calls\":[{\"fn\":\"fy\",\"args\":[{\"t\":\"bytes\",\"hex\":\"zz\"}]}]}", false, true, out, err) == 1,
         compiler::runVmStdio("{\"bc_hex\":\"" + hex + "\",\"calls\":[{\"fn\":\"fk\",\"args\":[{\"t\":\"cap\",\"id\":\"k4\",\"ops\":{\"p\":[]}}]}]}", false, true, out, err) == 1,
         compiler::runVmStdio("{\"bc_hex\":\"" + hex + "\",\"calls\":[{\"fn\":\"nope\",\"args\":[]}]}", false, true, out, err) == 1,
         compiler::runVmStdio("{\"bc_hex\":\"zz\",\"calls\":[]}", false, true, out, err) == 1,
+        checkJsonRunnerAdverse(hex, out, err),
         compiler::runCliMode("run-bc", "-", env).contains("\"outcomes\"") });
 }
 
@@ -749,9 +783,12 @@ int run()
         invalidTypeCases, invalidCollections, validSources,
         validCapabilities, validCollections, checkDepthLimits,
         checkCli, checkBytecodeVerifier, checkVmAndStdio,
-        checkVmArithmeticAndText, checkVmBytesMapsEq,
+        checkVmArithmeticAndText, checkVmEqualityCursor, checkVmBytesMapsEq,
         checkVmBoundaries, checkNumericTraps,
-        checkBcVerifyFailures, checkBcBoundsAndTrunc, checkJsonCodecAndRunner
+        checkBcVerifyFailures, checkBcBoundsAndTrunc, checkJsonCodecAndRunner,
+        checkVmStorage, checkVmLogicalLowering,
+        checkAdverseVerifier, checkVmOutcomeRecordCodec,
+        checkVmMapComplexity, checkVmDeepEquality, checkVmJsonBoundaries
     };
     for (const CheckFn check : checks) {
         if (!check()) {

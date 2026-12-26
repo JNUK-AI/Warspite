@@ -316,14 +316,16 @@ def language_inventory(output):
                     'verification/smt/backend_equivalence.py',
                     'src/compiler/runtime.hpp','src/compiler/runtime_collections.hpp',
                     'src/compiler/ir.hpp','src/compiler/bc_format.hpp',
-                    'src/compiler/bc_verify.hpp','src/compiler/vm_values.hpp',
-                    'src/compiler/vm_ops.hpp','src/compiler/vm_exec.hpp',
-                    'src/compiler/vm_stdio.hpp',
+                    'src/compiler/bc_flow.hpp','src/compiler/bc_verify.hpp',
+                    'src/compiler/vm_values.hpp','src/compiler/vm_ops.hpp',
+                    'src/compiler/vm_exec.hpp','src/compiler/vm_json_parse.hpp',
+                    'src/compiler/vm_stdio.hpp','src/compiler/vm_out_json.hpp',
                     'src/compiler/lexer.hpp',
                     'src/compiler/types.hpp','src/compiler/expr.hpp',
                     'src/compiler/collections.hpp',
                     'src/compiler/calls.hpp','src/compiler/parser.hpp',
-                    'tests/warspite_vm.py',
+                    'tests/host/vm_verifier.hpp','tests/warspite_boundary.py',
+                    'tests/warspite_gen.py','tests/warspite_oracle.py','tests/warspite_vm.py',
                     'WS-002.md','verification/WS-002.md',
                     'models/sysml/benchmark_requirements.sysml',
                     'models/sysml/benchmark_verification.sysml',
@@ -344,9 +346,38 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==79,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(79 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==86,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(86 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
+
+
+def apply_reviewed_vanguard(expected):
+    """Apply the reviewed assurance policies.
+    @satisfies REQ-WS-000-194
+    """
+    expected['code_standards'].update(forbid_void_cast_calls=True,forbid_overflow_prone_ceil_div=True)
+    expected['proofs'].update(bmc_overflow_check=True,bmc_unsigned_overflow_check=True,max_bmc_mutator_waivers=0)
+    expected['sanitisers'].update(forbid_ndebug_in_sanitisers=True,require_unsigned_overflow_sanitiser=True,
+                                  require_stateful_differential_fuzz=True,min_stateful_fuzz_runs=5000)
+    expected['testing'].update(require_resilience_rollback_gates=True,min_resilience_fault_gates=1)
+    for target in [*expected['sanitisers']['test_suites'],*expected['sanitisers']['fuzz_targets']]:
+        target['flags']=[flag.replace('address,undefined','address,undefined,unsigned-integer-overflow') for flag in target['flags']]
+    for target in expected['sanitisers']['fuzz_targets']:
+        target['kind']='stateful_differential'
+    for gate in expected['testing']['gates']:
+        if gate['id']=='draft_resilience':
+            gate['fault_injection']=True
+    gates=expected['testing']['gates']
+    index=next(i for i,gate in enumerate(gates) if gate['id']=='draft_system')
+    gates.insert(index+1,{
+        'id':'accessibility_svg_diagrams','category':'accessibility','driver':'svg_accessibility',
+        'svg_roots':['docs/assets'],'require_aria':True,'check_cvd':True,'min_font_px':10.5,
+        'min_text_contrast':4.5,'min_large_text_contrast':3.0,'min_ui_contrast':3.0,'min_cvd_delta':30.0,
+        'allowed_palette':[
+            '#0b121c','#0f1a28','#0a111a','#132539','#0e1b2a','#17324b','#112639',
+            '#e6f4ff','#f0f8ff','#9ec2dc','#b4cfe2','#38bdf8','#f5b041','#8aa4bf',
+        ],
+    })
 
 
 def testing_plan(text):
@@ -367,6 +398,8 @@ def testing_plan(text):
     }
     # Note: keep this adjacent to WS-000.md for test_13_f01.
     expected['ste100']['markdown_files'].extend(['WS-001.md','verification/WS-001.md','WS-002.md','verification/WS-002.md'])
+    expected['ste100']['comment_targets'][1]['extensions'].append('.hpp')
+    expected['format']['targets'][1]['extensions'].append('.hpp')
     expected['ste100']['python_roots'].extend(['tests','benchmarks','test_benchmarks.py'])
     expected['code_standards']['python_roots'].extend(['tests','benchmarks','test_benchmarks.py'])
     expected['traceability']['impl_roots'].append('benchmarks')
@@ -378,6 +411,7 @@ def testing_plan(text):
     expected['proofs']['timeout_s']=180
     expected['sanitisers']['require_all_fuzz_glob']='tests/fuzz/*.cpp'
     expected['sanitisers']['require_fuzz_assertions']=True
+    apply_reviewed_vanguard(expected)
     b_scope=[f'benchmarks/{n}.py' for n in ('corpus','tasks_ab','tasks_cd','tasks_ef','scorer','runtime','runner')]
     bench_gates=[
         {'id':'benchmark_coverage','category':'coverage','driver':'python_coverage','scope_dirs':b_scope,
