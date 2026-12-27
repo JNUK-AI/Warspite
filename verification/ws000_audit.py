@@ -378,6 +378,11 @@ def apply_reviewed_vanguard(expected):
             '#e6f4ff','#f0f8ff','#9ec2dc','#b4cfe2','#38bdf8','#f5b041','#8aa4bf',
         ],
     })
+    expected['environment']={
+        'provider':'oci','runtime':'podman','platform':'linux/amd64','require_for_release':False,
+        'image':'localhost/warspite-verify@sha256:57911ac0808fa424f875c96f77da2a3947a718b3854fc7c595d130874fab9ef4',
+        'resources':{'cpus':4,'memory_bytes':8000000000,'pids_limit':2048},
+    }
 
 
 def testing_plan(text):

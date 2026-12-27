@@ -687,7 +687,7 @@ inline VmValue vmExecFrames(
             vmCharge(std::get<3>(state));
         } else if (ins.op == 5U) {
             std::get<1>(fr) = static_cast<std::size_t>(ins.a);
-        } else if ((ins.op - 6U) <= 1U) {
+        } else if ((static_cast<unsigned>(ins.op) / 2U) == 3U) {
             const bool isZero { std::get<1>(stack.back().storage()) == 0 };
             const bool take { (ins.op == 6U) == isZero };
             stack.pop_back();

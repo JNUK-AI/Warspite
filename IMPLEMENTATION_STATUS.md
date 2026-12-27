@@ -4,7 +4,7 @@
 
 - Baseline commit: `bbe8393ef6910cef74951057ea9f438aa602a3e9` on `main`. The current branch maintains the complete change as one plain-message local commit; both remotes remain at the baseline.
 - Applicable specifications: `WS-000` Issue 0.16, `WS-001` Issue 0.6, and `WS-002` Issue 0.1. WS-001 adds atomic traceability clauses 69 and 70 without changing a language feature or expected runtime outcome.
-- Verification environment: Python 3.14.11, Node.js 22.23.4, Clang 22.1.8, CMake 4.3.0, original Vanguard `ef3c1d3cc999189cdcad0f1a97bc24f547ed169e`, previous reviewed Vanguard `f81ef0ce8a9d425389051c049cc62428f9fb655a`, and current reviewed Vanguard `978aa0b14c56adda93a639ea86fd8db14dc81cad`.
+- Verification environment: Python 3.14.11, Node.js 22.23.4, Clang 22.1.8, CMake 4.3.0, original Vanguard `ef3c1d3cc999189cdcad0f1a97bc24f547ed169e`, previous reviewed Vanguard `f81ef0ce8a9d425389051c049cc62428f9fb655a` and `978aa0b14c56adda93a639ea86fd8db14dc81cad`, and current reviewed Vanguard `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`.
 - Vanguard directory: `/home/jon/Documents/Code/JNUKAi/Warspite/tools/vanguard`.
 - Existing evidence: run `434b99a4dc494e88a317cd87ea0496b1` records 401 passing conformance tests and 12 passing regression tests.
 - Historical failure: run `bde543ef38784d4db851761673d2b66e` stopped at `sysml-verify` because the then-used host `syster` digest differed from the locked digest. This is not the current blocker when the provisioned tool directory is used.
@@ -31,6 +31,8 @@
 - [x] WP-17 Run focused documentation and repository verification after the review move.
 - [x] WP-18 Correct SysML orphan, component traceability, leaf fan-out, and stale observation records — the provisioned audit now reports 108 requirements, 450 traced symbols, zero orphans, and no component or fan-out violations.
 - [ ] WP-19 Rerun pre-push verification and push the corrected commit to `origin` and `github` without attribution trailers — every gate except `compiler_sanitisers` passes; the push remains blocked by the independently reproduced host libstdc++ finding.
+- [ ] WP-20 Adopt reviewed Vanguard `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`, wire all 15 Vanguard agent skills via `.agents/skills.json`, and fix the uncommitted `CC-004` regression in `src/compiler/vm_exec.hpp` — code, model, skill discovery, and all available gates pass; `compiler_sanitisers` and `evidence-check` remain blocked by the host libstdc++ `ext/atomicity.h:120:9` unsigned-overflow finding and the open human-review hold.
+- [x] WP-21 Provision offline rootless Podman image `localhost/warspite-verify:local` from pinned `localhost/vanguard-full@sha256:cfdda24389296ca634a8735d16cd9f4b6927ab577be3e01a26419844e78eec22`, configure `[environment]` in `vanguard.toml` and `verification/ws000_audit.py`, and verify all four locked tools offline — completed; note `vanguard.py environment-check /work` checks for `podman` on `PATH` when run inside the container (expected because containers do not run nested Podman).
 
 The packages follow the execution-order table. Runtime type refactoring and runtime value abstraction are separate packages, and final verification is distinct.
 
@@ -151,6 +153,46 @@ The packages follow the execution-order table. Runtime type refactoring and runt
 - A minimal build-local `std::make_shared` probe compiled with the same Clang 22 and `-fsanitize=address,undefined,unsigned-integer-overflow -fno-sanitize-recover=all` flags failed with the identical header, expression, and summary. This isolates the remaining failure to the host standard-library/sanitiser combination rather than Warspite ownership.
 - After the corrections, `python3 -m verification.standard --check` passed with 408 linked tests; the four focused CTest gates passed; both SVG audits reported `issues=0`; `cmake --build build -j2` and `git diff --check` passed. The benchmark compile/timeout regression passed in both host and provisioned-tool environments.
 - The latest complete normal and sanitised root profiles have not been rerun after WP-18/WP-19. Earlier root-run statements above are historical evidence, not a current release claim.
+
+### WP-20 Vanguard `e265fb2` adoption and agent-skill evidence
+
+- Updated `AGENTS.md` to record reviewed Vanguard `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`, Releases A–E assurance commands and v2 canonical evidence bundle rules (keeping native execution as default unless `[environment]` is configured for offline rootless Podman), and the 15 workspace agent skills exposed by `.agents/skills.json` pointing to `tools/vanguard/.agents/skills`.
+- Updated `verification/ws000-register.json` `vanguard_revision` from `978aa0b14c56adda93a639ea86fd8db14dc81cad` to `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`. Historical registers and `history/` remain unchanged.
+- Fixed the uncommitted `CC-004` cyclomatic complexity regression (13 > 12) and unsigned underflow risk in `src/compiler/vm_exec.hpp` (`vmExecFrames`) by replacing `(ins.op == 6U) || (ins.op == 7U)` with `(static_cast<unsigned>(ins.op) / 2U) == 3U`.
+- Passing checks with `VANGUARD_TOOLS_DIR=build/vanguard-tools`:
+  - `python3 -m verification.standard --check`: `[PASS] Standard references and inventory checked, 408 linked tests`
+  - `python3 -m unittest verification.test_standard -v`: 12 tests passed (`8.481s`)
+  - `python3 -m unittest tools/vanguard/tests/test_agent_skills.py -v`: 1 test passed (`0.010s`), validating all 15 skills
+  - `format`: `WebKit format check passed (22 files).`
+  - `dag`: `[PASS] DAG and library isolation check passed.`
+  - `ste100`: `ASD-STE100 check passed (86 files, 4153 sentences checked).`
+  - `code-standards`: `[PASS] Code standards check: python=50, cpp=22, cpp23_exemptions=0, findings=0`
+  - `doxygen`: `Doxygen check passed: 137 HTML files, 48 XML files generated, 421 declarations 100% documented.`
+  - `coverage`: `Host test coverage passed: lines 4734/4978 (95.1%), functions 314/314 (100.0%), branches 6694/11681 (57.3%).`
+  - `environment-check`: `[PASS] toolchain.lock verified (4 tools pinned)` and `[PASS] Environment verified (provider=native).`
+  - `escape-check`: `[PASS] Escape registry verified (0 record(s), vanguard=e265fb2cd6ad).`
+  - `assurance-history`: `[PASS] Assurance history summarised (0 observation(s), 11 metric(s)).`
+  - `assurance-debt`: `[PASS] Assurance debt audited (0 item(s), blockers=0).`
+- `sysml-verify` (exit `1`): passed `toolchain.lock` (4 tools), `syster` (8 files), `@NormativeRef` traceability (108 requirements), zero-orphan audit (27 files, 450 symbols), proof hygiene (19 SMT scripts), all 19 SMT proofs (`ws000.py` in `110.382 s`), and every test-matrix gate through `compiler_coverage` (`draft_unit` 373, `draft_smoke`, `draft_integration` 12, `draft_system` 2, `accessibility_svg_diagrams` 2, `benchmark_coverage` 15, `benchmark_system` 15, `benchmark_runtime_smoke`, `draft_coverage` 373, `draft_fuzz` 1, `draft_performance`, `draft_security` 3, `draft_resilience` 3, `draft_usability` 1, `draft_accessibility` 1, `compiler_system` 20, `compiler_ctest` 1, `compiler_coverage` 18). Failed only at `compiler_sanitisers` (`warspite_host` ASan+UBSan) on the reproduced GCC 16 libstdc++ `ext/atomicity.h:120:9` unsigned integer overflow (`2 + 4294967295`).
+- `evidence-check` (exit `1`): reported 7 blockers (`MISSING_EVIDENCE_SECTION` for `test_matrix`, `traceability`, `formal_verification`, and `negative_fixtures`; `STALE_PROVENANCE` for `test_matrix.build_context`; `RUN_MANIFEST_MISMATCH` because `run_manifest.status` is `FAILED`; and `SOURCE_DRIFT_DETECTED` for missing/changed `run_manifest.post_source_digest`). `LEGACY_EVIDENCE_INCOMPLETE` for `coverage.meets_thresholds` is cleared by the current coverage producer.
+- No commits, pushes, waivers, or suppressions were applied; the open human-review hold remains unchanged.
+
+### WP-21 Provisioned offline rootless Podman environment
+
+- Added [docker/podman.Containerfile](docker/podman.Containerfile) derived from `localhost/vanguard-full@sha256:cfdda24389296ca634a8735d16cd9f4b6927ab577be3e01a26419844e78eec22` (Fedora 44, `linux/amd64`), adding `nodejs22`, `nodejs22-bin`, `coverage` (`7.18.0`), Warspite's locked `syster`, and TypeScript `5.8.3` libraries. All five SHA-256 digests (`syster`, `libz3.so`, `tla2tools.jar`, `typescript.js`, `tsc.js`) passed `sha256sum -c -` during build. Registered `docker/podman.Containerfile` in `verification/inventory.toml`.
+- Built image `localhost/warspite-verify:local` (ID `0d295d6e5587`, immutable digest `localhost/warspite-verify@sha256:57911ac0808fa424f875c96f77da2a3947a718b3854fc7c595d130874fab9ef4`), running as non-privileged `65532:65532`.
+- Configured `[environment]` (`provider = "oci"`, `runtime = "podman"`, `platform = "linux/amd64"`, `require_for_release = false`, `cpus = 4`, `memory_bytes = 8000000000`, `pids_limit = 2048`) in `vanguard.toml` and mirrored it in `verification/ws000_audit.py`.
+- Host verification:
+  - `VANGUARD_TOOLS_DIR=build/vanguard-tools python3 tools/vanguard/vanguard.py environment-check . --json-out build/verification/environment_inventory.json`: `[PASS] toolchain.lock verified (4 tools pinned)`, `[PASS] Environment verified (provider=oci).` (`podman version 5.8.11`, kernel `7.2.7-200.fc44.x86_64`).
+  - `python3 -m verification.standard --check`: `[PASS] Standard references and inventory checked, 408 linked tests`
+  - `python3 -m unittest verification.test_standard -v`: `12` tests passed (`4.645s`)
+  - `ste100`: `ASD-STE100 check passed (86 files, 4153 sentences checked).`
+  - `code-standards`: `[PASS] Code standards check: python=50, cpp=22, cpp23_exemptions=0, findings=0`
+- Offline Podman verification (`--pull=never --network=none --read-only --security-opt no-new-privileges --userns=keep-id:uid=65532,gid=65532 --security-opt label=disable`):
+  - `python3 -m verification.standard --check`: `[PASS] Standard references and inventory checked, 408 linked tests`
+  - `verify_toolchain_lock(load_config(Path("/work")))`: `[PASS] toolchain.lock verified (4 tools pinned)` (`['sysml_validator', 'tlc', 'typescript', 'z3']`)
+  - `tools/vanguard/vanguard.py environment-check /work`: exited `1` with `[FAIL] Container runtime 'podman' unavailable: 'podman' not on PATH.` (expected inside container when `[environment].provider = "oci"` because nested Podman is absent).
+- No commits, pushes, image publications, or changes to `verification/toolchain.lock` or `tools/vanguard` were made.
 
 ## Implementation decisions
 

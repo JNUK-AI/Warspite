@@ -296,3 +296,15 @@ gates = ["commit-report"]
 
 [hooks.pre_push]
 gates = ["sysml-verify"]
+
+[environment]
+provider = "oci"
+runtime = "podman"
+image = "localhost/warspite-verify@sha256:57911ac0808fa424f875c96f77da2a3947a718b3854fc7c595d130874fab9ef4"
+platform = "linux/amd64"
+require_for_release = false
+
+[environment.resources]
+cpus = 4
+memory_bytes = 8000000000
+pids_limit = 2048
