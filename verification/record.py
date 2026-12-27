@@ -124,7 +124,7 @@ def instrumentation():
     options = contracts.contract()['instrumentation_options']
     build = Path('CMakeLists.txt').read_text()
     declared, = re.findall(r'target_compile_options\(warspite PRIVATE (.*) -fno-omit-frame-pointer\)',build)
-    if len(options)!=2 or options!=declared.split():
+    if len(options)!=3 or options!=declared.split():
         raise ValueError('incorrect compiler option plan')
     if not entries or not all(option in item['command'].split()
                                                 for item in entries for option in options):

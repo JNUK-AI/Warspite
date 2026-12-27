@@ -34,6 +34,7 @@
 - [ ] WP-20 Adopt reviewed Vanguard `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`, wire all 15 Vanguard agent skills via `.agents/skills.json`, and fix the uncommitted `CC-004` regression in `src/compiler/vm_exec.hpp` — code, model, skill discovery, and all available gates pass; `compiler_sanitisers` and `evidence-check` remain blocked by the host libstdc++ `ext/atomicity.h:120:9` unsigned-overflow finding and the open human-review hold.
 - [x] WP-21 Provision offline rootless Podman image `localhost/warspite-verify:local` from pinned `localhost/vanguard-full@sha256:cfdda24389296ca634a8735d16cd9f4b6927ab577be3e01a26419844e78eec22`, configure `[environment]` in `vanguard.toml` and `verification/ws000_audit.py`, and verify all four locked tools offline — completed; note `vanguard.py environment-check /work` checks for `podman` on `PATH` when run inside the container (expected because containers do not run nested Podman).
 - [x] WP-22 Switch Clang `[sanitisers]` targets (`warspite_host` and `warspite_fuzz`) to LLVM `libc++` (`-stdlib=libc++`) with `libcxx-devel` installed on the host and in both container recipes — `compiler_sanitisers` and full `sysml-verify` now pass (`profile=full, gates=19, categories=11/11, waivers=0`) with zero suppressions. Only the open human-review hold remains.
+- [x] WP-23 Pin CI container `ghcr.io/jnuk-ai/warspite-ci:75bc67015f2f1b092f5dc3cb541c0c90525ac0c7`, enable `-stdlib=libc++` for `WARSPITE_SANITISE` in `CMakeLists.txt`/`verification/record.py`/`verification/ws000-register.json`, synchronise the deliberately reviewed `test_07_four_target_benchmarks` script digest and `12` missing `--run-bc -` launches (`231` → `243`), flush the `WP-08` banner in `tests/warspite_gen.py`, and pass full `WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ sh verify.sh` (`passed: true, complete: true, eligible: false`).
 
 The packages follow the execution-order table. Runtime type refactoring and runtime value abstraction are separate packages, and final verification is distinct.
 
@@ -209,6 +210,17 @@ The packages follow the execution-order table. Runtime type refactoring and runt
   - `sysml-verify . build`: **exit `0`** (`sysml_verify passed.`) — `toolchain.lock` (`4` tools), `syster` (`8` files), `@NormativeRef` (`108` requirements, `100%`), zero-orphan (`27` files, `450` symbols), proof hygiene (`19` SMT scripts), all `19/19` SMT proofs (`ws000.py` in `133.536 s`), and `Test matrix passed (profile=full, gates=19, categories=11/11, waivers=0)` including `compiler_sanitisers` (`2 checks, 76.086 s, 919720 kB RSS`).
   - `evidence-check . build`: cleared `test_matrix`, `STALE_PROVENANCE`, `RUN_MANIFEST_MISMATCH`, and `SOURCE_DRIFT_DETECTED`; only `MISSING_EVIDENCE_SECTION` for bundle-level `traceability`, `formal_verification`, and `negative_fixtures` remains when run without a release bundle.
 - The open WS-000 Issue 0.16 human-review hold remains unchanged.
+
+### WP-23 CI image pin and full sanitised `verify.sh` pass
+
+- GitHub Actions run for `75bc67015f2f1b092f5dc3cb541c0c90525ac0c7` failed on `sanitisers` because `.github/workflows/verify.yml` still pinned `ghcr.io/jnuk-ai/warspite-ci:cd2e8de699079bb0c5bb2d6f432e84cb35ccd961`, which predates `libcxx-devel`. Pulled and inspected `ghcr.io/jnuk-ai/warspite-ci:75bc67015f2f1b092f5dc3cb541c0c90525ac0c7`; its `/opt/vanguard-tools/toolchain.lock` matches `verification/toolchain.lock` byte-for-byte.
+- Updated `.github/workflows/verify.yml` and `AGENTS.md` to reference `ghcr.io/jnuk-ai/warspite-ci:75bc67015f2f1b092f5dc3cb541c0c90525ac0c7`.
+- Enabled `-stdlib=libc++` in `CMakeLists.txt` (`WARSPITE_SANITISE` compile and link options) and mirrored it in `verification/ws000-register.json` (`instrumentation_options`) and `verification/record.py` (`len(options)!=3`), eliminating the GCC 16 `libstdc++` `ext/atomicity.h:120:9` trap during `sanitised` conformance.
+- Updated two stale register entries left over from commit `3766d57` (when `sysml-verify` stopped before `conformance`):
+  - `test_07_four_target_benchmarks` script digest `f8c6e2a0…` → `c9523a9a…` (caused by the `_VALUE_CODEC_JS` injection refactor in `benchmarks/runtime.py`; all `27` assertions unchanged).
+  - Inserted the `12` verified `--run-bc -` launches from `test_07_four_target_benchmarks` (`status: 0`, one per corpus task) into `launches` (`231` → `243`, positions `1..243`, with all `222` prior and `9` subsequent entries matching byte-for-byte).
+- Added `flush=True` to the `WP-08 profile` banner in `tests/warspite_gen.py` so stdout does not flush between `OK` and `WS-EXEC ` when `record.py` merges streams.
+- Full `WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ VANGUARD_TOOLS_DIR=build/vanguard-tools sh verify.sh`: **exit `0`** across all `11/11` stages (`standard`, `ste100`, `regression`, `configure`, `compile`, `symbols`, `sysml-verify`, `conformance`, `instrument`, `rebuild`, `sanitised`) and all `5/5` independent Vanguard checks (`format`, `doxygen`, `code-standards`, `coverage`, `sanitisers`). `ws000-decision.json` records `passed: true`, `complete: true`, `eligible: false`, `editor_blocked: true` (preserving the open human-review hold).
 
 ## Implementation decisions
 

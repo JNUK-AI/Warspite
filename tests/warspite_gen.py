@@ -577,7 +577,7 @@ def run_generated(tc, bc):
     name, count = profile()
     cases = generate(count)
     print(f'WP-08 profile {name}: {count} generated cases '
-          f'(seed {SEED:#x}; smaller profiles are prefixes of larger ones)')
+          f'(seed {SEED:#x}; smaller profiles are prefixes of larger ones)', flush=True)
     from tests.warspite_vm import run_bc_calls
     outcomes = run_bc_calls(bc, [c['call'] for c in cases], timeout=scaled_timeout(count))
     check_outcomes(tc, cases, outcomes)
