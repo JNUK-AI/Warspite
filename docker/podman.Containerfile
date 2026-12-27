@@ -15,7 +15,7 @@ ARG TYPESCRIPT_JS_SHA256="dd17428736a07e1db1a138d8a14295ddb2699ba780ee15038acdd2
 ARG TSC_JS_SHA256="2cffde0b8c6760dfb0b5b0382bbb7e00ba6a8b2d981b9205b256a700a481d983"
 
 RUN dnf -y install --setopt=install_weak_deps=False \
-        nodejs22 nodejs22-bin binutils make llvm && \
+        nodejs22 nodejs22-bin binutils make llvm libcxx-devel && \
     dnf clean all && \
     python3 -m pip install --no-cache-dir coverage
 

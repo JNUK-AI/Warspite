@@ -276,13 +276,13 @@ timeout_s = 120
 name = "warspite_host"
 sources = ["tests/host/compiler.cpp"]
 libs = []
-flags = ["-std=c++23","-O1","-g","-fsanitize=address,undefined,unsigned-integer-overflow","-fno-sanitize-recover=all"]
+flags = ["-std=c++23","-stdlib=libc++","-O1","-g","-fsanitize=address,undefined,unsigned-integer-overflow","-fno-sanitize-recover=all"]
 
 [[sanitisers.fuzz_targets]]
 name = "warspite_fuzz"
 kind = "stateful_differential"
 source = "tests/fuzz/compiler.cpp"
-flags = ["-std=c++23","-O1","-g","-fsanitize=fuzzer,address,undefined,unsigned-integer-overflow","-fno-sanitize-recover=all"]
+flags = ["-std=c++23","-stdlib=libc++","-O1","-g","-fsanitize=fuzzer,address,undefined,unsigned-integer-overflow","-fno-sanitize-recover=all"]
 run_args = ["-runs=5000","-max_len=512","-seed=9","-timeout=5"]
 
 [hooks]
@@ -300,7 +300,7 @@ gates = ["sysml-verify"]
 [environment]
 provider = "oci"
 runtime = "podman"
-image = "localhost/warspite-verify@sha256:57911ac0808fa424f875c96f77da2a3947a718b3854fc7c595d130874fab9ef4"
+image = "localhost/warspite-verify@sha256:10e2e2115d7ccd0fb1af4c737fb5912a0879dfce48bed565bcea86662975a3d6"
 platform = "linux/amd64"
 require_for_release = false
 

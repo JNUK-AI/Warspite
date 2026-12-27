@@ -361,7 +361,10 @@ def apply_reviewed_vanguard(expected):
                                   require_stateful_differential_fuzz=True,min_stateful_fuzz_runs=5000)
     expected['testing'].update(require_resilience_rollback_gates=True,min_resilience_fault_gates=1)
     for target in [*expected['sanitisers']['test_suites'],*expected['sanitisers']['fuzz_targets']]:
-        target['flags']=[flag.replace('address,undefined','address,undefined,unsigned-integer-overflow') for flag in target['flags']]
+        flags=[flag.replace('address,undefined','address,undefined,unsigned-integer-overflow') for flag in target['flags']]
+        idx=flags.index('-std=c++23')+1
+        flags.insert(idx,'-stdlib=libc++')
+        target['flags']=flags
     for target in expected['sanitisers']['fuzz_targets']:
         target['kind']='stateful_differential'
     for gate in expected['testing']['gates']:
@@ -380,7 +383,7 @@ def apply_reviewed_vanguard(expected):
     })
     expected['environment']={
         'provider':'oci','runtime':'podman','platform':'linux/amd64','require_for_release':False,
-        'image':'localhost/warspite-verify@sha256:57911ac0808fa424f875c96f77da2a3947a718b3854fc7c595d130874fab9ef4',
+        'image':'localhost/warspite-verify@sha256:10e2e2115d7ccd0fb1af4c737fb5912a0879dfce48bed565bcea86662975a3d6',
         'resources':{'cpus':4,'memory_bytes':8000000000,'pids_limit':2048},
     }
 

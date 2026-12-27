@@ -33,6 +33,7 @@
 - [ ] WP-19 Rerun pre-push verification and push the corrected commit to `origin` and `github` without attribution trailers — every gate except `compiler_sanitisers` passes; the push remains blocked by the independently reproduced host libstdc++ finding.
 - [ ] WP-20 Adopt reviewed Vanguard `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`, wire all 15 Vanguard agent skills via `.agents/skills.json`, and fix the uncommitted `CC-004` regression in `src/compiler/vm_exec.hpp` — code, model, skill discovery, and all available gates pass; `compiler_sanitisers` and `evidence-check` remain blocked by the host libstdc++ `ext/atomicity.h:120:9` unsigned-overflow finding and the open human-review hold.
 - [x] WP-21 Provision offline rootless Podman image `localhost/warspite-verify:local` from pinned `localhost/vanguard-full@sha256:cfdda24389296ca634a8735d16cd9f4b6927ab577be3e01a26419844e78eec22`, configure `[environment]` in `vanguard.toml` and `verification/ws000_audit.py`, and verify all four locked tools offline — completed; note `vanguard.py environment-check /work` checks for `podman` on `PATH` when run inside the container (expected because containers do not run nested Podman).
+- [x] WP-22 Switch Clang `[sanitisers]` targets (`warspite_host` and `warspite_fuzz`) to LLVM `libc++` (`-stdlib=libc++`) with `libcxx-devel` installed on the host and in both container recipes — `compiler_sanitisers` and full `sysml-verify` now pass (`profile=full, gates=19, categories=11/11, waivers=0`) with zero suppressions. Only the open human-review hold remains.
 
 The packages follow the execution-order table. Runtime type refactoring and runtime value abstraction are separate packages, and final verification is distinct.
 
@@ -193,6 +194,21 @@ The packages follow the execution-order table. Runtime type refactoring and runt
   - `verify_toolchain_lock(load_config(Path("/work")))`: `[PASS] toolchain.lock verified (4 tools pinned)` (`['sysml_validator', 'tlc', 'typescript', 'z3']`)
   - `tools/vanguard/vanguard.py environment-check /work`: exited `1` with `[FAIL] Container runtime 'podman' unavailable: 'podman' not on PATH.` (expected inside container when `[environment].provider = "oci"` because nested Podman is absent).
 - No commits, pushes, image publications, or changes to `verification/toolchain.lock` or `tools/vanguard` were made.
+
+### WP-22 LLVM `libc++` sanitiser switch and full `sysml-verify` pass
+
+- Removing the sole `std::shared_ptr` in `src/compiler/vm_stdio.hpp` cleared GCC 16 `libstdc++` `ext/atomicity.h:120:9` but exposed a second intentional unsigned wrap in GCC 16 `bits/stl_uninitialized.h:491:17` (`for (; __n--; ++__first)` in `std::__do_uninit_fill_n`). Reverted `src/compiler/vm_stdio.hpp` to `HEAD` so source and coverage denominators (`4978/314/11681`) remain untouched.
+- Installed `libcxx-devel` (`22.1.8-4.fc44`, pulling `libcxx`, `libcxxabi`, and `libcxxabi-devel`) on the host and added `libcxx-devel` to both `docker/podman.Containerfile` and `docker/ci.Dockerfile`.
+- Rebuilt `localhost/warspite-verify:local` (image ID `34e158565223`, immutable digest `localhost/warspite-verify@sha256:10e2e2115d7ccd0fb1af4c737fb5912a0879dfce48bed565bcea86662975a3d6`); all five SHA-256 checks passed.
+- Added `-stdlib=libc++` after `-std=c++23` on both `warspite_host` and `warspite_fuzz` in `vanguard.toml` and mirrored the flags and new image digest in `verification/ws000_audit.py`.
+- Verification results (`VANGUARD_TOOLS_DIR=build/vanguard-tools`):
+  - `sanitisers . build`: exit `0` — both `warspite_fuzz` (`-runs=5000 -max_len=512 -seed=9 -timeout=5`) and `warspite_host` (ASan+UBSan+unsigned-integer-overflow) passed with zero suppressions or waivers.
+  - `python3 -m verification.standard --check`: `[PASS] Standard references and inventory checked, 408 linked tests`.
+  - `python3 -m unittest verification.test_standard -v`: `12` tests passed (`9.265 s`).
+  - `format` (`22` files), `ste100` (`86` files, `4153` sentences), `code-standards` (`python=50`, `cpp=22`, `cpp23_exemptions=0`, `findings=0`), `dag`, and `environment-check` (`provider=oci`, `4` tools pinned) all passed.
+  - `sysml-verify . build`: **exit `0`** (`sysml_verify passed.`) — `toolchain.lock` (`4` tools), `syster` (`8` files), `@NormativeRef` (`108` requirements, `100%`), zero-orphan (`27` files, `450` symbols), proof hygiene (`19` SMT scripts), all `19/19` SMT proofs (`ws000.py` in `133.536 s`), and `Test matrix passed (profile=full, gates=19, categories=11/11, waivers=0)` including `compiler_sanitisers` (`2 checks, 76.086 s, 919720 kB RSS`).
+  - `evidence-check . build`: cleared `test_matrix`, `STALE_PROVENANCE`, `RUN_MANIFEST_MISMATCH`, and `SOURCE_DRIFT_DETECTED`; only `MISSING_EVIDENCE_SECTION` for bundle-level `traceability`, `formal_verification`, and `negative_fixtures` remains when run without a release bundle.
+- The open WS-000 Issue 0.16 human-review hold remains unchanged.
 
 ## Implementation decisions
 
