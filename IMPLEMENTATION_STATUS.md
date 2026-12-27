@@ -4,7 +4,7 @@
 
 - Baseline commit: `bbe8393ef6910cef74951057ea9f438aa602a3e9` on `main`. The current branch maintains the complete change as one plain-message local commit; both remotes remain at the baseline.
 - Applicable specifications: `WS-000` Issue 0.16, `WS-001` Issue 0.6, and `WS-002` Issue 0.1. WS-001 adds atomic traceability clauses 69 and 70 without changing a language feature or expected runtime outcome.
-- Verification environment: Python 3.14.11, Node.js 22.23.4, Clang 22.1.8, CMake 4.3.0, original Vanguard `ef3c1d3cc999189cdcad0f1a97bc24f547ed169e`, previous reviewed Vanguard `f81ef0ce8a9d425389051c049cc62428f9fb655a` and `978aa0b14c56adda93a639ea86fd8db14dc81cad`, and current reviewed Vanguard `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`.
+- Verification environment: Python 3.14.11, Node.js 22.23.4, Clang 22.1.8, CMake 4.3.0, original Vanguard `ef3c1d3cc999189cdcad0f1a97bc24f547ed169e`, previous reviewed Vanguard `f81ef0ce8a9d425389051c049cc62428f9fb655a`, `978aa0b14c56adda93a639ea86fd8db14dc81cad`, and `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3`, and current reviewed Vanguard `4aaa70e59005e1c3584669ef3e1dd5796cb43840`.
 - Vanguard directory: `/home/jon/Documents/Code/JNUKAi/Warspite/tools/vanguard`.
 - Existing evidence: run `434b99a4dc494e88a317cd87ea0496b1` records 401 passing conformance tests and 12 passing regression tests.
 - Historical failure: run `bde543ef38784d4db851761673d2b66e` stopped at `sysml-verify` because the then-used host `syster` digest differed from the locked digest. This is not the current blocker when the provisioned tool directory is used.
@@ -35,6 +35,7 @@
 - [x] WP-21 Provision offline rootless Podman image `localhost/warspite-verify:local` from pinned `localhost/vanguard-full@sha256:cfdda24389296ca634a8735d16cd9f4b6927ab577be3e01a26419844e78eec22`, configure `[environment]` in `vanguard.toml` and `verification/ws000_audit.py`, and verify all four locked tools offline — completed; note `vanguard.py environment-check /work` checks for `podman` on `PATH` when run inside the container (expected because containers do not run nested Podman).
 - [x] WP-22 Switch Clang `[sanitisers]` targets (`warspite_host` and `warspite_fuzz`) to LLVM `libc++` (`-stdlib=libc++`) with `libcxx-devel` installed on the host and in both container recipes — `compiler_sanitisers` and full `sysml-verify` now pass (`profile=full, gates=19, categories=11/11, waivers=0`) with zero suppressions. Only the open human-review hold remains.
 - [x] WP-23 Pin CI container `ghcr.io/jnuk-ai/warspite-ci:75bc67015f2f1b092f5dc3cb541c0c90525ac0c7`, enable `-stdlib=libc++` for `WARSPITE_SANITISE` in `CMakeLists.txt`/`verification/record.py`/`verification/ws000-register.json`, synchronise the deliberately reviewed `test_07_four_target_benchmarks` script digest and `12` missing `--run-bc -` launches (`231` → `243`), flush the `WP-08` banner in `tests/warspite_gen.py`, and pass full `WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ sh verify.sh` (`passed: true, complete: true, eligible: false`).
+- [x] WP-24 Adopt upstream Vanguard `4aaa70e59005e1c3584669ef3e1dd5796cb43840` (escape-remediation debt checks `0dc51ac`, automatic defect escalation `888b704`..`4aaa70e`, and 16th skill `engineering-incident-response`) — all verification gates including `assurance-debt`, `test_agent_skills`, and `sysml-verify` passed (`profile=full, gates=19, categories=11/11, waivers=0`); the open human-review hold remains unchanged.
 
 The packages follow the execution-order table. Runtime type refactoring and runtime value abstraction are separate packages, and final verification is distinct.
 
@@ -221,6 +222,19 @@ The packages follow the execution-order table. Runtime type refactoring and runt
   - Inserted the `12` verified `--run-bc -` launches from `test_07_four_target_benchmarks` (`status: 0`, one per corpus task) into `launches` (`231` → `243`, positions `1..243`, with all `222` prior and `9` subsequent entries matching byte-for-byte).
 - Added `flush=True` to the `WP-08 profile` banner in `tests/warspite_gen.py` so stdout does not flush between `OK` and `WS-EXEC ` when `record.py` merges streams.
 - Full `WARSPITE_SANITISE=ON CXX=/usr/bin/clang++ VANGUARD_TOOLS_DIR=build/vanguard-tools sh verify.sh`: **exit `0`** across all `11/11` stages (`standard`, `ste100`, `regression`, `configure`, `compile`, `symbols`, `sysml-verify`, `conformance`, `instrument`, `rebuild`, `sanitised`) and all `5/5` independent Vanguard checks (`format`, `doxygen`, `code-standards`, `coverage`, `sanitisers`). `ws000-decision.json` records `passed: true`, `complete: true`, `eligible: false`, `editor_blocked: true` (preserving the open human-review hold).
+
+### WP-24 Vanguard `4aaa70e` adoption
+
+- Fast-forwarded `tools/vanguard` from `e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3` to `4aaa70e59005e1c3584669ef3e1dd5796cb43840` (`0dc51ac`, `888b704`, `98c9ff6`, `2484253`, `4aaa70e`). Reviewed `rules/VERIFICATION_RULES.md`, `rules/CODING_STANDARDS.md`, and `.agents/skills/engineering-incident-response/SKILL.md`; confirmed no conflicts with Warspite.
+- Updated `AGENTS.md` to record `4aaa70e` as the active Vanguard revision, summarise escape-remediation debt checks and automatic defect escalation, and list all `16` agent skills (adding `engineering-incident-response`, auto-discovered via `.agents/skills.json`).
+- Updated `verification/ws000-register.json` `vanguard_revision` to `4aaa70e59005e1c3584669ef3e1dd5796cb43840`. Historical registers and `history/` remain untouched.
+- Verification results (`VANGUARD_TOOLS_DIR=build/vanguard-tools`):
+  - `python3 -m verification.standard --check`: `[PASS] Standard references and inventory checked, 408 linked tests`.
+  - `python3 -m unittest verification.test_standard -v`: `12` tests passed (`4.974 s`).
+  - `python3 -m unittest tools/vanguard/tests/test_agent_skills.py -v`: `2` tests passed (`0.003 s`), validating all `16` skills and coordinator references.
+  - `format` (`22` files), `dag`, `ste100` (`86` files, `4153` sentences), `code-standards` (`python=50`, `cpp=22`, `cpp23_exemptions=0`, `findings=0`), `environment-check` (`provider=oci`, `4` tools pinned), `escape-check` (`0` records, `vanguard=4aaa70e59005`), `assurance-history` (`0` observations, `11` metrics), and `assurance-debt` (`0` items, `blockers=0`) all passed.
+  - `sysml-verify . build`: exit `0` (`4m53s`) — `toolchain.lock` (`4` tools), `syster` (`8` files), `@NormativeRef` (`108` requirements, `100%`), zero-orphan (`27` files, `450` symbols), proof hygiene (`19` SMT scripts), all `19/19` SMT proofs (`ws000.py` in `92.162 s`), and `Test matrix passed (profile=full, gates=19, categories=11/11, waivers=0)` including `compiler_sanitisers` (`2` checks, `55.117 s`, `920052 kB` RSS).
+- The open WS-000 Issue 0.16 human-review hold remains unchanged.
 
 ## Implementation decisions
 

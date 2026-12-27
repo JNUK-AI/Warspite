@@ -16695,7 +16695,7 @@
     }
   },
   "compatibility": "Incompatible",
-  "vanguard_revision": "e265fb2cd6ad5988b3ef773fd94f8b63da7c6dc3",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
   "comparisons": {
     "test_05_r01_range": [
       {
