@@ -49,7 +49,7 @@ bmc_unsigned_overflow_check = true
 max_bmc_mutator_waivers = 0
 
 [ste100]
-markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md", "WS-001.md", "verification/WS-001.md", "WS-002.md", "verification/WS-002.md", "verification/history-profile.md"]
+markdown_files = ["SPEC.md", "WS-000.md", "verification/WS-000.md", "WS-001.md", "verification/WS-001.md", "WS-002.md", "verification/WS-002.md", "verification/history-profile.md", "verification/scene-profile.md"]
 sysml_doc_roots = ["models/sysml"]
 comment_targets = [{dir="src",extensions=[".cpp",".hpp"]},{dir="tests",extensions=[".cpp",".hpp"]}]
 python_roots = ["verification", "test_foundations.py", "test_warspite.py", "test_ws000.py", "tests", "benchmarks", "test_benchmarks.py"]
@@ -316,4 +316,22 @@ driver = "command"
 cmd = ["node", "tests/history.mjs", "{build_dir}/warspite"]
 stdout_regex = "PASS history contract"
 tests_run_regex = "PASS history contract ([0-9]+)"
-min_tests = 30
+min_tests = 96
+
+[[testing.gates]]
+id = "wsbc_compatibility"
+category = "integration"
+driver = "command"
+cmd = ["node", "verification/wsbc/replay.mjs", "{build_dir}/warspite"]
+stdout_regex = "PASS WSBC v1"
+tests_run_regex = "PASS WSBC v1 ([0-9]+)"
+min_tests = 19
+
+[[testing.gates]]
+id = "scene_contract"
+category = "integration"
+driver = "command"
+cmd = ["node", "tests/scene.mjs", "{build_dir}/warspite"]
+stdout_regex = "PASS scene contract"
+tests_run_regex = "PASS scene contract ([0-9]+)"
+min_tests = 12

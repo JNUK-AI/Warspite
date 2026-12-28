@@ -86,4 +86,38 @@ package HistoryVerification {
             testTargets = "history_contract";
         }
     }
+
+    verification def VerifyHistoryLifetime {
+        doc /* Check history lifetime with the application probe. */
+        @VerificationTrace {
+            requirementId = "REQ-HIST-006";
+            subsystem = "History";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "examples/history-host.mjs";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "tests/history.mjs";
+            testCategories = "integration";
+            testTargets = "history_contract";
+        }
+    }
+
+    verification def VerifyHistoryDecoding {
+        doc /* Check history decoding with the application probe. */
+        @VerificationTrace {
+            requirementId = "REQ-HIST-007";
+            subsystem = "History";
+            status = "runtime";
+            targetPhase = "Phase 1";
+            component = "examples/history.ws";
+            smtProof = "";
+            bmcProof = "";
+            tlaModel = "";
+            runtimeTest = "tests/history.mjs";
+            testCategories = "integration";
+            testTargets = "history_contract";
+        }
+    }
 }

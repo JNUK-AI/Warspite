@@ -30,3 +30,20 @@ if(EXISTS "${WARSPITE_VANGUARD_DIR}/cmake/VanguardGates.cmake")
     ENABLE_CODE_STANDARDS
   )
 endif()
+
+# WS-04, WS-001 sections 67 and 68. Keep the reference bootstrap independent.
+set(WARSPITE_WSBC_DIR "" CACHE PATH "Path to the VictoriOS wsbc library")
+if(WARSPITE_WSBC_DIR)
+  if(WARSPITE_SANITISE)
+    message(FATAL_ERROR "Use a separate build for WSBC integration and bootstrap instrumentation")
+  endif()
+  set(VICTORIOS_LIBS_BUILD_TESTS OFF)
+  add_subdirectory("${WARSPITE_WSBC_DIR}" wsbc)
+  target_link_libraries(warspite PRIVATE wsbc)
+  target_compile_definitions(warspite PRIVATE WARSPITE_EXTERNAL_WSBC=1)
+  find_program(WARSPITE_NODE node REQUIRED)
+  add_test(NAME wsbc_parity COMMAND "${WARSPITE_NODE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/verification/wsbc/replay.mjs"
+    "$<TARGET_FILE:warspite>" "$<TARGET_FILE:wsbc-run>")
+  set_tests_properties(wsbc_parity PROPERTIES TIMEOUT 120 LABELS "integration")
+endif()

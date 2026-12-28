@@ -6,6 +6,9 @@
 #include "runtime.hpp"
 #include "types.hpp"
 #include "vm_stdio.hpp"
+#if defined(WARSPITE_EXTERNAL_WSBC)
+#include <wsbc/Runtime.hpp>
+#endif
 
 #include <array>
 #include <bit>
@@ -719,7 +722,11 @@ inline std::string runCliMode(const std::string& mode, const std::string& inputA
     const bool isRunBc { mode == "run-bc" };
     const bool isStdin { inputArg == "-" };
     if ((static_cast<int>(isRunBc) * static_cast<int>(isStdin)) != 0) {
+#if defined(WARSPITE_EXTERNAL_WSBC)
+        if (wsbc::runBatch(data, outJson, err) != 0) {
+#else
         if (runVmStdio(data, false, true, outJson, err) != 0) {
+#endif
             throw std::runtime_error(err);
         }
         return outJson;

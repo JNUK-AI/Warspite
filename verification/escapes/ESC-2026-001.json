@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-001",
+  "project": "Warspite",
+  "observed_revision": "7de0b949540564188ad6406ad62866a3cda06def",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, C++23, WSBC v1, single-process stdin host",
+  "expected_behaviour": "An unmatched Option tag with an empty default continues to the return. The call consumes two units.",
+  "actual_behaviour": "The prior compiler and candidate both timed out. In the history accumulator, instructions 72 and 73 repeated TEST_TAG and conditional jump without another charge.",
+  "reproduction": "Use the fallback source from tests/history.mjs and call fallback with None using --run - and a one second timeout. Repeat with Some(3).",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-001-115",
+  "primary_cause": "ESC-TEST",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "The runtime trace covered explicit alternatives. No case required a zero-instruction default to reach a continuation. The emitter now retains that default target. Run both tags with a deadline and check values, budget and empty transcript.",
+  "correction_ref": "src/compiler/bc_format.hpp",
+  "verification_link": "tests/history.mjs",
+  "evidence_refs": ["models/sysml/warspite_verification.sysml", "WS-001.md", "src/compiler/bc_format.hpp"]
+}

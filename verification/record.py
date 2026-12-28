@@ -430,7 +430,7 @@ def valid_coverage(output):
     if not re.fullmatch(SUCCESS['coverage'],output):
         return False
     totals=re.findall(rb'(\d+)/(\d+) \(([\d.]+)%\)',output)
-    for (actual,total,percent),(size,limit) in zip(totals,[(4978,90),(314,95),(11681,30)],strict=True):
+    for (actual,total,percent),(size,limit) in zip(totals,[(4979,90),(314,95),(11681,30)],strict=True):
         if int(total)!=size or not size*limit<=int(actual)*100<=size*100:
             return False
         if percent!=f'{int(actual)*100/size:.1f}'.encode():

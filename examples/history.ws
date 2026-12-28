@@ -84,3 +84,55 @@ fn probe(args: [text], host: History) -> Reply {
     }
   }
 }
+
+// REQ-HIST-007. Preserve numeric types and keep syntax errors distinct.
+record Diagnostic { reason: text, offset: int, position: int }
+union FieldValue { Integer(i64), Decimal(f64), String(text), Boolean(bool), Other(text) }
+record Member { key: text, value: FieldValue }
+union Document { Object([Member]), Skip, Syntax(Diagnostic), Encoding, Fault, Limit }
+capability Codec {
+  fn decode(source: text) -> Document;
+}
+
+fn document(data: bytes, codec: Codec) -> Document {
+  match Bytes::to_utf8(data) {
+    Option::None { return Document::Encoding; }
+    Option::Some(source) { return codec.decode(source); }
+  }
+}
+
+fn check_files(names: [text], host: History, codec: Codec) -> Reply {
+  var index = 0;
+  for name in names {
+    match host.read(index) {
+      Reading::Data(data) {
+        match document(data, codec) {
+          Document::Encoding { return failure("encoding"); }
+          Document::Fault { return failure("input"); }
+          Document::Limit { return failure("limit"); }
+          Document::Syntax(error) { return failure("syntax"); }
+          Document::Object(fields) { index = index + 1; }
+          Document::Skip { index = index + 1; }
+        }
+      }
+      Reading::Denied { return failure("denied"); }
+      Reading::Fault { return failure("input"); }
+      Reading::Limit { return failure("limit"); }
+    }
+  }
+  return Reply { status: 0, line: "[PASS] history decoded\n" };
+}
+
+fn check(args: [text], host: History, codec: Codec) -> Reply {
+  match request_for(args) {
+    Option::None { return Reply { status: 2, line: "[FAIL] usage\n" }; }
+    Option::Some(request) {
+      match host.open(request) {
+        Listing::Names(names) { return check_files(names, host, codec); }
+        Listing::Denied { return failure("denied"); }
+        Listing::Fault { return failure("input"); }
+        Listing::Limit { return failure("limit"); }
+      }
+    }
+  }
+}

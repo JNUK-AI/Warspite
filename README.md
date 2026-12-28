@@ -12,7 +12,8 @@ It is also designed for **AI-era software engineering**. A compact, unambiguous 
 | :--- | :--- |
 | **Language** | [WS-001 `0.6`](WS-001.md): static types, immutable data, explicit capabilities, collections, bytes, and maps |
 | **Backends** | ECMAScript `.mjs` modules and canonical `.wsbc` bytecode with a deterministic C++23 virtual machine |
-| **Application pilot** | [WS-01 assurance history profile](verification/history-profile.md) and [Warspite probe](examples/history.ws) with an in-memory host |
+| **Compatibility** | [WSBC v1 corpus and host contract](verification/wsbc/v1/README.md) for compiler and standalone host replay |
+| **Application pilot** | [WS-01 assurance history profile](verification/history-profile.md) and [WS-02 Linux bindings](examples/history-host.mjs) with VictoriOS JSON |
 | **Benchmarks** | [WS-002 `0.1`](WS-002.md): controlled AI and runtime comparisons with replayable transcripts |
 | **Evidence** | SysML traces, Z3 model proofs, differential tests, fuzzing, coverage, sanitisers, and accessibility checks |
 
@@ -38,6 +39,36 @@ build/warspite --target=bc examples/cart.ws > build/cart.wsbc
 ```
 
 Use `--run -` for source JSON calls and `--run-bc -` with a `bc_hex` envelope for verified bytecode execution. The embedded virtual machine needs no Node.js runtime.
+
+### Read an assurance history directory (WS-02)
+
+Use Linux with `/proc`, Node.js 22 and a C++23 compiler.
+The [build script](examples/build-history.sh) uses `../victorios/userspace/libs/json`.
+Set `VICTORIOS_JSON_DIR` to select a different checkout of that library.
+
+```sh
+sh examples/build-history.sh
+mkdir -p build/history-demo
+printf '%s' '{"observation_id":"OBS-1","escapes_total":3,"escapes_prevented":2}' >build/history-demo/0.json
+WARSPITE_HISTORY_GRANT='{"source":".","build":"","config":"","history":"build/history-demo"}' \
+    node examples/history-cli.mjs . --history-dir build/history-demo
+node tests/history.mjs build/warspite build/history-json
+```
+
+The command prints `[PASS] history decoded`. Omit the grant to exercise `[FAIL] denied`.
+The command checks readability and syntax. VG-02 owns the report and observation policy.
+
+The trusted launcher supplies all four fields of one authorised request, including empty strings.
+Validate configuration before supplying the grant. The host treats its name as a label.
+Keep the grant separate from untrusted arguments. Anyone who controls the process environment controls the grant.
+The [application profile](verification/history-profile.md) defines path precedence, snapshot limits and status codes.
+
+Applications can import [runHistory and historyCodec](examples/history-host.mjs) and supply their own trusted entry point.
+The [Warspite source](examples/history.ws) exports `probe` for transport, `document` for typed decoding and `check` for both.
+The host starts one local VictoriOS codec process per document. It sends the file bytes through standard input.
+The generated ECMAScript module keeps its 65536-unit execution budget. This can stop a call before the file size limit.
+The standard matrix exercises real files and uses a test codec when the sibling library is absent.
+Pass the helper path explicitly as above to require native decoding.
 
 ---
 

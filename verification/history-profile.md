@@ -2,8 +2,8 @@
 
 This proposal uses [WS-001](../WS-001.md) Issue 0.6 without language changes.
 The [executable interface](../examples/history.ws) describes one invocation.
-The [contract tests](../tests/history.mjs) supply memory only.
-WS-02 owns real host bindings. `VG-02` owns report semantics.
+The [contract tests](../tests/history.mjs) use memory and the [Linux host](../examples/history-host.mjs).
+WS-02 supplies the host bindings. `VG-02` owns report semantics.
 Keep the Python command as the comparison through Phase 6.
 
 ## 1. Arguments
@@ -68,6 +68,33 @@ Return 2 with `[FAIL] usage` for bad arguments. Return 1 with `[FAIL] ` and one 
 On success the conformance probe returns 0 with `[PASS] history readable`.
 The probe does not claim a valid report.
 
+## 6. Invocation lifetime
+
+**The launcher shall revoke the snapshot when each invocation returns or traps.**
+
+The trusted caller supplies a separate, complete Request. A missing grant denies access.
+The caller validates configuration before granting the tuple. The host treats the configuration field as a label.
+Never read the configuration file through History.
+
+Use Linux directory descriptors to anchor each component. Reject parent traversal and symbolic links.
+Capture regular files in sorted order before returning names. A read returns the saved bytes or saved error.
+A failed open consumes the grant. Each invocation gets independent state.
+
+Map execution budget exhaustion to limit and other traps to input. Never retry a failed stream write.
+
+## 7. Document decoding
+
+**The decoder shall preserve syntax failures separately from transport and encoding failures.**
+
+The optional Codec accepts one validated document. The VictoriOS JSON parser returns fields for an object and Skip for other roots.
+Preserve signed integers, finite floating values, strings and booleans. Represent other field values as serialised JSON text.
+A syntax failure carries the native reason, zero-based byte offset and the pilot character position.
+
+For a trailing object comma select the comma before whitespace and the closing brace. Count Unicode scalars before that position.
+The check command stops on the first failed document with status 1 and `[FAIL] syntax` for a syntax error.
+It returns `[PASS] history decoded` on success. Keep the original transport probe available independently.
+The caller formats report diagnostics in `VG-02`.
+
 ## Pilot operation map
 
 Compare Vanguard v1 fixtures in `data/assurance-history/v1` with
@@ -75,13 +102,13 @@ Compare Vanguard v1 fixtures in `data/assurance-history/v1` with
 
 | Python operation | Warspite provision and owner |
 | --- | --- |
-| Dispatch, parse paths, load config and select directory | Existing list and text operations, proposed Request and WS-02 launcher. Configuration affects root selection only for this report. |
-| Resolve, check directory, glob, sort and read | Proposed History.open and History.read under clause 2. No ambient filesystem. |
-| Decode text, parse JSON and skip non-objects | Existing bytes and text, proposed `VO-01` JSON evaluation. Preserve malformed input as an error. |
+| Dispatch, parse paths, load config and select directory | Existing list and text operations, Request and WS-02 launcher. Configuration affects root selection only for this report. |
+| Resolve, check directory, glob, sort and read | History.open and History.read under clause 2. No ambient filesystem. |
+| Decode text, parse JSON and skip non-objects | Existing bytes and text, VictoriOS JSON through Codec. Preserve malformed input as an error. |
 | Convert and trim IDs, reject blank IDs, compare canonical sorted JSON and `SHA-256` identities | Proposed `VG-02` application logic and shared library support. Collapse identical duplicates and reject conflicts. |
 | Create directory and write missing canonical copies under truncated ID hashes | Excluded. Record the Python created-file delta separately. Never grant writes for comparison. |
 | Sum numeric fields excluding booleans, count observations and compute eleven measures | Existing scalar arithmetic and records. `VG-02` supplies availability, six-place rounding, schema 1 and disabled composite score. |
-| Format counts and errors, return process status | Proposed Reply and WS-02 stream binding. `VG-02` supplies decimal formatting, exact `PASS` summary and ordered `FAIL` lines for report errors. |
+| Format counts and errors, return process status | Reply and WS-02 stream binding. `VG-02` supplies decimal formatting, exact `PASS` summary and ordered `FAIL` lines for report errors. |
 
 Exercise valid, single, empty, missing, duplicate, conflict, malformed and missing_id at report parity.
 The transport probe uses the frozen single input. It deliberately stops before parsing.

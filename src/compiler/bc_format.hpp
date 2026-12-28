@@ -418,10 +418,10 @@ inline void bcEmitIrExpr(const IrModule& ir, std::uint32_t rootId,
 }
 
 /// Emit one loop header or match arm continuation for bytecode lowering.
+/// The last tag test must reach an explicit default with zero instructions.
 /// @par Satisfies
 /// REQ-WS-001-115
-inline void bcEmitIrControl(
-    const IrModule& ir,
+inline void bcEmitIrControl(const IrModule& ir,
     const std::tuple<std::uint8_t, std::uint32_t, std::uint32_t>& cur,
     std::vector<std::tuple<std::uint8_t, std::uint32_t, std::uint32_t>>& work,
     std::tuple<BcModule&, std::vector<std::uint32_t>&, std::vector<BcInstr>&,
@@ -444,6 +444,7 @@ inline void bcEmitIrControl(
     }
     if (std::get<0>(cur) == 5U) {
         if (ir.pool[b] == 0xFFFFFFFFU) {
+            std::get<3>(ctx).back().second = static_cast<std::uint32_t>(instrs.size());
             work.emplace_back(0U, ir.pool[b + 2U], 0U);
             return;
         }

@@ -166,9 +166,9 @@ class CasesD:
         from verification import record
         log=b'Host test coverage passed: lines 0/313 (0.0%), functions 0/30 (0.0%), branches 0/1004 (0.0%).'
         self.assertFalse(record.check_status('coverage',0,0,log))
-        current=b'Host test coverage passed: lines 4734/4978 (95.1%), functions 314/314 (100.0%), branches 6694/11681 (57.3%).'
+        current=b'Host test coverage passed: lines 4735/4979 (95.1%), functions 314/314 (100.0%), branches 6694/11681 (57.3%).'
         self.assertTrue(record.check_status('coverage',0,0,current))
-        previous=b'Host test coverage passed: lines 4718/4951 (95.3%), functions 311/311 (100.0%), branches 6676/11627 (57.4%).'
+        previous=b'Host test coverage passed: lines 4734/4978 (95.1%), functions 314/314 (100.0%), branches 6694/11681 (57.3%).'
         self.assertFalse(record.check_status('coverage',0,0,previous))
         stale=b'Host test coverage passed: lines 4718/4843 (97.4%), functions 311/311 (100.0%), branches 6676/11627 (57.4%).'
         self.assertFalse(record.check_status('coverage',0,0,stale))

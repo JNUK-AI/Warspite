@@ -327,9 +327,9 @@ def language_inventory(output):
                     'tests/warspite_gen.py','tests/warspite_oracle.py','tests/warspite_vm.py',
                     'WS-002.md','verification/WS-002.md',
                     'models/sysml/benchmark_requirements.sysml',
-                    'models/sysml/history_requirements.sysml',
-                    'models/sysml/history_verification.sysml','verification/history-profile.md',
-                    'models/sysml/benchmark_verification.sysml',
+                    'models/sysml/scene_requirements.sysml', 'models/sysml/scene_verification.sysml',
+                    'verification/scene-profile.md', 'models/sysml/history_requirements.sysml',
+                    'models/sysml/history_verification.sysml','verification/history-profile.md', 'models/sysml/benchmark_verification.sysml',
                     'verification/smt/benchmark_isolation.py',
                     'verification/smt/outcome_taxonomy.py',
                     'verification/smt/runtime_statistics.py',
@@ -347,8 +347,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==89,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(89 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==92,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(92 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 
@@ -389,14 +389,26 @@ def apply_reviewed_vanguard(expected):
     }
 
 
-def history_plan(expected):
+def application_plan(expected):
     """@satisfies REQ-WS-000-194. Require measured probe executions."""
-    expected["ste100"]["markdown_files"].append("verification/history-profile.md")
+    expected["ste100"]["markdown_files"].extend(["verification/history-profile.md", "verification/scene-profile.md"])
     expected["testing"]["gates"].append({
         "id": "history_contract", "category": "integration", "driver": "command",
         "cmd": ["node", "tests/history.mjs", "{build_dir}/warspite"],
-        "stdout_regex": "PASS history contract", "min_tests": 30,
+        "stdout_regex": "PASS history contract", "min_tests": 96,
         "tests_run_regex": "PASS history contract ([0-9]+)",
+    })
+    expected["testing"]["gates"].append({
+        "id": "wsbc_compatibility", "category": "integration", "driver": "command",
+        "cmd": ["node", "verification/wsbc/replay.mjs", "{build_dir}/warspite"],
+        "stdout_regex": "PASS WSBC v1", "min_tests": 19,
+        "tests_run_regex": "PASS WSBC v1 ([0-9]+)",
+    })
+    expected["testing"]["gates"].append({
+        "id": "scene_contract", "category": "integration", "driver": "command",
+        "cmd": ["node", "tests/scene.mjs", "{build_dir}/warspite"],
+        "stdout_regex": "PASS scene contract", "min_tests": 12,
+        "tests_run_regex": "PASS scene contract ([0-9]+)",
     })
 
 
@@ -445,7 +457,7 @@ def testing_plan(text):
     gates=expected['testing']['gates']
     cov_idx=next(i for i,g in enumerate(gates) if g['id']=='draft_coverage')
     gates[cov_idx:cov_idx]=bench_gates
-    history_plan(expected)
+    application_plan(expected)
     for gate in gates:
         if gate['id']=='draft_coverage':
             gate['scope_dirs']=[f'verification/{n}.py' for n in ('ws000','ws000_audit','ws000_review','record','contracts','record_history','contracts_trials')]

@@ -56,4 +56,26 @@ package HistoryRequirements {
             uri = "verification/history-profile.md";
         }
     }
+
+    requirement def <'REQ-HIST-006'> HistoryLifetime {
+        doc /* The launcher shall revoke the snapshot when each invocation returns or traps. */
+        @NormativeRef {
+            'standard' = "History Application Profile";
+            volume = "0.1";
+            clause = "6";
+            normType = "shall";
+            uri = "verification/history-profile.md";
+        }
+    }
+
+    requirement def <'REQ-HIST-007'> HistoryDecoding {
+        doc /* The decoder shall preserve syntax failures separately from transport and encoding failures. */
+        @NormativeRef {
+            'standard' = "History Application Profile";
+            volume = "0.1";
+            clause = "7";
+            normType = "shall";
+            uri = "verification/history-profile.md";
+        }
+    }
 }

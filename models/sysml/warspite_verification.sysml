@@ -853,7 +853,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyBytecodeFunctionLowering {
-        doc /* This trace links the requirement for bytecode function lowering to the compiler and test. Explicit return checks cover the updated Vanguard policy. */
+        doc /* This trace links the requirement for bytecode function lowering to the compiler and test. Test both the explicit payload and an empty default continuation. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-115";
             subsystem = "Core";
