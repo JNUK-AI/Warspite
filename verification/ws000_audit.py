@@ -308,8 +308,7 @@ def language_inventory(output):
                     'verification/smt/i64_arithmetic.py','verification/smt/f64_finite.py',
                     'verification/smt/composite_snapshot.py','verification/smt/match_determinism.py',
                     'verification/smt/capability_boundary.py',
-                    'verification/smt/collection_bounds.py',
-                    'verification/smt/structural_equality.py',
+                    'verification/smt/collection_bounds.py','verification/smt/structural_equality.py',
                     'verification/smt/bytes_utf8.py',
                     'verification/smt/canonical_map.py',
                     'verification/smt/bytecode_verifier.py',
@@ -328,6 +327,8 @@ def language_inventory(output):
                     'tests/warspite_gen.py','tests/warspite_oracle.py','tests/warspite_vm.py',
                     'WS-002.md','verification/WS-002.md',
                     'models/sysml/benchmark_requirements.sysml',
+                    'models/sysml/history_requirements.sysml',
+                    'models/sysml/history_verification.sysml','verification/history-profile.md',
                     'models/sysml/benchmark_verification.sysml',
                     'verification/smt/benchmark_isolation.py',
                     'verification/smt/outcome_taxonomy.py',
@@ -346,8 +347,8 @@ def language_inventory(output):
     for roots,ext in [('sysml_doc_roots','.sysml'),('python_roots','.py')]:
         for root in map(Path,plan[roots]):
             actual.update(str(p) for p in ([root] if root.is_file() else root.rglob('*'+ext)))
-    require(actual==planned and len(actual)==86,'language inventory')
-    require(re.fullmatch(rb'ASD-STE100 check passed \(86 files, [1-9]\d* sentences checked\)\.',output.strip()),
+    require(actual==planned and len(actual)==89,'language inventory')
+    require(re.fullmatch(rb'ASD-STE100 check passed \(89 files, [1-9]\d* sentences checked\)\.',output.strip()),
             'language inventory')
 
 
@@ -386,6 +387,17 @@ def apply_reviewed_vanguard(expected):
         'image':'localhost/warspite-verify@sha256:10e2e2115d7ccd0fb1af4c737fb5912a0879dfce48bed565bcea86662975a3d6',
         'resources':{'cpus':4,'memory_bytes':8000000000,'pids_limit':2048},
     }
+
+
+def history_plan(expected):
+    """@satisfies REQ-WS-000-194. Require measured probe executions."""
+    expected["ste100"]["markdown_files"].append("verification/history-profile.md")
+    expected["testing"]["gates"].append({
+        "id": "history_contract", "category": "integration", "driver": "command",
+        "cmd": ["node", "tests/history.mjs", "{build_dir}/warspite"],
+        "stdout_regex": "PASS history contract", "min_tests": 30,
+        "tests_run_regex": "PASS history contract ([0-9]+)",
+    })
 
 
 def testing_plan(text):
@@ -433,6 +445,7 @@ def testing_plan(text):
     gates=expected['testing']['gates']
     cov_idx=next(i for i,g in enumerate(gates) if g['id']=='draft_coverage')
     gates[cov_idx:cov_idx]=bench_gates
+    history_plan(expected)
     for gate in gates:
         if gate['id']=='draft_coverage':
             gate['scope_dirs']=[f'verification/{n}.py' for n in ('ws000','ws000_audit','ws000_review','record','contracts','record_history','contracts_trials')]

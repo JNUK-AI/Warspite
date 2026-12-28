@@ -1,5 +1,9 @@
 # Normative clause numbers for support code and configuration.
 [files]
+"examples/history.ws" = ["37", "42", "43"]
+"tests/history.mjs" = ["37", "43", "68"]
+"models/sysml/history_requirements.sysml" = ["42", "43"]
+"models/sysml/history_verification.sysml" = ["43", "68"]
 "CMakeLists.txt" = ["68"]
 "LICENSE" = ["68"]
 "Doxyfile" = ["68"]

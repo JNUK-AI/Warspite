@@ -12,6 +12,7 @@ It is also designed for **AI-era software engineering**. A compact, unambiguous 
 | :--- | :--- |
 | **Language** | [WS-001 `0.6`](WS-001.md): static types, immutable data, explicit capabilities, collections, bytes, and maps |
 | **Backends** | ECMAScript `.mjs` modules and canonical `.wsbc` bytecode with a deterministic C++23 virtual machine |
+| **Application pilot** | [WS-01 assurance history profile](verification/history-profile.md) and [Warspite probe](examples/history.ws) with an in-memory host |
 | **Benchmarks** | [WS-002 `0.1`](WS-002.md): controlled AI and runtime comparisons with replayable transcripts |
 | **Evidence** | SysML traces, Z3 model proofs, differential tests, fuzzing, coverage, sanitisers, and accessibility checks |
 
