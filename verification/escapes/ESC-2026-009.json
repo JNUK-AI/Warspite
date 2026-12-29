@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-009",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, Clang 19.1.7, libFuzzer+ASan+UBSan",
+  "expected_behaviour": "warspite_fuzz exercises bytecode compilation, decoding, verification, mutation, and VM execution in addition to JS compiler idempotence.",
+  "actual_behaviour": "Across 5000 runs, libFuzzer reported WSBC Uses: 0 and never invoked compileBytecode or VmInstance::invoke.",
+  "reproduction": "Run warspite_fuzz -runs=5000 -max_len=512 -seed=9 -timeout=5 and inspect the recommended dictionary output.",
+  "severity": "medium",
+  "violated_obligation": "REQ-WS-001-116",
+  "primary_cause": "ESC-CONFIG",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "Added checkBytecodeAndVm inside tests/fuzz/compiler.cpp to compile a valid module to .wsbc, verify canonical round-trip, execute VmInstance::invoke on fuzz-derived inputs, and fuzz mutated .wsbc bytes.",
+  "correction_ref": "tests/fuzz/compiler.cpp",
+  "verification_link": "tests/fuzz/compiler.cpp",
+  "evidence_refs": ["tests/fuzz/compiler.cpp", "vanguard.toml"]
+}

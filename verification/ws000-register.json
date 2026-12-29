@@ -8,91 +8,91 @@
   "previous": "0.15",
   "references": [
     [
-      "1 · Document control",
+      "1 \u00b7 Document control",
       "#1-document-control"
     ],
     [
-      "2 · Requirement identifiers",
+      "2 \u00b7 Requirement identifiers",
       "#2-requirement-identifiers"
     ],
     [
-      "3 · One requirement per sentence",
+      "3 \u00b7 One requirement per sentence",
       "#3-one-requirement-per-sentence"
     ],
     [
-      "4 · Technical content",
+      "4 \u00b7 Technical content",
       "#4-technical-content"
     ],
     [
-      "5 · Simplified Technical English",
+      "5 \u00b7 Simplified Technical English",
       "#5-simplified-technical-english"
     ],
     [
-      "6 · References to the standard",
+      "6 \u00b7 References to the standard",
       "#6-references-to-the-standard"
     ],
     [
-      "7 · Verification evidence",
+      "7 \u00b7 Verification evidence",
       "#7-verification-evidence"
     ],
     [
-      "8 · Formal proofs",
+      "8 \u00b7 Formal proofs",
       "#8-formal-proofs"
     ],
     [
-      "9 · Changes",
+      "9 \u00b7 Changes",
       "#9-changes"
     ],
     [
-      "10 · Release",
+      "10 \u00b7 Release",
       "#10-release"
     ],
     [
-      "11 · Version numbers",
+      "11 \u00b7 Version numbers",
       "#11-version-numbers"
     ],
     [
-      "12 · Input cases",
+      "12 \u00b7 Input cases",
       "#12-input-cases"
     ],
     [
-      "13 · Execution of tests",
+      "13 \u00b7 Execution of tests",
       "#13-execution-of-tests"
     ],
     [
-      "14 · Proof inputs",
+      "14 \u00b7 Proof inputs",
       "#14-proof-inputs"
     ],
     [
-      "15 · Review authority",
+      "15 \u00b7 Review authority",
       "#15-review-authority"
     ],
     [
-      "16 · Verification run",
+      "16 \u00b7 Verification run",
       "#16-verification-run"
     ],
     [
-      "17 · Authority",
+      "17 \u00b7 Authority",
       "#17-authority"
     ],
     [
-      "18 · Defect history",
+      "18 \u00b7 Defect history",
       "#18-defect-history"
     ],
     [
-      "19 · Obligation record",
+      "19 \u00b7 Obligation record",
       "#19-obligation-record"
     ],
     [
-      "20 · Language decisions",
+      "20 \u00b7 Language decisions",
       "#20-language-decisions"
     ],
     [
-      "21 · Compiler launches",
+      "21 \u00b7 Compiler launches",
       "#21-compiler-launches"
     ],
     [
-      "22 · Audit copies",
+      "22 \u00b7 Audit copies",
       "#22-audit-copies"
     ],
     [
@@ -9915,19 +9915,19 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u000fe\f8\u000b\"Jk$\u001e",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field N.\u001a0_\u0018\u0010\u000f4",
+      "verification.ws000.decode_record:ValueError:duplicate field N.\u001a0_\u0018\u0010\u000f4\u007f",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field mPwt\\L?.>\u0014",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field L~WrI\u0012\u001ek*W",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field &}k\n\u0013PWYt",
+      "verification.ws000.decode_record:ValueError:duplicate field &}k\n\u0013PWY\u007ft",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0011\u0017Ey\u0010\u000fOrHb",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field X\u0005vZ+\u001d~\u000f7I",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field !?ed\u0014*rfG",
+      "verification.ws000.decode_record:ValueError:duplicate field !?ed\u007f\u0014*rfG",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field #nGj[a;&\u0015-",
       "assertRaisesRegex",
@@ -10017,7 +10017,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field Ju\u0013sDc55\u0013\u0017",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field $C\\!G\u001c];|",
+      "verification.ws000.decode_record:ValueError:duplicate field $C\\!G\u001c];\u007f|",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field d\u0006(\u0000}sgM$j",
       "assertRaisesRegex",
@@ -10033,13 +10033,13 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field WHLABg=M{d",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \u001e*)\u001358sUs",
+      "verification.ws000.decode_record:ValueError:duplicate field \u001e*)\u00135\u007f8sUs",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field m#1>\u0017,W\u0017Q=",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field ^B3\u0005ibi5`E",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field V\u000fG\\ 7\u0017E?",
+      "verification.ws000.decode_record:ValueError:duplicate field V\u000f\u007fG\\ 7\u0017E?",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field bfrnO\u0005 \bly",
       "assertRaisesRegex",
@@ -10051,7 +10051,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field 9\u0000\u0002MuGP>y<",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field ?\u0007iN\u000e\u00051k\u0014",
+      "verification.ws000.decode_record:ValueError:duplicate field ?\u0007iN\u000e\u00051\u007fk\u0014",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field A:l^:~\bVk\\",
       "assertRaisesRegex",
@@ -10075,13 +10075,13 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field CQFL\u0000\u0010\u0006;\u001by",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field wb@n~!.\u0002M",
+      "verification.ws000.decode_record:ValueError:duplicate field wb@n~!\u007f.\u0002M",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field &<SQu\\\u00142d(",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field ?h\u0010\b{S)m\u001a\u0012",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field C\u00155\u0018kr,;\"",
+      "verification.ws000.decode_record:ValueError:duplicate field C\u00155\u0018k\u007fr,;\"",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field ju<\u001fKKGD_A",
       "assertRaisesRegex",
@@ -10169,7 +10169,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field o\u00003I\r\u0001Y}\u0018}",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field /~XB(H6;*",
+      "verification.ws000.decode_record:ValueError:duplicate field /~XB(H6;\u007f*",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u001c\u0014}\u001aS[\u0018fe\u0016",
       "assertRaisesRegex",
@@ -10215,9 +10215,9 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field p\u001d\u001eCk;#y~\u000e",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field {w$}?*\u0001)R",
+      "verification.ws000.decode_record:ValueError:duplicate field {w$}?\u007f*\u0001)R",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field wKw_mk\u0013.\\",
+      "verification.ws000.decode_record:ValueError:duplicate field w\u007fKw_mk\u0013.\\",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0007\u0005\u000bT\u0018{|$\b6",
       "assertRaisesRegex",
@@ -10233,7 +10233,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0019.\tk\u0019\u0003^#OB",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field M/k\bQ\u0005n\r\n",
+      "verification.ws000.decode_record:ValueError:duplicate field M/k\bQ\u0005n\r\u007f\n",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u001ekgr\u0011\u0003c'yi",
       "assertRaisesRegex",
@@ -10241,7 +10241,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u00167\u001f!x\u0004F>s/",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \f]%\u0015KuA\r\b",
+      "verification.ws000.decode_record:ValueError:duplicate field \f]%\u0015K\u007fuA\r\b",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0002\u000f\u0003\u0014cOO*|\u000f",
       "assertRaisesRegex",
@@ -10253,7 +10253,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0000RCDl(\nI$%",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field FX\u0015|a3;O\u000e",
+      "verification.ws000.decode_record:ValueError:duplicate field F\u007fX\u0015|a3;O\u000e",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field ew4A\u0002bu\u0016Z\u0010",
       "assertRaisesRegex",
@@ -10335,15 +10335,15 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field 9'jVZ#3F\u0018y",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field D i\u001a\u0001i\u001ee&",
+      "verification.ws000.decode_record:ValueError:duplicate field D i\u001a\u0001i\u001e\u007fe&",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field jG\u001casuIZJZ",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field dbR\u0001aqL/M",
+      "verification.ws000.decode_record:ValueError:duplicate field dbR\u0001\u007faqL/M",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field %o`;\u0016TR>S4",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field m\u0002\u0006\fALOon",
+      "verification.ws000.decode_record:ValueError:duplicate field m\u0002\u0006\fA\u007fLOon",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field cv[\nYs\u0002\u0011:\u0019",
       "assertRaisesRegex",
@@ -10355,7 +10355,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field Z\ni\u0002\u0000N\u0001Me\u0019",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \u0003\u00072,D$2i\u001f",
+      "verification.ws000.decode_record:ValueError:duplicate field \u0003\u00072,\u007fD$2i\u001f",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field %(\u001b\u0007\u0019\u0013+}wn",
       "assertRaisesRegex",
@@ -10391,7 +10391,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field .J\u001dE8\ng\n)n",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field 2M'a\nO-:A",
+      "verification.ws000.decode_record:ValueError:duplicate field 2M'a\nO-:\u007fA",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field oY\u0000\u001cI\n\f>\u001c\t",
       "assertRaisesRegex",
@@ -10421,7 +10421,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field @=\u000e\n\u001bg\f7~l",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field (L\u0014$:)#qf",
+      "verification.ws000.decode_record:ValueError:duplicate field \u007f(L\u0014$:)#qf",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0016\npz07_\u0000\bl",
       "assertRaisesRegex",
@@ -10491,13 +10491,13 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0017\u0007\"\u001f\u000f4.B]&",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field -)\u0007Y>q6Xc",
+      "verification.ws000.decode_record:ValueError:duplicate field -)\u0007Y>q\u007f6Xc",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field u6R\u0006\u001b\u0003\u0010fY\u000f",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field :`h`9\u0007@\u0005Co",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field =;Z4SlGL7",
+      "verification.ws000.decode_record:ValueError:duplicate field =;Z4SlGL\u007f7",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field (zD\"LH\u0016T\u0001|",
       "assertRaisesRegex",
@@ -10511,7 +10511,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0005\fQ\u0010\u001c\u001e|\"m\u0000",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field -9%\u001cZ\u0013Y79",
+      "verification.ws000.decode_record:ValueError:duplicate field -9%\u001cZ\u007f\u0013Y79",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0012E-\u0003CD\u0011\u000b2\f",
       "assertRaisesRegex",
@@ -10543,13 +10543,13 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field AZ=b!1_\u00104T",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \u0012\u0014radj\u0006\u001bv",
+      "verification.ws000.decode_record:ValueError:duplicate field \u0012\u0014radj\u007f\u0006\u001bv",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field vojy-\u0010pe}\"",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u0002;3f\nKTcu\u001e",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \u00178\u0013\u0003\u001a\u00167t\u000e",
+      "verification.ws000.decode_record:ValueError:duplicate field \u00178\u0013\u0003\u001a\u007f\u00167t\u000e",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field 3U{\u000ej#h\f%R",
       "assertRaisesRegex",
@@ -10563,9 +10563,9 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field F8pJ35tgq4",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field 4\u000e.o\u001f\f#\u0012.",
+      "verification.ws000.decode_record:ValueError:duplicate field 4\u000e.o\u001f\f#\u0012\u007f.",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \u0003*8K6(%4\u0019",
+      "verification.ws000.decode_record:ValueError:duplicate field \u0003*\u007f8K6(%4\u0019",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field w\u00183\u0017\fj9Aql",
       "assertRaisesRegex",
@@ -10577,7 +10577,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field f\u001d\tZ\u001f5\u0012J}Y",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \u0004\u00173|GM\u00163#",
+      "verification.ws000.decode_record:ValueError:duplicate field \u0004\u007f\u00173|GM\u00163#",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field xE:L\b\u0019\u0000X1&",
       "assertRaisesRegex",
@@ -10589,7 +10589,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field )\\+\u0017T\u0001zM&B",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field \u0018\u001b=\u001d'E\u001eSw",
+      "verification.ws000.decode_record:ValueError:duplicate field \u0018\u001b=\u001d'\u007fE\u001eSw",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field >)\nA]2Hg4 ",
       "assertRaisesRegex",
@@ -10603,9 +10603,9 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \b\u0016>%*&X#42",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field 8T\u0011\u0000z\tT\u0011\u0010",
+      "verification.ws000.decode_record:ValueError:duplicate field 8T\u0011\u0000z\t\u007fT\u0011\u0010",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field 2\f]i\u0017Y)~\"",
+      "verification.ws000.decode_record:ValueError:duplicate field 2\f]i\u0017Y)~\u007f\"",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field BM\rw*obL\u001d\u0011",
       "assertRaisesRegex",
@@ -10619,13 +10619,13 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field /qh=\u001e7\n`/c",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field EU&\\*9YdN",
+      "verification.ws000.decode_record:ValueError:duplicate field EU&\\*9YdN\u007f",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field Q0)d\u0002\u0000,\u001a>t",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field @Z\u0019`\"@j\u0013Tq",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field DK\\N`\u000f~]\u0004",
+      "verification.ws000.decode_record:ValueError:duplicate field DK\\N`\u000f\u007f~]\u0004",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \u000e\u001e`rO&u\bS{",
       "assertRaisesRegex",
@@ -10647,7 +10647,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field i\u001cN*-\u001egdWf",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field dVY/$iI\"6",
+      "verification.ws000.decode_record:ValueError:duplicate field d\u007fVY/$iI\"6",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field V\u0010i\u0011\u0000<ng6F",
       "assertRaisesRegex",
@@ -10685,7 +10685,7 @@
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field tp\u0011\rx+f=xx",
       "assertRaisesRegex",
-      "verification.ws000.decode_record:ValueError:duplicate field $\u001ea\u0010=:\u0001d9",
+      "verification.ws000.decode_record:ValueError:duplicate field $\u001e\u007fa\u0010=:\u0001d9",
       "assertRaisesRegex",
       "verification.ws000.decode_record:ValueError:duplicate field \t>\u00183\u0000\tw\ff=",
       "assertRaisesRegex",
@@ -11532,8 +11532,8 @@
       "Use 34 MPa.=2",
       "Use 50 mm.=2",
       "Use 2.5 kg.=2",
-      "Use 5 kg/m².=2",
-      "Use 3 m/s².=2"
+      "Use 5 kg/m\u00b2.=2",
+      "Use 3 m/s\u00b2.=2"
     ],
     "test_ws000.Rules.test_12_p06": [
       "assertFalse",
@@ -16605,7 +16605,7 @@
         "criteria": {
           "REQ-WS-000-048/1": "approve"
         },
-        "reason": "é"
+        "reason": "\u00e9"
       },
       "bytes": "7b226372697465726961223a7b225245512d57532d3030302d3034382f31223a22617070726f7665227d2c22726561736f6e223a22c3a9227d",
       "digest": "23d1e3c6e766d64be6b25b4e0a617576f81cd2159b9d9b3ee77700debe572d03"
@@ -21199,14 +21199,14 @@
       "[\"equal\",\"Some\",\"Some\"]",
       "[\"deepEqual\",{\"tag\":\"Some\",\"value\":\"hi\"},{\"tag\":\"Some\",\"value\":\"hi\"}]",
       "[\"equal\",\"Some\",\"Some\"]",
-      "[\"deepEqual\",{\"tag\":\"Some\",\"value\":\"\\u0000﻿é€😀\"},{\"tag\":\"Some\",\"value\":\"\\u0000﻿é€😀\"}]",
+      "[\"deepEqual\",{\"tag\":\"Some\",\"value\":\"\\u0000\ufeff\u00e9\u20ac\ud83d\ude00\"},{\"tag\":\"Some\",\"value\":\"\\u0000\ufeff\u00e9\u20ac\ud83d\ude00\"}]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
-      "[\"throws\",\"() => m.bytes_enc_trap(Array(65533).fill(0), '€')\",\"/budget exhausted/\"]",
+      "[\"throws\",\"() => m.bytes_enc_trap(Array(65533).fill(0), '\u20ac')\",\"/budget exhausted/\"]",
       "[\"equal\",true,true]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
       "[\"deepEqual\",{\"tag\":\"None\"},{\"tag\":\"None\"}]",
@@ -21238,7 +21238,7 @@
       "[\"throws\",\"() => m.subtotal([badRange])\",\"function RangeError() { [native code] }\"]",
       "[\"throws\",\"() => m.subtotal([badRange])\",\"function RangeError() { [native code] }\"]",
       "[\"equal\",\"hi\\n\",\"hi\\n\"]",
-      "[\"equal\",\"😀\",\"😀\"]",
+      "[\"equal\",\"\ud83d\ude00\",\"\ud83d\ude00\"]",
       "[\"deepEqual\",[\"a\"],[\"a\"]]",
       "[\"ok\",true]"
     ],
@@ -21327,6 +21327,7 @@
       "[\"equal\",true,true]",
       "[\"equal\",true,true]",
       "[\"equal\",false,false]",
+      "[\"equal\",false,false]",
       "[\"equal\",false,false]"
     ]
   },
@@ -21345,7 +21346,7 @@
     "test_repeatability": "9e054802f38e8d0b6b1561fa9ebb7d65d2f02b53e87873b8169b093efb979442",
     "test_storage": "dbcf3d7bf884724b648ef86adf5ce963dce1485cc48347b413e5737af09693ec",
     "test_06_bytecode_vm": "6d167a23983074d1ae2deddd2ddcd828f8c8e551013a519649d85b6c02040c93",
-    "test_07_four_target_benchmarks": "c9523a9ac7725ff5d74990b3af86f3339c180504b1b663a7b1eaa450c8324b5f"
+    "test_07_four_target_benchmarks": "3bf5f4d2a24af58f0816fa44b9e8545550f8049eee53acdd8011c37bd782eaf8"
   },
   "replacement_plan": [
     {

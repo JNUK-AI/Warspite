@@ -9,8 +9,9 @@ import tarfile
 import urllib.request
 
 from benchmarks.corpus import build_task_prompt, load_corpus, load_preamble, verify_typescript_toolchain
-from benchmarks.runtime import measure_warm_profile
-from benchmarks.scorer import aggregate_metrics, count_lexer_tokens
+from benchmarks.runtime import measure_warm_profile, run_reference_parity
+from benchmarks.scorer import aggregate_metrics, count_lexer_tokens, run_retry_loop
+from verification.driver import ASSERTIONS
 
 _HEX64 = re.compile(r'^[0-9a-f]{64}$')
 _VALID_TARGETS = {'ws', 'js', 'ts'}
@@ -57,6 +58,21 @@ def _check_transcript_digests(rec):
         raise ValueError('preamble_sha256 mismatch')
 
 
+def _check_transcript_counts(rec):
+    """Verify strict integer types and non-negative bounds for transcript counts.
+
+    @satisfies REQ-WS-002-014
+    """
+    for int_key in ('attempt', 'lexer_tokens', 'code_utf8_bytes', 'unicode_scalars', 'temperature_milli'):
+        if type(rec[int_key]) is not int:
+            raise ValueError(f'non-integer field: {int_key}')
+    for opt_key in ('prompt_tokens', 'completion_tokens'):
+        if rec[opt_key] is not None and (type(rec[opt_key]) is not int or rec[opt_key] < 0):
+            raise ValueError(f'invalid token count: {opt_key}')
+    if not (1 <= rec['attempt'] <= 3) or rec['lexer_tokens'] < 0 or rec['code_utf8_bytes'] < 0 or rec['unicode_scalars'] < 0:
+        raise ValueError('invalid attempt or token count')
+
+
 def validate_transcript_line(line):
     """Validate one canonical 20-key JSON Lines transcript record.
 
@@ -70,8 +86,7 @@ def validate_transcript_line(line):
         raise ValueError('invalid transcript key set')
     if rec['schema_version'] != 1 or rec['target'] not in _VALID_TARGETS or rec['outcome'] not in _VALID_OUTCOMES:
         raise ValueError('invalid transcript header fields')
-    if not (1 <= rec['attempt'] <= 3) or rec['lexer_tokens'] < 0 or rec['code_utf8_bytes'] < 0:
-        raise ValueError('invalid attempt or token count')
+    _check_transcript_counts(rec)
     _check_transcript_digests(rec)
     return rec
 
@@ -83,11 +98,15 @@ def validate_transcript_file(path):
     """
     text = sys.stdin.read() if str(path) == '-' else Path(path).read_text(encoding='utf-8')
     records = [validate_transcript_line(line) for line in text.splitlines() if line.strip()]
-    stopped = set()
+    stopped, seen_attempts = set(), {}
     for rec in records:
         key = (rec['task_id'], rec['target'])
         if key in stopped:
             raise ValueError('retry continued after compilation and public smoke passed')
+        expected = seen_attempts.get(key, 0) + 1
+        if rec['attempt'] != expected:
+            raise ValueError('non-sequential or duplicate attempt number')
+        seen_attempts[key] = expected
         if rec['compile_ok'] and rec['public_ok']:
             stopped.add(key)
     return records
@@ -178,15 +197,22 @@ def parse_cli_args(argv):
             raise ValueError(f'invalid flag usage: {flag}')
         opts[flag] = argv[idx + 1]
         idx += 2
+    mode_specs = {
+        'verify': (set(), set()),
+        'provision-ts': (set(), set()),
+        'score': ({'--transcript'}, {'--transcript'}),
+        'runtime': ({'--profile', '--out'}, {'--profile'}),
+        'live-plan': ({'--out'}, set()),
+        'live-run': ({'--model', '--endpoint', '--out'}, {'--model', '--endpoint', '--out'}),
+    }
     mode = opts.get('--mode')
-    if mode not in modes:
+    if mode not in mode_specs:
         raise ValueError('missing or invalid --mode')
-    if mode == 'runtime' and opts.get('--profile') not in ('ci-smoke', 'full'):
+    allowed, required = mode_specs[mode]
+    if ((set(opts) - {'--mode'}) - allowed) or not (required <= set(opts)):
+        raise ValueError(f'invalid flags for {mode}')
+    if mode == 'runtime' and opts['--profile'] not in ('ci-smoke', 'full'):
         raise ValueError('invalid --profile')
-    if mode == 'score' and '--transcript' not in opts:
-        raise ValueError('missing --transcript')
-    if mode == 'live-run' and not all(k in opts for k in ('--model', '--endpoint', '--out')):
-        raise ValueError('missing live-run flag')
     return {'mode': mode, 'opts': opts}
 
 
@@ -239,6 +265,43 @@ def _write_runtime_report(rep, opts, directory=Path('build/benchmarks')):
     return txt
 
 
+def _run_live_trials(adapter, out_path):
+    """Execute bounded live-run trial prompts and persist canonical JSON Lines.
+
+    @satisfies REQ-WS-002-016
+    """
+    corpus = load_corpus()
+    lines = []
+    for task in corpus.tasks:
+        for target in ('ws', 'js', 'ts'):
+            primer = load_preamble(target)
+            prompt = build_task_prompt(task.public, primer)
+            resp_box = []
+
+            def _gen(attempt, cur_prompt):
+                resp = adapter.complete(prompt if attempt == 1 else cur_prompt)
+                resp_box.append(resp)
+                return str(resp.get('text', ''))
+
+            history = run_retry_loop(task, target, _gen, lambda _a, _c: (False, False, 'ungraded live response'))
+            for step, resp in zip(history, resp_box):
+                code = step['code']
+                lines.append(format_trial_record({
+                    'attempt': step['attempt'], 'code_sha256': hashlib.sha256(code.encode('utf-8')).hexdigest(),
+                    'code_utf8_bytes': len(code.encode('utf-8')), 'compile_ok': step['compile_ok'],
+                    'completion_tokens': resp.get('completion_tokens'), 'hidden_ok': False,
+                    'hidden_suite_sha256': task.hidden.digest, 'lexer_tokens': count_lexer_tokens(target, code),
+                    'model_id': adapter.model_id, 'outcome': 'COMPILE_REJECT',
+                    'preamble_sha256': hashlib.sha256(primer.encode('utf-8')).hexdigest(),
+                    'prompt_sha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
+                    'prompt_tokens': resp.get('prompt_tokens'), 'public_ok': step['public_ok'],
+                    'schema_version': 1, 'swa_subkind': None, 'target': target, 'task_id': task.public.task_id,
+                    'temperature_milli': 0, 'unicode_scalars': len(code),
+                }))
+    out_path.write_text(''.join(lines), encoding='utf-8')
+    return len(validate_transcript_file(out_path))
+
+
 def _dispatch_mode(mode, opts, out):
     """Execute one validated command line mode and write structured output.
 
@@ -246,7 +309,14 @@ def _dispatch_mode(mode, opts, out):
     """
     if mode == 'verify':
         info = verify_typescript_toolchain()
-        out.write(json.dumps({'status': 'ok', 'tasks': len(load_corpus().tasks), 'ts': info['version']}) + '\n')
+        corpus = load_corpus()
+        for task in corpus.tasks:
+            for target in ('ws', 'js', 'ts'):
+                build_task_prompt(task.public, load_preamble(target))
+        for rec in load_fixture_transcripts():
+            validate_transcript_line(format_trial_record(rec))
+        _, bc_ok = run_reference_parity(corpus, ASSERTIONS, 'test_07_four_target_benchmarks')
+        out.write(json.dumps({'status': 'ok', 'tasks': len(corpus.tasks), 'ts': info['version'], 'bc_vectors': bc_ok}) + '\n')
         return
     if mode == 'runtime':
         rep = measure_warm_profile(opts['--profile'])
@@ -266,8 +336,8 @@ def _dispatch_mode(mode, opts, out):
         return
     if mode == 'live-run':
         adapter = ModelAdapter(opts['--endpoint'], opts['--model'])
-        Path(opts['--out']).write_text('', encoding='utf-8')
-        out.write(json.dumps({'status': 'ready', 'model': adapter.model_id}) + '\n')
+        count = _run_live_trials(adapter, Path(opts['--out']))
+        out.write(json.dumps({'status': 'ok', 'model': adapter.model_id, 'records': count}) + '\n')
         return
     out.write(json.dumps(provision_typescript()) + '\n')
 

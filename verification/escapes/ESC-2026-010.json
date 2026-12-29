@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-010",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, Clang 19.1.7, JSON AST backend",
+  "expected_behaviour": "tests/host/vm_verifier.hpp compiles standalone without relying on inclusion order, and verification/record.py ties coverage denominators explicitly to a named compiler baseline.",
+  "actual_behaviour": "Standalone syntax checking failed with undeclared identifier compiler in tests/host/vm_verifier.hpp, and valid_coverage hardcoded Clang 22 denominators inline.",
+  "reproduction": "Run clang++ -std=c++23 -fsyntax-only tests/host/vm_verifier.hpp.",
+  "severity": "low",
+  "violated_obligation": "REQ-WS-000-189",
+  "primary_cause": "ESC-TOOL",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "Added a guarded self-include of src/compiler/main.cpp to tests/host/vm_verifier.hpp and named COVERAGE_BASELINES in verification/record.py preserving ci-clang22 checks.",
+  "correction_ref": "tests/host/vm_verifier.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["tests/host/vm_verifier.hpp", "verification/record.py"]
+}

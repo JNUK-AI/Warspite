@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-007",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, Python 3.13.5, C++23",
+  "expected_behaviour": "Verification records, README SMT count, and VmInstance::invoke arity-before-reset order match WS-001 Issue 0.6 and Vanguard 4aaa70e.",
+  "actual_behaviour": "verification/WS-000.md, WS-001.md, and WS-002.md cited ef3c1d3 and 68 WS-001 sections, README.md cited 20 SMT scripts instead of 19, and VmInstance::invoke reset state before checking arity.",
+  "reproduction": "Count verification/smt/*.py files against README.md and inspect verification/WS-001.md and VmInstance::invoke.",
+  "severity": "low",
+  "violated_obligation": "REQ-WS-001-106",
+  "primary_cause": "ESC-PROVENANCE",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "Updated verification records and README counts with automated assertions in verification/test_standard.py, and moved the arity check before state reset in VmInstance::invoke.",
+  "correction_ref": "src/compiler/vm_exec.hpp",
+  "verification_link": "verification/test_standard.py",
+  "evidence_refs": ["verification/WS-000.md", "verification/WS-001.md", "verification/WS-002.md", "README.md", "src/compiler/vm_exec.hpp"]
+}

@@ -1,5 +1,7 @@
 # Assurance history application profile 0.1 (WS-01)
 
+**Issue 0.1 · Draft**
+
 This proposal uses [WS-001](../WS-001.md) Issue 0.6 without language changes.
 The [executable interface](../examples/history.ws) describes one invocation.
 The [contract tests](../tests/history.mjs) use memory and the [Linux host](../examples/history-host.mjs).
@@ -7,6 +9,8 @@ WS-02 supplies the host bindings. `VG-02` owns report semantics.
 Keep the Python command as the comparison through Phase 6.
 
 ## 1. Arguments
+
+`REQ-HIST-001`
 
 **The application shall reject invalid arguments before any history operation.**
 
@@ -28,6 +32,8 @@ The application cannot use paths to create grants.
 
 ## 2. Authority
 
+`REQ-HIST-002`
+
 **The host shall deny access outside the granted history snapshot.**
 
 Use one fresh History per call. Match all four request fields exactly against a trusted grant before checking existence.
@@ -46,12 +52,16 @@ Enforce bounds before transfer. WS-001 runtime limits still apply.
 
 ## 3. Text
 
+`REQ-HIST-003`
+
 **The application shall reject invalid UTF-8 in each observation.**
 
 Read each listed position once in order. Decode with Bytes::to_utf8 without replacement or newline changes.
 Stop on the first transport or encoding failure. The probe checks readability only.
 
 ## 4. Output
+
+`REQ-HIST-004`
 
 **The launcher shall emit the result on only the selected stream.**
 
@@ -61,6 +71,8 @@ A failed write or runtime trap ends with status 1. Do not retry a partial write.
 
 ## 5. Failure
 
+`REQ-HIST-005`
+
 **The application shall distinguish usage errors from input failures.**
 
 Return 2 with `[FAIL] usage` for bad arguments. Return 1 with `[FAIL] ` and one of
@@ -69,6 +81,8 @@ On success the conformance probe returns 0 with `[PASS] history readable`.
 The probe does not claim a valid report.
 
 ## 6. Invocation lifetime
+
+`REQ-HIST-006`
 
 **The launcher shall revoke the snapshot when each invocation returns or traps.**
 
@@ -84,6 +98,8 @@ Map execution budget exhaustion to limit and other traps to input. Never retry a
 
 ## 7. Document decoding
 
+`REQ-HIST-007`
+
 **The decoder shall preserve syntax failures separately from transport and encoding failures.**
 
 The optional Codec accepts one validated document. The VictoriOS JSON parser returns fields for an object and Skip for other roots.
@@ -94,6 +110,8 @@ For a trailing object comma select the comma before whitespace and the closing b
 The check command stops on the first failed document with status 1 and `[FAIL] syntax` for a syntax error.
 It returns `[PASS] history decoded` on success. Keep the original transport probe available independently.
 The caller formats report diagnostics in `VG-02`.
+
+The optional bridge [history-json.cpp](../examples/history-json.cpp) builds through [build-history.sh](../examples/build-history.sh) outside the standalone compiler inventory.
 
 ## Pilot operation map
 

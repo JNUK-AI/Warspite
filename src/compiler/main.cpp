@@ -655,6 +655,11 @@ inline std::string lowerValidatedToBytecode(const std::string& input)
         std::get<4>(bc.funcs.back()).swap(locals);
         std::get<5>(bc.funcs.back()).swap(capArgs);
         std::get<6>(bc.funcs.back()).swap(instrs);
+        std::uint32_t peak { 0U };
+        std::string peakErr;
+        if (verifyReachAndRefinement(bc, bc.funcs.size() - 1U, peakErr, &peak) && (peak > 256U)) {
+            std::get<2>(bc.funcs.back()) = peak;
+        }
     }
     const std::string encoded { encodeBytecodeModule(bc) };
     BcModule check;

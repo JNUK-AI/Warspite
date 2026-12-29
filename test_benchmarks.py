@@ -134,6 +134,42 @@ class BenchmarkTests(unittest.TestCase):
                          ('SILENT_WRONG_ANSWER', 'authority_or_transcript_violation'))
         self.assertEqual(classify_outcome(True, True, [early_trap, pass_v]), ('HIDDEN_TRAP', None))
 
+    def _check_extra_metrics(self, count_fn, agg_fn):
+        self.assertEqual(count_fn('ws', 'fn f() -> int { return 1; } // c'),
+                         count_fn('ws', 'fn f() -> int { return 1; }'))
+        self.assertEqual(count_fn('ws', 'a && b || 0i64'), 5)
+        zero = agg_fn([{'task_id': 'T01', 'attempt': 1, 'compile_ok': False, 'public_ok': False,
+                        'outcome': 'COMPILE_REJECT', 'lexer_tokens': 4, 'completion_tokens': None}], 1)
+        self.assertEqual((zero['pass_at_1'], zero['pass_at_k'], zero['swa_at_1']), (0.0, 0.0, 0.0))
+
+    def _check_wsbc_parity_helper(self):
+        from benchmarks.runtime import _check_wsbc_outcome
+        self.assertFalse(_check_wsbc_outcome(
+            {'kind': 'value', 'value': {'t': 'int', 'v': 1}},
+            {'status': 'ok', 'value': {'t': 'int', 'v': 2}, 'transcript': []}))
+        self.assertTrue(_check_wsbc_outcome(
+            {'kind': 'value', 'value': {'t': 'text', 'v': 'hi'}},
+            {'status': 'ok', 'value': {'t': 'text', 'u16': [104, 105]}, 'transcript': []}))
+
+    def _check_cli_extra_controls(self, tmp, fixtures, out_buf, err_buf):
+        from benchmarks.runner import format_trial_record, run_cli_mode, validate_transcript_file, validate_transcript_line
+        for bad in (dict(fixtures[0], attempt=True), dict(fixtures[0], prompt_tokens=-1), dict(fixtures[0], unicode_scalars=-1)):
+            with self.assertRaises(ValueError):
+                validate_transcript_line(format_trial_record(bad))
+        dup_path = Path(tmp) / 'dup.jsonl'
+        a1 = dict(fixtures[1], task_id='T02', target='ws', attempt=1)
+        dup_path.write_text(format_trial_record(a1) + format_trial_record(a1), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            validate_transcript_file(dup_path)
+        self.assertEqual(run_cli_mode(['--mode', 'verify', '--profile', 'ci-smoke'], out_buf, err_buf), 2)
+        self.assertEqual(run_cli_mode(['--mode', 'provision-ts', '--out', 'x'], out_buf, err_buf), 2)
+        live_out = Path(tmp) / 'live-ok.jsonl'
+        mock_ad = mock.Mock(model_id='mock-v1')
+        mock_ad.complete.return_value = {'text': 'fn f() -> int { return 0; }', 'prompt_tokens': 2, 'completion_tokens': 3}
+        with mock.patch('benchmarks.runner.ModelAdapter', return_value=mock_ad):
+            self.assertEqual(run_cli_mode(['--mode', 'live-run', '--model', 'mock-v1', '--endpoint', 'https://example.invalid/v1', '--out', str(live_out)], out_buf, err_buf), 0)
+        self.assertEqual(len(validate_transcript_file(live_out)), 108)
+
     def test_04_retry_and_metrics(self):
         """REQ-WS-002-008 REQ-WS-002-010"""
         from benchmarks.corpus import load_corpus
@@ -161,6 +197,7 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(calls, [1, 2])
         self.assertEqual(len(history), 2)
         self.assertGreater(count_lexer_tokens('ws', 'fn f() -> int { return 1 + 2; }'), 5)
+        self._check_extra_metrics(count_lexer_tokens, aggregate_metrics)
         self.assertEqual(count_lexer_tokens('js', '/* c */ const x = 1; // tail\n'),
                          count_lexer_tokens('ts', 'const x = 1;'))
         zero = aggregate_metrics([{'task_id': 'T01', 'attempt': 1, 'compile_ok': False, 'public_ok': False,
@@ -178,6 +215,7 @@ class BenchmarkTests(unittest.TestCase):
         ], 2)
         self.assertEqual(mixed['pass_at_1_num'], 0)
         self.assertEqual(mixed['pass_at_k_num'], 1)
+        self.assertEqual((mixed['pass_at_1'], mixed['pass_at_k'], mixed['swa_at_1']), (0.0, 0.5, 0.5))
         self.assertEqual(mixed['post_gate_swa_num'], 1)
         self.assertEqual(mixed['post_gate_swa_den'], 2)
         self.assertEqual(mixed['repair_lexer_tokens_to_pass'], 8)
@@ -234,6 +272,7 @@ class BenchmarkTests(unittest.TestCase):
         with _profile_stack():
             smoke = measure_warm_profile('ci-smoke')
             self.assertEqual((smoke['profile'], len(smoke['records'])), ('ci-smoke', 8))
+        self._check_wsbc_parity_helper()
 
     def test_06_cli_and_transcripts(self):
         """REQ-WS-002-014 REQ-WS-002-015 REQ-WS-002-016"""
@@ -261,6 +300,7 @@ class BenchmarkTests(unittest.TestCase):
             tpath.write_text(''.join(format_trial_record(r) for r in fixtures), encoding='utf-8')
             self.assertEqual(len(validate_transcript_file(tpath)), 5)
             out_buf, err_buf = io.StringIO(), io.StringIO()
+            self._check_cli_extra_controls(tmp, fixtures, out_buf, err_buf)
             self.assertEqual(run_cli_mode(['--bad'], out_buf, err_buf), 2)
             self.assertEqual(run_cli_mode(['--mode', 'verify'], out_buf, err_buf), 0)
             self.assertEqual(run_cli_mode(['--mode', 'score', '--transcript', str(tpath)], out_buf, err_buf), 0)
@@ -284,9 +324,8 @@ class BenchmarkTests(unittest.TestCase):
                     mock.patch.dict(os.environ, {'VANGUARD_TOOLS_DIR': str(Path(tmp) / 'tools')}):
                 with self.assertRaises(RuntimeError):
                     provision_typescript()
-            self.assertEqual(hashlib.sha256(b'').hexdigest()[0], 'e')
-        self.assertEqual(parse_cli_args(['--mode', 'runtime', '--profile', 'ci-smoke'])['mode'], 'runtime')
-        self.assertTrue(len(load_preamble('ts').split()) <= 1200 and len(load_corpus().tasks) == 12)
+        self.assertEqual((parse_cli_args(['--mode', 'runtime', '--profile', 'ci-smoke'])['mode'], len(load_corpus().tasks)), ('runtime', 12))
+        self.assertTrue(len(load_preamble('ts').split()) <= 1200)
 
     def test_07_four_target_benchmarks(self):
         """REQ-WS-002-011"""

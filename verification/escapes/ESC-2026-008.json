@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-008",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, Z3 4.13.4",
+  "expected_behaviour": "Each Z3 proof obligation encodes substantive transition or structural semantics with a meaningful faulty mutant rather than propositional contradictions.",
+  "actual_behaviour": "Five SMT proof obligations reduced to P and not P tautologies and bc_framing_exact inaccurately assumed body_len % 9 == 0.",
+  "reproduction": "Inspect verification/smt/authority.py, determinism.py, canonical_map.py, structural_equality.py, and bytecode_verifier.py.",
+  "severity": "medium",
+  "violated_obligation": "REQ-WS-000-195",
+  "primary_cause": "ESC-VACUITY",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "Replaced the tautological obligations with concrete slot-confinement, 2-hop forwarding, 3-key duplicate, 2-level type-tree, 5-section framing, 3-instruction CFG, and maxStack >= 257 models plus a live trailing-byte rejection probe.",
+  "correction_ref": "verification/smt/bytecode_verifier.py",
+  "verification_link": "verification/smt/bytecode_verifier.py",
+  "evidence_refs": ["verification/smt/authority.py", "verification/smt/determinism.py", "verification/smt/canonical_map.py", "verification/smt/structural_equality.py", "verification/smt/bytecode_verifier.py"]
+}

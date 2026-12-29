@@ -59,13 +59,23 @@ def check_lowering():
 
 
 def prove_equatable_no_f64():
-    has_f64_leaf = Bool('has_f64_leaf')
-    accepted = Not(has_f64_leaf)
-    mutant_accepted = Bool('mutant_accepted')
+    # Two-level type tree: kind in {0:int, 1:i64, 2:f64, 3:list(c1), 4:record(c1,c2), 5:map(c1,c2)}.
+    kind, c1, c2 = Ints('kind c1 c2')
+    dom = And(kind >= 0, kind <= 5, c1 >= 0, c1 <= 2, c2 >= 0, c2 <= 2)
+    leaf_eq = lambda t: t != 2
+    leaf_f64 = lambda t: t == 2
+    is_equatable = If(kind <= 2, leaf_eq(kind),
+                      If(kind == 3, leaf_eq(c1),
+                         And(leaf_eq(c1), leaf_eq(c2))))
+    has_f64_leaf = If(kind <= 2, leaf_f64(kind),
+                      If(kind == 3, leaf_f64(c1),
+                         Or(leaf_f64(c1), leaf_f64(c2))))
+    # Mutant: omits checking Map value type c2 when kind == 5.
+    mutant_eq = If(kind == 5, leaf_eq(c1), is_equatable)
     prove('equatable_excludes_f64',
-          And(accepted, has_f64_leaf),
-          And(accepted, Not(has_f64_leaf)),
-          And(has_f64_leaf, mutant_accepted, Or(mutant_accepted, Not(has_f64_leaf))))
+          And(dom, is_equatable, has_f64_leaf),
+          And(dom, kind == 5, c1 == 0, c2 == 1, is_equatable, Not(has_f64_leaf)),
+          And(dom, kind == 5, c1 == 0, c2 == 2, mutant_eq, has_f64_leaf))
 
 
 def prove_cursor_charge_parity():

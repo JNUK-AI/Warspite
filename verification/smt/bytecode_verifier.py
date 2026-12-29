@@ -47,17 +47,30 @@ def check_bytecode_artefact():
                            capture_output=True, timeout=10)
     if proc.stdout != again.stdout:
         raise ValueError('Non-deterministic .wsbc output')
+    bad_hex = (proc.stdout + b'\x00').hex()
+    rej = subprocess.run([exe, '--run-bc', '-'],
+                         input=('{"bc_hex":"' + bad_hex + '","calls":[]}').encode('utf-8'),
+                         capture_output=True, timeout=10)
+    if rej.returncode == 0:
+        raise ValueError('Decoder accepted .wsbc with trailing byte')
 
 
 def prove_framing_and_f64_rejection():
-    total_len, header_len, body_len, trailing = Ints('total_len header_len body_len trailing')
-    dom = And(header_len == 8, body_len >= 9, body_len <= 65536, trailing >= 0, trailing <= 16,
-              total_len == header_len + body_len + trailing)
-    framed = And(total_len >= 8, trailing == 0, (body_len % 9) == 0)
+    total_len, s1, s2, s3, s4, s5_hdr, instr_cnt, trailing = Ints(
+        'total_len s1 s2 s3 s4 s5_hdr instr_cnt trailing'
+    )
+    end_pos = 8 + s1 + s2 + s3 + s4 + s5_hdr + 9 * instr_cnt
+    dom = And(s1 >= 4, s2 >= 4, s3 >= 4, s4 >= 4, s5_hdr >= 4,
+              instr_cnt >= 1, instr_cnt <= 4096, trailing >= 0, trailing <= 16,
+              total_len == end_pos + trailing)
+    framed = And(end_pos == total_len, (total_len - end_pos) == 0)
+    mutant_framed = total_len >= end_pos
     prove('bc_framing_exact',
-          And(dom, framed, Or(trailing != 0, total_len < header_len + body_len)),
-          And(dom, body_len == 9, trailing == 0, framed),
-          And(dom, body_len == 9, trailing == 1, total_len >= 8))
+          And(dom, framed, trailing > 0),
+          And(dom, s1 == 4, s2 == 4, s3 == 4, s4 == 4, s5_hdr == 4,
+              instr_cnt == 1, trailing == 0, framed),
+          And(dom, s1 == 4, s2 == 4, s3 == 4, s4 == 4, s5_hdr == 4,
+              instr_cnt == 1, trailing == 1, mutant_framed))
     bits = BitVecs('bits', 64)[0]
     exp_mask = BitVecVal(0x7FF0000000000000, 64)
     neg_zero = BitVecVal(0x8000000000000000, 64)
@@ -97,12 +110,28 @@ def prove_refinement_and_reachability():
           And(safe_unwrap, unwrap_ok == tag_eq, Not(Or(Not(refined), has_payload))),
           And(refined, tag_eq, has_payload, unwrap_ok, safe_unwrap),
           And(Not(refined), Not(tag_eq), has_payload, Not(unwrap_ok)))
-    # Reject unreachable blocks so dead instructions cannot hide invalid opcodes.
-    reject_dead = Not(And(Not(reachable), bad_dead))
+    # Concrete 3-instruction CFG: pc=0 jumps to pc=2, leaving pc=1 unreachable.
+    jmp_target, bad_pc1 = Ints('jmp_target bad_pc1')
+    cfg_dom = And(Or(jmp_target == 1, jmp_target == 2), Or(bad_pc1 == 0, bad_pc1 == 1))
+    reach0 = Bool('reach0')
+    reach1 = jmp_target == 1
+    reach2 = Or(jmp_target == 2, reach1)
+    all_reached = And(reach0, reach1, reach2)
+    verifier_ok = And(all_reached, bad_pc1 == 0)
+    mutant_ok = And(reach0, reach2)
     prove('bc_reject_unreachable_blocks',
-          And(Not(reachable), bad_dead, reject_dead),
-          And(reachable, Not(bad_dead), reject_dead),
-          And(Not(reachable), bad_dead))
+          And(cfg_dom, reach0, jmp_target == 2, verifier_ok, bad_pc1 == 1),
+          And(cfg_dom, reach0, reach1, jmp_target == 1, bad_pc1 == 0, all_reached),
+          And(cfg_dom, reach0, jmp_target == 2, bad_pc1 == 1, mutant_ok))
+    # Lowered maxStack computes max(256, peak) so valid >256-element literals verify.
+    elem_count, peak_stack = Ints('elem_count peak_stack')
+    stack_dom = And(elem_count >= 1, elem_count <= 65535, peak_stack == elem_count + 1)
+    max_stack = If(peak_stack > 256, peak_stack, 256)
+    mutant_max = 256
+    prove('bc_max_stack_exact',
+          And(stack_dom, peak_stack > max_stack),
+          And(stack_dom, elem_count == 257, peak_stack <= max_stack),
+          And(stack_dom, elem_count == 257, peak_stack > mutant_max))
 
 
 def prove_relational_and_purity():

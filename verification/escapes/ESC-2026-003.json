@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-003",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, C++23, WSBC v1, scripted stdio runner",
+  "expected_behaviour": "Scripted capability operations returning records succeed and return validation faults report range_error or invalid_data outside capability_trap capture.",
+  "actual_behaviour": "buildScriptedCap decoded responses with empty expectedType inside capOut.cb, trapping valid records and converting return range_error or invalid_data into capability_trap.",
+  "reproduction": "Invoke a record-returning capability and an f64 capability returning NaN through warspite --run -.",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-001-109",
+  "primary_cause": "ESC-TEST",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "buildScriptedCap now passes each operation's declared return type and decodeHostJson defers value/range validation outside vmDispatchCap exception capture via sentinel tags.",
+  "correction_ref": "src/compiler/vm_stdio.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/vm_stdio.hpp", "src/compiler/vm_exec.hpp", "tests/host/vm_verifier.hpp"]
+}

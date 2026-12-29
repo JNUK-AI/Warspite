@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-002",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, C++23, WSBC v1, Clang 19.1.7",
+  "expected_behaviour": "A valid module with a 257-element list literal compiles to .wsbc, verifies, and executes identically to JavaScript.",
+  "actual_behaviour": "lowerIrDecl hardcoded maxStack to 256U, causing verifyReachAndRefinement to reject valid modules with more than 256 live stack operands.",
+  "reproduction": "Compile fn f() -> [int] with 257 integer elements using warspite --target=bc -.",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-001-115",
+  "primary_cause": "ESC-BOUND",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "lowerValidatedToBytecode now computes actual peak stack depth with verifyReachAndRefinement and stores max(256U, peak), preserving existing WSBC v1 outputs while accepting deeper valid modules.",
+  "correction_ref": "src/compiler/main.cpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/bc_flow.hpp", "src/compiler/main.cpp", "verification/smt/bytecode_verifier.py", "tests/host/vm_verifier.hpp"]
+}

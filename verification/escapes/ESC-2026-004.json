@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-004",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, C++23, WSBC v1, scripted stdio runner",
+  "expected_behaviour": "Entry parameter validation proceeds left-to-right with per-element budget charging matching JavaScript $Check.",
+  "actual_behaviour": "Eager throws in decodeJsonCallArgs caused parameter 1 range_error to precede parameter 0 invalid_data and reported budget_used 0 for mid-list range faults.",
+  "reproduction": "Call both(bool, 1.5) and chk([1, 2, 1.5]) through warspite --run -.",
+  "severity": "medium",
+  "violated_obligation": "REQ-WS-001-126",
+  "primary_cause": "ESC-TEST",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "decodeHostJson defers scalar range and data shape errors into HostValue sentinel tags checked left-to-right by checkHostInput with exact budget charges.",
+  "correction_ref": "src/compiler/vm_stdio.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/vm_stdio.hpp", "src/compiler/vm_exec.hpp", "tests/host/vm_verifier.hpp"]
+}

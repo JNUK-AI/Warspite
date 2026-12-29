@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from obligation import require
 from verification.driver import compile_source, Invalid
-from z3 import And, BitVec, BitVecVal, Bool, Bools, Implies, Ints, Not, Or, Solver, sat, unsat
+from z3 import And, BitVec, BitVecVal, Bool, Bools, If, Implies, Ints, Not, Or, Solver, sat, unsat
 
 
 def prove(label, counterexample, witness, mutant):
@@ -142,9 +142,15 @@ if __name__ == '__main__':
           And(allowed, Not(intr_cap), intr_effect == BitVecVal(0, 4)),
           And(intr_cap, intr_effect == BitVecVal(1, 4)))
     # 0.6 bytecode CALL_FN capArgs slot confinement keeps data stack cap-free.
-    on_data_stack = Bool('on_data_stack')
-    cap_slot = Bool('cap_slot')
+    slot, op_kind = Ints('slot op_kind')
+    # slot in 0..3; slots 0 and 1 are capability parameters, 2 and 3 are data locals.
+    # op_kind: 0=LOAD_LOCAL (pushes to data stack), 1=CALL_CAP, 2=capArgs entry.
+    is_cap_slot = Or(slot == 0, slot == 1)
+    dom_bc = And(slot >= 0, slot <= 3, op_kind >= 0, op_kind <= 2)
+    verifier_accepts = If(op_kind == 0, Not(is_cap_slot), is_cap_slot)
+    pushes_cap = And(op_kind == 0, is_cap_slot)
+    mutant_accepts = Or(op_kind == 0, is_cap_slot)
     prove('bc_cap_slot_confined_06',
-          And(cap_slot, on_data_stack, Not(on_data_stack)),
-          And(cap_slot, Not(on_data_stack)),
-          And(cap_slot, on_data_stack))
+          And(dom_bc, verifier_accepts, pushes_cap),
+          And(dom_bc, op_kind == 2, slot == 0, verifier_accepts, Not(pushes_cap)),
+          And(dom_bc, op_kind == 0, slot == 0, mutant_accepts, pushes_cap))

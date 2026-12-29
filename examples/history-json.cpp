@@ -50,12 +50,14 @@ json::Value decode(std::string_view text)
         return json::Value(json::Value::Object { { "tag", json::Value("Syntax") },
             { "value", diagnostic } });
     }
-    if (!parsed->isObject())
+    if (!parsed->isObject()) {
         return json::Value(json::Value::Object { { "tag", json::Value("Skip") } });
+    }
     json::Value::Array fields;
-    for (const auto& [key, value] : parsed->asObject())
+    for (const auto& [key, value] : parsed->asObject()) {
         fields.emplace_back(json::Value::Object { { "key", json::Value(key) },
             { "value", fieldValue(value) } });
+    }
     return json::Value(
         json::Value::Object { { "tag", json::Value("Object") },
             { "value", json::Value(std::move(fields)) } });
@@ -71,8 +73,9 @@ int main()
     try {
         std::string input(1048577, '\0');
         std::cin.read(input.data(), static_cast<std::streamsize>(input.size()));
-        if (!std::cin.eof() || std::cin.bad())
+        if (!std::cin.eof() || std::cin.bad()) {
             return 1;
+        }
         input.resize(static_cast<std::size_t>(std::cin.gcount()));
         std::cout << json::serialize(decode(input)).value() << std::flush;
         return std::cout ? 0 : 1;

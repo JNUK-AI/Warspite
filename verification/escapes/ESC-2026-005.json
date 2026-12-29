@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-005",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "WS-002 checks ws_bc values and transcripts, strips .ws comments, runs all three TS negative fixtures, validates transcript sequences, rejects extra CLI flags, and executes live-run and verify modes.",
+  "actual_behaviour": "run_reference_parity ignored ws_bc values and transcripts, count_lexer_tokens kept .ws comments and split &&/||/i64, live-run was a stub, verify skipped parity, and parse_cli_args/transcript checks missed invalid inputs.",
+  "reproduction": "Pass a wrong ws_bc return value to run_reference_parity or add a // comment to a .ws input passed to count_lexer_tokens.",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-002-011",
+  "primary_cause": "ESC-EXEC",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "Added canonical tagged-value and transcript comparisons, maximal-munch tokenisation with .ws comment stripping, normalised pass/swa ratios, 3rd TS negative fixture, sandbox dec() and ambient shadowing, strict CLI flag maps, sequential attempt checks, and full verify/live-run wiring.",
+  "correction_ref": "benchmarks/runtime.py",
+  "verification_link": "test_benchmarks.py",
+  "evidence_refs": ["benchmarks/runtime.py", "benchmarks/scorer.py", "benchmarks/runner.py", "test_benchmarks.py"]
+}

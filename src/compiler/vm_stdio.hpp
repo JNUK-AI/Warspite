@@ -65,7 +65,8 @@ inline bool decodeJsonTextVal(const JsonValue& j, HostValue& out, std::string& p
         return true;
     }
     if (!fs.contains("v") || (std::get<0>(fs.at("v").scalar) != 4)) {
-        throw std::runtime_error("invalid_data");
+        out = HostValue { VmStorage { -2, 0, 0.0, { }, { }, { } } };
+        return true;
     }
     const std::string& utf8 { std::get<3>(fs.at("v").scalar) };
     std::int64_t dummy { 65536 };
@@ -83,41 +84,39 @@ inline bool decodeJsonTextVal(const JsonValue& j, HostValue& out, std::string& p
 /// REQ-WS-001-130
 inline HostValue decodeJsonNumTag(const std::string& tag, const JsonValue& j)
 {
-    const JsonValue& v { j.children.second.at("v") };
-    const int k { std::get<0>(v.scalar) };
     static const StringMap<int> kTagCode { { "bool", 0 }, { "int", 1 }, { "i64", 2 }, { "f64", 3 } };
     static const StringSet kNonFin { "NaN", "Infinity", "-Infinity" };
-    static const std::set<int> kF64Kinds { 2, 3 };
+    const HostValue bad { VmStorage { -2, 0, 0.0, { }, { }, { } } };
+    const JsonValue& v { j.children.second.contains("v") ? j.children.second.at("v") : j };
+    const int k { std::get<0>(v.scalar) };
     const int code { kTagCode.at(tag) };
     if (code <= 1) {
+        static const int kExpK[2] { 1, 2 };
+        static const int kOutT[2] { 3, 0 };
         if ((static_cast<int>(code == 1) * static_cast<int>(k == 3)) != 0) {
-            throw std::range_error("range_error");
+            return HostValue { VmStorage { -1, 0, 0.0, { }, { }, { } } };
         }
-        const int expK[2] { 1, 2 };
-        const int outT[2] { 3, 0 };
-        return (k == expK[code]) ? HostValue { VmStorage { outT[code], std::get<1>(v.scalar), 0.0, { }, { }, { } } } : throw std::runtime_error("invalid_data");
+        return (k == kExpK[code]) ? HostValue { VmStorage { kOutT[code], std::get<1>(v.scalar), 0.0, { }, { }, { } } } : bad;
     }
-    const std::string& s { std::get<3>(v.scalar) };
     if (code == 2) {
-        const std::size_t off { static_cast<std::size_t>(s.c_str()[0U] == '-') };
-        if ((static_cast<int>(k != 4) + static_cast<int>(off >= s.size()) + static_cast<int>(s.find_first_not_of("0123456789", off) != std::string::npos)) != 0) {
-            throw std::runtime_error("invalid_data");
-        }
+        const std::string s { (k == 4) ? std::get<3>(v.scalar) : "" };
+        const std::size_t off { static_cast<std::size_t>(s.starts_with('-')) };
         try {
-            return HostValue { VmStorage { 1, std::stoll(s), 0.0, { }, { }, { } } };
+            const bool okI { (static_cast<int>(off < s.size()) * static_cast<int>(s.find_first_not_of("0123456789", off) == std::string::npos)) != 0 };
+            return okI ? HostValue { VmStorage { 1, std::stoll(s), 0.0, { }, { }, { } } } : bad;
         } catch (...) {
-            throw std::range_error("range_error");
+            return HostValue { VmStorage { -1, 1, 0.0, { }, { }, { } } };
         }
     }
     if (k == 4) {
+        const std::string& s { std::get<3>(v.scalar) };
         char* endP { nullptr };
-        const double dv { kNonFin.contains(s) ? throw std::range_error("range_error") : std::strtod(s.c_str(), &endP) };
-        if ((static_cast<int>(s.empty()) + static_cast<int>(*endP != '\0')) != 0) {
-            throw std::runtime_error("invalid_data");
-        }
-        return HostValue { VmStorage { 2, 0, vmCanonF64(dv), { }, { }, { } } };
+        const double dv { std::strtod(s.c_str(), &endP) };
+        const int idx { static_cast<int>(kNonFin.contains(s)) + (2 * static_cast<int>(!s.empty()) * static_cast<int>(*endP == '\0')) };
+        const HostValue outTab[4] { bad, HostValue { VmStorage { -1, 2, 0.0, { }, { }, { } } }, HostValue { VmStorage { 2, 0, dv, { }, { }, { } } }, HostValue { VmStorage { -1, 2, 0.0, { }, { }, { } } } };
+        return outTab[idx];
     }
-    return kF64Kinds.contains(k) ? HostValue { VmStorage { 2, 0, vmCanonF64(std::get<2>(v.scalar)), { }, { }, { } } } : throw std::runtime_error("invalid_data");
+    return ((static_cast<int>(k == 2) + static_cast<int>(k == 3)) != 0) ? HostValue { VmStorage { 2, 0, vmCanonF64(std::get<2>(v.scalar)), { }, { }, { } } } : bad;
 }
 
 /// Push one list or map `JSON` object onto the iterative decoder worklist.
@@ -223,8 +222,9 @@ inline bool pushJsonRecordOrUnion(const BcModule& mod, const std::pair<const Jso
 /// REQ-WS-001-130
 inline bool decodeJsonBytes(const JsonValue& j, HostValue& out, std::string& protoErr)
 {
-    if (std::get<0>(j.children.second.at("hex").scalar) != 4) {
-        throw std::runtime_error("invalid_data");
+    if (!j.children.second.contains("hex") || (std::get<0>(j.children.second.at("hex").scalar) != 4)) {
+        out = HostValue { VmStorage { -2, 0, 0.0, { }, { }, { } } };
+        return true;
     }
     std::vector<std::uint8_t> bytes;
     if (!decodeHex(std::get<3>(j.children.second.at("hex").scalar), bytes)) {
@@ -242,7 +242,6 @@ inline bool decodeJsonBytes(const JsonValue& j, HostValue& out, std::string& pro
 inline bool decodeHostJson(const JsonValue& root, const BcModule& mod, const std::string& expectedType, HostValue& out, std::string& protoErr)
 {
     static const StringSet kNumTags { "int", "i64", "f64", "bool" };
-    static const StringSet kSeqTags { "list", "map" };
     std::vector<std::tuple<const JsonValue*, std::string, bool, int, std::size_t, std::u16string>> work { { &root, expectedType, false, 0, 0U, u"" } };
     std::vector<HostValue> vals;
     while (!work.empty()) {
@@ -250,35 +249,34 @@ inline bool decodeHostJson(const JsonValue& root, const BcModule& mod, const std
         work.pop_back();
         if (std::get<2>(item)) {
             const std::size_t base { vals.size() - std::get<4>(item) };
-            const std::int64_t flag { static_cast<std::int64_t>(static_cast<std::uint64_t>((std::get<3>(item) == 8) && (std::get<4>(item) != 0U)) << 32U) };
-            VmStorage storage { std::get<3>(item), flag, 0.0, std::get<5>(item), { }, { } };
-            std::get<5>(storage).assign(vals.begin() + static_cast<std::ptrdiff_t>(base), vals.end());
+            const std::int64_t flag { static_cast<std::int64_t>(static_cast<std::uint64_t>(static_cast<int>(std::get<3>(item) == 8) * static_cast<int>(std::get<4>(item) != 0U)) << 32U) };
+            VmStorage st { std::get<3>(item), flag, 0.0, std::get<5>(item), { }, { } };
+            std::get<5>(st).assign(vals.begin() + static_cast<std::ptrdiff_t>(base), vals.end());
             vals.resize(base);
-            vals.push_back(HostValue { std::move(storage) });
+            vals.push_back(HostValue { std::move(st) });
             continue;
         }
-        const JsonValue& j { (std::get<0>(std::get<0>(item)->scalar) == 6) ? *std::get<0>(item) : throw std::runtime_error("invalid_data") };
-        const std::string& tag { std::get<3>(j.children.second.at("t").scalar) };
-        if (kNumTags.contains(tag)) {
-            vals.push_back(decodeJsonNumTag(tag, j));
-        } else if (tag == "text") {
-            HostValue tv;
-            if (!decodeJsonTextVal(j, tv, protoErr)) {
+        const std::size_t mark { work.size() };
+        try {
+            const JsonValue& j { (std::get<0>(std::get<0>(item)->scalar) == 6) ? *std::get<0>(item) : throw std::runtime_error("invalid_data") };
+            const std::string& tag { std::get<3>(j.children.second.at("t").scalar) };
+            HostValue leaf;
+            if (kNumTags.contains(tag)) {
+                vals.push_back(decodeJsonNumTag(tag, j));
+            } else if ((tag == "text") ? !decodeJsonTextVal(j, leaf, protoErr) : ((tag == "bytes") && !decodeJsonBytes(j, leaf, protoErr))) {
                 return false;
-            }
-            vals.push_back(std::move(tv));
-        } else if (tag == "bytes") {
-            HostValue bv;
-            if (!decodeJsonBytes(j, bv, protoErr)) {
+            } else if ((static_cast<int>(tag == "text") + static_cast<int>(tag == "bytes")) != 0) {
+                vals.push_back(std::move(leaf));
+            } else if ((static_cast<int>(tag == "list") + static_cast<int>(tag == "map")) != 0) {
+                pushJsonSeqOrMap(tag, std::get<1>(item), j.children.second, work);
+            } else if (!pushJsonRecordOrUnion(mod, { &j, std::get<1>(item) }, work, vals, protoErr)) {
                 return false;
+            } else {
+                // Composite children pushed onto worklist.
             }
-            vals.push_back(std::move(bv));
-        } else if (kSeqTags.contains(tag)) {
-            pushJsonSeqOrMap(tag, std::get<1>(item), j.children.second, work);
-        } else if (!pushJsonRecordOrUnion(mod, { &j, std::get<1>(item) }, work, vals, protoErr)) {
-            return false;
-        } else {
-            // Composite children pushed onto worklist.
+        } catch (const std::exception&) {
+            work.resize(mark);
+            vals.push_back(HostValue { VmStorage { -2, 0, 0.0, { }, { }, { } } });
         }
     }
     out = std::move(vals.back());
@@ -350,45 +348,43 @@ inline std::string encodeOutcomeJson(const BcModule& mod, std::size_t fnIdx, con
 /// Construct one scripted host capability handler from its `JSON` object.
 /// @par Satisfies
 /// REQ-WS-001-131
-inline bool buildScriptedCap(const JsonValue& ja, const BcModule& mod, const std::pair<VmInstance*, bool*>& vmState, HostCap& capOut, std::string& err)
+inline bool buildScriptedCap(const std::pair<const JsonValue&, std::uint32_t>& capSpec, const BcModule& mod, const std::pair<VmInstance*, bool*>& vmState, HostCap& capOut, std::string& err)
 {
     std::vector<std::tuple<std::string, bool, bool>> ops;
     StringMap<std::deque<JsonValue>> queues;
-    for (const std::pair<const std::string, JsonValue>& ent : ja.children.second.at("ops").children.second) {
-        if (std::get<0>(ent.second.scalar) != 5) {
-            err = "scripted op queue must be an array";
-            return false;
-        }
+    StringMap<std::string> retTypes;
+    const std::size_t capLimit { (capSpec.second < mod.schema.second.size()) ? mod.schema.second[capSpec.second].second.size() : 0U };
+    for (std::size_t i { 0U }; i < capLimit; ++i) {
+        const std::tuple<std::string, std::vector<std::uint32_t>, std::uint32_t>& od { mod.schema.second[capSpec.second].second[i] };
+        retTypes[std::get<0>(od)] = mod.types[std::get<2>(od)].first;
+    }
+    for (const std::pair<const std::string, JsonValue>& ent : capSpec.first.children.second.at("ops").children.second) {
+        if (std::get<0>(ent.second.scalar) != 5) { err = "scripted op queue must be an array"; return false; }
         ops.emplace_back(ent.first, true, true);
         queues[ent.first].assign(ent.second.children.first.begin(), ent.second.children.first.end());
     }
     std::shared_ptr<StringMap<std::deque<JsonValue>>> sharedQ { std::make_shared<StringMap<std::deque<JsonValue>>>(std::move(queues)) };
-    capOut.meta = { std::get<3>(ja.children.second.at("id").scalar), true, std::move(ops) };
-    capOut.cb = [sharedQ, vmState, &mod](const std::string& opName, const std::vector<HostValue>&) -> HostValue {
+    std::shared_ptr<StringMap<std::string>> sharedRt { std::make_shared<StringMap<std::string>>(std::move(retTypes)) };
+    capOut.meta = { std::get<3>(capSpec.first.children.second.at("id").scalar), true, std::move(ops) };
+    capOut.cb = [sharedQ, sharedRt, vmState, &mod](const std::string& opName, const std::vector<HostValue>&) -> HostValue {
         std::deque<JsonValue>& q { (*sharedQ)[opName] };
-        if (q.empty()) {
-            *vmState.second = true;
-            throw std::runtime_error("queue_exhausted");
-        }
+        if (q.empty()) { *vmState.second = true; throw std::runtime_error("queue_exhausted"); }
         const JsonValue step { q.front() };
         q.pop_front();
-        if (step.children.second.contains("trap")) {
-            throw std::runtime_error("trap");
+        const StringMap<JsonValue>& sfs { step.children.second };
+        if (sfs.contains("trap")) { throw std::runtime_error("trap"); }
+        const std::string& expRet { (*sharedRt)[opName] };
+        const JsonValue* src { &step };
+        const char* valKey { "ok" };
+        if (sfs.contains("reenter")) {
+            src = &sfs.at("reenter");
+            valKey = "fallback";
+            (void)vmState.first->invoke(std::get<3>(src->children.second.at("fn").scalar), { });
+            if (std::get<1>(src->children.second.at("swallow").scalar) == 0) { throw std::runtime_error("reenter"); }
         }
         HostValue res;
         std::string pe;
-        if (step.children.second.contains("reenter")) {
-            const StringMap<JsonValue>& rfs { step.children.second.at("reenter").children.second };
-            (void)vmState.first->invoke(std::get<3>(rfs.at("fn").scalar), { });
-            const bool sw { rfs.contains("swallow") && (std::get<1>(rfs.at("swallow").scalar) != 0) };
-            if (!sw || !decodeHostJson(rfs.at("fallback"), mod, "", res, pe)) {
-                throw std::runtime_error("reenter");
-            }
-            return res;
-        }
-        if (!step.children.second.contains("ok") || !decodeHostJson(step.children.second.at("ok"), mod, "", res, pe)) {
-            throw std::runtime_error("bad_script");
-        }
+        if (!decodeHostJson(src->children.second.at(valKey), mod, expRet, res, pe)) { throw std::runtime_error("bad_script"); }
         return res;
     };
     return true;
@@ -411,7 +407,8 @@ inline bool decodeJsonCallArgs(const BcModule& mod, std::pair<std::size_t, const
         const StringMap<JsonValue>& afs { rawArgs[a].children.second };
         if ((std::get<0>(hv.storage()) == 10) && afs.contains("ops") && (std::get<0>(afs.at("ops").scalar) == 6)) {
             HostCap hc;
-            if (!buildScriptedCap(rawArgs[a], mod, vmState, hc, err)) {
+            const std::uint32_t capIdx { isCap ? params[a].first : 0xFFFFFFFFU };
+            if (!buildScriptedCap({ rawArgs[a], capIdx }, mod, vmState, hc, err)) {
                 return false;
             }
             out.second[std::get<0>(hc.meta)] = std::move(hc);

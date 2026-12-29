@@ -29,7 +29,26 @@ function dec(v) {
     ents.sort((a, b) => { const x = a[0], y = b[0]; for (let i = 0; i < Math.min(x.length, y.length); i += 1) { if (x[i] !== y[i]) return x[i] - y[i]; } return x.length - y.length; });
     return new Map(ents);
   }
-  if (v.t === 'cap') { const o = {}; for (const [op, q] of Object.entries(v.ops)) { let idx = 0; o[op] = () => dec(q[idx++].ok); } return o; }
+  if (v.t === 'cap') {
+    const o = {};
+    for (const [op, q] of Object.entries(v.ops)) {
+      let idx = 0;
+      o[op] = (...args) => {
+        const step = q[idx++];
+        if (!step) throw new TypeError('capability trap');
+        if (step.trap) throw new Error(String(step.trap));
+        if (step.reenter) {
+          const r = step.reenter;
+          try { if (globalThis.__wsMod && globalThis.__wsMod[r.fn]) globalThis.__wsMod[r.fn](...(r.args || []).map(dec)); }
+          catch (e) { if (!r.swallow) throw e; return dec(r.fallback); }
+          return dec(r.fallback);
+        }
+        if (globalThis.__wsTranscript) globalThis.__wsTranscript.push({ cap: v.id, op, args, outcome: 'ok', value: dec(step.ok) });
+        return dec(step.ok);
+      };
+    }
+    return o;
+  }
   throw new Error('bad tag');
 }
 function eqV(a, b) {
@@ -71,14 +90,29 @@ function checkTs(code, name) {
   return { ok: diags.length === 0, js: ts.transpileModule(code, { compilerOptions: opts }).outputText };
 }
 __CODEC__
+function mapErrCat(e) {
+  if (e instanceof RangeError) return e.message === 'budget exhausted' ? 'budget_exhausted' : 'range_error';
+  if (e instanceof TypeError) {
+    if (e.message === 'reentrant call') return 'reentrant_call';
+    if (e.message === 'argument count') return 'argument_count';
+    if (e.message === 'capability trap') return 'capability_trap';
+    return 'invalid_data';
+  }
+  return 'uncategorised_throw';
+}
 function callVec(fn, vec) {
+  globalThis.__wsTranscript = [];
   try {
     const got = fn(...vec.args.map(dec));
     if (vec.kind !== 'value') return false;
-    return eqV(got, dec(vec.value));
+    const trOk = !vec.transcript || eqV(globalThis.__wsTranscript, vec.transcript);
+    return eqV(got, dec(vec.value)) && trOk;
   } catch (e) {
     if (vec.kind !== 'trap') return false;
-    return e instanceof RangeError || e instanceof TypeError;
+    const cat = mapErrCat(e);
+    const catOk = !vec.category || cat === vec.category;
+    const trOk = !vec.transcript || eqV(globalThis.__wsTranscript, vec.transcript);
+    return catOk && trOk;
   }
 }
 const TASKS = __TASKS_JSON__;
@@ -93,6 +127,7 @@ for (const t of TASKS) {
 }
 assert.equal(checkTs('export function bad(x) { return x; }', 'bad1.ts').ok, false);
 assert.equal(checkTs('export function bad(xs: number[]): number { return xs[0]; }', 'bad2.ts').ok, false);
+assert.equal(checkTs("export function bad(x: 'a' | 'b'): number { switch (x) { case 'a': return 1; } }", 'bad3.ts').ok, false);
 """
 
 
@@ -267,6 +302,41 @@ def build_node_parity_script(corpus, ws_js_mods):
     return _render_node_script(_NODE_PARITY_BODY, {'__TASKS_JSON__': json.dumps(tasks_data)})
 
 
+def _canon_tagged(val):
+    """Normalise one tagged JSON value for exact ws_bc value comparison.
+
+    @satisfies REQ-WS-002-011
+    """
+    handlers = {
+        'int': lambda v: v['v'],
+        'bool': lambda v: v['v'],
+        'i64': lambda v: int(v['v']),
+        'f64': lambda v: float(v['v']),
+        'text': lambda v: list(v['u16']) if 'u16' in v else [ord(ch) for ch in v['v']],
+        'bytes': lambda v: bytes.fromhex(v['hex']),
+        'list': lambda v: [_canon_tagged(item) for item in v['v']],
+        'record': lambda v: {k: _canon_tagged(fv) for k, fv in v['fields']},
+        'union': lambda v: {'tag': v['tag'], 'value': _canon_tagged(v['value'])} if 'value' in v else {'tag': v['tag']},
+        'map': lambda v: sorted(((_canon_tagged(k), _canon_tagged(mv)) for k, mv in v['entries']), key=lambda p: p[0]),
+    }
+    if val['t'] not in handlers:
+        raise ValueError(f'unknown tagged value: {val["t"]}')
+    return handlers[val['t']](val)
+
+
+def _check_wsbc_outcome(vec, out):
+    """Compare one ws_bc JSON outcome against its expected vector and transcript.
+
+    @satisfies REQ-WS-002-011
+    """
+    exp_tr = vec.get('transcript', [])
+    if vec.get('transcript') is not None and out.get('transcript', []) != exp_tr:
+        return False
+    if vec['kind'] == 'value':
+        return out['status'] == 'ok' and compare_outcomes(_canon_tagged(out['value']), _canon_tagged(vec['value']))
+    return out['status'] == 'error' and out['category'] == vec['category']
+
+
 def run_reference_parity(corpus, assertions_prefix, test_name):
     """Run all twelve tasks across all four targets and check registered output.
 
@@ -288,9 +358,7 @@ def run_reference_parity(corpus, assertions_prefix, test_name):
         if proc.returncode != 0:
             raise RuntimeError(f'vm run failed for {task.public.task_id}')
         for vec, out in zip(vectors, json.loads(proc.stdout.decode('utf-8'))['outcomes']):
-            ok_val = vec['kind'] == 'value' and out['status'] == 'ok'
-            ok_trap = vec['kind'] == 'trap' and out['status'] == 'error' and out['category'] == vec['category']
-            if not (ok_val or ok_trap):
+            if not _check_wsbc_outcome(vec, out):
                 raise RuntimeError(f'vm mismatch on {task.public.task_id}')
             passed += 1
     return lines, passed
@@ -312,9 +380,16 @@ def run_sandboxed_candidate(source, entry, args, timeout_ms):
             "const trap = () => { ambient = true; return 0; };\n"
             "const ctx = vm.createContext({ Math: Object.assign(Object.create(null), { abs: Math.abs, floor: Math.floor, random: trap }), "
             "Date: Object.assign(function() { ambient = true; return {}; }, { now: trap }), "
-            "performance: { now: trap }, Uint8Array, Map, BigInt, Number, String, RangeError, TypeError, Error, Object, Array });\n"
-            f"vm.runInContext(code + '\\n;globalThis.__res = {entry}(...{json.dumps(args)});', ctx, {{ timeout: {int(timeout_ms)} }});\n"
-            "console.log(JSON.stringify({ kind: 'value', value: ctx.__res, ambient }));\n"
+            "performance: { now: trap }, Buffer: undefined, TextEncoder: undefined, TextDecoder: undefined, "
+            "Uint8Array, Map, BigInt, Number, String, RangeError, TypeError, Error, Object, Array });\n"
+            f"const body = {json.dumps(_VALUE_CODEC_JS)} + '\\n' + code + "
+            f"'\\ntry {{ const __v = {entry}(...{json.dumps(args)}.map(dec)); globalThis.__out = {{ kind: \"value\", value: __v }}; }} "
+            "catch (e) { let c = \"uncategorised_throw\"; "
+            "if (e instanceof RangeError) c = e.message === \"budget exhausted\" ? \"budget_exhausted\" : \"range_error\"; "
+            "else if (e instanceof TypeError) c = ({ \"reentrant call\": \"reentrant_call\", \"argument count\": \"argument_count\", \"capability trap\": \"capability_trap\" })[e.message] || \"invalid_data\"; "
+            "globalThis.__out = { kind: \"trap\", category: c }; }';\n"
+            f"vm.runInContext(body, ctx, {{ timeout: {int(timeout_ms)} }});\n"
+            "console.log(JSON.stringify(Object.assign({}, ctx.__out, { ambient })));\n"
         )
         cmd = ['node', '--permission', f'--allow-fs-read={eval_dir}', '--input-type=module']
         try:

@@ -122,29 +122,21 @@ inline void checkHostCap(const BcModule& mod, std::int64_t& budgetLeft,
 /// REQ-WS-001-126
 inline VmValue checkHostScalar(const std::string& tn, const HostValue& val)
 {
-    if (tn == "int") {
-        if (std::get<0>(val.storage()) != 0) {
-            throw std::runtime_error("invalid_data");
-        }
-        if ((std::get<1>(val.storage()) < -2147483648LL) || (std::get<1>(val.storage()) > 2147483647LL)) {
-            throw std::range_error("range_error");
-        }
-        return val;
+    static const StringMap<int> kTag { { "int", 0 }, { "i64", 1 }, { "f64", 2 }, { "bool", 3 }, { "text", 4 } };
+    const int vt { std::get<0>(val.storage()) };
+    const int want { kTag.at(tn) };
+    if (vt == -1) {
+        throw (std::get<1>(val.storage()) == want) ? static_cast<std::runtime_error>(std::range_error("range_error")) : std::runtime_error("invalid_data");
     }
-    if (tn == "f64") {
-        if (std::get<0>(val.storage()) != 2) {
-            throw std::runtime_error("invalid_data");
-        }
-        return VmValue { VmStorage { 2, 0, vmCanonF64(std::get<2>(val.storage())), { }, { }, { } } };
-    }
-    const int want { (tn == "i64") ? 1 : ((tn == "bool") ? 3 : 4) };
-    if (std::get<0>(val.storage()) != want) {
+    if (vt != want) {
         throw std::runtime_error("invalid_data");
     }
-    if ((want == 4) && (std::get<3>(val.storage()).size() > 2147483647U)) {
+    const bool badInt { (static_cast<int>(want == 0) * (static_cast<int>(std::get<1>(val.storage()) < -2147483648LL) + static_cast<int>(std::get<1>(val.storage()) > 2147483647LL))) != 0 };
+    const bool badTxt { (static_cast<int>(want == 4) * static_cast<int>(std::get<3>(val.storage()).size() > 2147483647U)) != 0 };
+    if ((static_cast<int>(badInt) + static_cast<int>(badTxt)) != 0) {
         throw std::range_error("range_error");
     }
-    return val;
+    return (want == 2) ? VmValue { VmStorage { 2, 0, vmCanonF64(std::get<2>(val.storage())), { }, { }, { } } } : val;
 }
 
 /// Resolve one union, Option, or Result tag to its payload type and code.
@@ -741,13 +733,13 @@ public:
         if (fnIdx == mod.funcs.size()) {
             throw std::runtime_error("unknown exported function");
         }
+        const std::vector<std::pair<std::uint32_t, std::uint8_t>>& params { std::get<3>(mod.funcs[fnIdx]) };
+        if (positionalArgs.size() != params.size()) {
+            return VmOutcome { { false, "argument_count", HostValue { }, 0 }, { } };
+        }
         state = { &mod, true, false, 65536, { } };
         static const StringSet kKnown { "budget_exhausted", "reentrant_call", "argument_count", "capability_trap", "range_error", "invalid_data" };
         try {
-            const std::vector<std::pair<std::uint32_t, std::uint8_t>>& params { std::get<3>(mod.funcs[fnIdx]) };
-            if (positionalArgs.size() != params.size()) {
-                throw std::runtime_error("argument_count");
-            }
             std::vector<VmValue> initLoc(params.size() + std::get<4>(mod.funcs[fnIdx]).size());
             std::vector<HostCap> initCap(params.size());
             for (std::size_t i { 0U }; i < params.size(); ++i) {

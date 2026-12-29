@@ -93,12 +93,16 @@ def prove_absent_remove_and_eq_key_short_circuit():
           And(ka_len >= 0, kc_len >= 0, ka_len != kc_len, byte_steps != 0),
           And(ka_len == 4, kc_len == 7, byte_steps == 0),
           And(ka_len == 4, kc_len == 7, mutant_steps != 0))
-    # Canonical uniqueness and duplicate-key rejection on $CheckMap.
-    dup_found, accepted = Bools('dup_found accepted')
+    # Canonical uniqueness and adjacent duplicate-key rejection on sorted $CheckMap keys.
+    k0, k1, k2 = Ints('k0 k1 k2')
+    sorted_keys = And(k0 <= k1, k1 <= k2)
+    strict_adj = And(k0 < k1, k1 < k2)
+    has_dup = Or(k0 == k1, k1 == k2, k0 == k2)
+    mutant_check = k0 != k2
     prove('map_unique_canonical_keys',
-          And(dup_found, accepted, Or(Not(accepted), Not(dup_found))),
-          And(Not(dup_found), accepted),
-          And(dup_found, Bool('mutant_accept')))
+          And(sorted_keys, strict_adj, has_dup),
+          And(sorted_keys, k0 == 1, k1 == 2, k2 == 3, strict_adj, Not(has_dup)),
+          And(sorted_keys, k0 == 1, k1 == 1, k2 == 3, mutant_check, has_dup))
 
 
 if __name__ == '__main__':

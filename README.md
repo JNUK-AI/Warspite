@@ -141,7 +141,7 @@ WARSPITE_SANITISE=ON sh verify.sh
 
 The runner builds the compiler, generates Doxygen XML, checks SysML traces, runs Z3 proofs, and executes Python and Node conformance tests. The sanitised profile uses a separate AddressSanitizer and UndefinedBehaviorSanitizer build. See [AGENTS.md](AGENTS.md) for tool paths and the contributor workflow.
 
-The `20` scripts in [verification/smt](verification/smt/) cover numeric safety, finite floating point, composite snapshots, canonical maps, structural equality, resource bounds, determinism, capabilities, bytecode verification, backend equivalence, benchmark isolation, outcome taxonomy, runtime statistics, and WS-000 governance. Model proofs require a counterexample query, a witness, and a faulty variant alongside runtime regressions.
+The `19` scripts in [verification/smt](verification/smt/) cover numeric safety, finite floating point, composite snapshots, canonical maps, structural equality, resource bounds, determinism, capabilities, bytecode verification, backend equivalence, benchmark isolation, outcome taxonomy, runtime statistics, and WS-000 governance. Model proofs require a counterexample query, a witness, and a faulty variant alongside runtime regressions.
 
 These proofs do not show that every emitted module implements its model. The compiler, verifier, virtual machine, proof encoding, JavaScript engine, and host remain part of the trusted computing base. The [traceability matrix](build/verification/traceability_matrix.md) links requirements to evidence; current gaps and external blockers are recorded in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 

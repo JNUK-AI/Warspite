@@ -135,8 +135,14 @@ prove('callcap_out_order_05',
       And(arg_err, out_err, cap_phase_count == 1),
       And(arg_err, out_err, cap_mutant_count != 1))
 # 0.6 cross-backend transcript identity uses root host capability id.
-root_id, param_id = Ints('root_id param_id')
+host_id, caller_slot, callee_slot = Ints('host_id caller_slot callee_slot')
+dom_id = And(host_id >= 0, host_id <= 3, caller_slot >= 0, caller_slot <= 3,
+             callee_slot >= 0, callee_slot <= 3, caller_slot != callee_slot)
+caller_root = host_id
+callee_root = caller_root
+recorded_id = callee_root
+mutant_recorded = callee_slot
 prove('transcript_root_id_06',
-      And(root_id != param_id, root_id == param_id),
-      And(root_id == 0, param_id == 1, root_id != param_id),
-      And(root_id == 0, param_id == 1, param_id != root_id))
+      And(dom_id, recorded_id != host_id),
+      And(dom_id, host_id == 0, caller_slot == 1, callee_slot == 2, recorded_id == host_id),
+      And(dom_id, host_id == 0, caller_slot == 1, callee_slot == 2, mutant_recorded != host_id))

@@ -66,7 +66,7 @@ The packages follow the execution-order table. Runtime type refactoring and runt
 - `D23`: the JSON file decomposition left `vm_out_json.hpp` orphaned, assigned REQ-WS-001-108/115 to the wrong components, and exceeded the ten-symbol leaf limit for REQ-WS-001-129/130/131.
 - `D24`: expanded WS-000 regression cases retained stale observation sequences and sanitiser digest inputs in the current verification register.
 - `D25`: the new benchmark missing-TypeScript assertion depended on the host tool directory instead of isolating its fixture, so it failed only when the correct provisioned bundle was present.
-- The budget-reset ordering text differs from the VM reset position, but WS-001 defines no alternative `budget_used` for `argument_count`; observable behaviour remains unchanged pending standards review.
+- `VmInstance::invoke` now checks argument arity before resetting the budget counter to `65536`, matching `WS-001` Section `39` (`REQ-WS-001-106`) with `budget_used == 0` on `argument_count`.
 
 ## Corrected defects
 

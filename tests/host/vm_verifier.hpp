@@ -11,6 +11,11 @@
 #include <utility>
 #include <vector>
 
+#ifndef main
+#define main warspiteStandaloneMain
+#include "../../src/compiler/main.cpp"
+#endif
+
 namespace host {
 
 using compiler::BcInstr;
@@ -402,6 +407,54 @@ inline bool checkVmLogicalLowering()
     return checkVmLogicalOps(vm) && checkVmLogicalShortcuts(vm);
 }
 
+/// Check valid >256 operand stack lowering and arity-before-reset ordering.
+/// @par Satisfies
+/// REQ-WS-001-106 REQ-WS-001-115
+inline bool checkAuditStackAndArity()
+{
+    std::string wide { "fn wide() -> [int] { return [" };
+    for (std::size_t i { 0U }; i < 257U; ++i) {
+        wide += (i == 0U) ? "1" : ", 1";
+    }
+    wide += "]; }";
+    BcModule wMod;
+    std::string err;
+    const std::string wBc { Compiler { }.compileBytecode(wide) };
+    if (!decodeBytecodeModule(wBc, wMod, err) || !verifyBytecodeModule(wMod, err)) {
+        return false;
+    }
+    VmInstance wVm(wMod);
+    const VmOutcome wOut { wVm.invoke("wide", { }) };
+    const VmOutcome arity { wVm.invoke("wide", std::vector<compiler::HostValue> { compiler::makeHostInt(1) }) };
+    return std::get<0>(wOut.result) && (std::get<5>(std::get<2>(wOut.result).storage()).size() == 257U)
+        && !std::get<0>(arity.result) && (std::get<1>(arity.result) == "argument_count") && (std::get<3>(arity.result) == 0);
+}
+
+/// Check host regressions for maxStack > 256, capability returns, and entry order.
+/// @par Satisfies
+/// REQ-WS-001-106 REQ-WS-001-109 REQ-WS-001-115 REQ-WS-001-126 REQ-WS-001-131
+inline bool checkAuditRegressions()
+{
+    if (!checkAuditStackAndArity()) {
+        return false;
+    }
+    const std::string capSrc { "record Pair { a: int, b: int }\ncapability Source { fn get() -> Pair; fn num() -> f64; }\nfn gp(s: Source) -> Pair { return s.get(); }\nfn gn(s: Source) -> f64 { return s.num(); }\n" };
+    const std::string capReq { "{\"source\":" + compiler::formatJsonStr(capSrc)
+        + ",\"calls\":[{\"fn\":\"gp\",\"args\":[{\"t\":\"cap\",\"id\":\"s\",\"ops\":{\"get\":[{\"ok\":{\"t\":\"record\",\"fields\":[[\"a\",{\"t\":\"int\",\"v\":4}],[\"b\",{\"t\":\"int\",\"v\":5}]]}}],\"num\":[]}}]}"
+          ",{\"fn\":\"gn\",\"args\":[{\"t\":\"cap\",\"id\":\"s\",\"ops\":{\"get\":[],\"num\":[{\"ok\":{\"t\":\"f64\",\"v\":\"NaN\"}}]}}]}]}" };
+    const std::string capOut { compiler::runCliMode("run", "-", capReq) };
+    const std::string ordSrc { "fn both(xs: [int], y: int) -> int { return y; }\nfn chk(xs: [int]) -> int { return List::len(xs); }\nfn bt(s: text) -> int { return Text::len(s); }\nfn bb(x: bytes) -> int { return Bytes::len(x); }\n" };
+    const std::string ordReq { "{\"source\":" + compiler::formatJsonStr(ordSrc)
+        + ",\"calls\":[{\"fn\":\"both\",\"args\":[{\"t\":\"bool\",\"v\":true},{\"t\":\"int\",\"v\":1.5}]}"
+          ",{\"fn\":\"chk\",\"args\":[{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":1},{\"t\":\"int\",\"v\":2},{\"t\":\"int\",\"v\":1.5}]}]}"
+          ",{\"fn\":\"both\",\"args\":[{\"t\":\"list\",\"v\":{}},{\"t\":\"int\"}]}"
+          ",{\"fn\":\"bt\",\"args\":[{\"t\":\"text\",\"v\":5}]}"
+          ",{\"fn\":\"bb\",\"args\":[{\"t\":\"bytes\",\"hex\":5}]}]}" };
+    const std::string ordOut { compiler::runCliMode("run", "-", ordReq) };
+    return capOut.contains("\"status\":\"ok\"") && capOut.contains("\"category\":\"range_error\"") && !capOut.contains("\"capability_trap\"")
+        && ordOut.contains("\"category\":\"invalid_data\"") && ordOut.contains("\"category\":\"range_error\"") && ordOut.contains("\"budget_used\":3");
+}
+
 /// Check valid module preservation and every adverse verifier case.
 /// @par Satisfies
 /// REQ-WS-001-118 REQ-WS-001-119 REQ-WS-001-128
@@ -414,7 +467,8 @@ inline bool checkAdverseVerifier()
     const bool valid { decodeBytecodeModule(bytes, mod, error) && verifyBytecodeModule(mod, error) };
     return valid && checkVerifierPop() && checkVerifierFlowRejections()
         && checkVerifierCompositeRejections() && checkVerifierScalarAdverse()
-        && checkVerifierCompositeAdverse() && checkVerifierCallAdverse();
+        && checkVerifierCompositeAdverse() && checkVerifierCallAdverse()
+        && checkAuditRegressions();
 }
 
 /// Build one nested Outer record host value with the given integer fields.

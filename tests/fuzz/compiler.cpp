@@ -91,6 +91,42 @@ void checkStringOrdering()
     assert(less(nul, one));
 }
 
+/// Compile, verify, execute, and mutate a valid module across bytecode and virtual machine paths.
+/// @par Satisfies
+/// REQ-WS-001-116 REQ-WS-001-117 REQ-WS-001-118 REQ-WS-001-119 REQ-WS-001-128
+void checkBytecodeAndVm(const uint8_t* data, size_t size)
+{
+    const int32_t xVal { static_cast<int32_t>(data[0U]) - 128 };
+    const int32_t yVal { (size > 1U) ? static_cast<int32_t>(data[1U]) : 1 };
+    const std::string valid {
+        "fn entry(x: int, y: int) -> int { let xs = [x, y, x + y]; "
+        "if (x >= y) && (y != 0) { return List::len(xs) + (x / y); } return List::len(xs) + x; }"
+    };
+    const std::string bc { compiler::Compiler { }.compileBytecode(valid) };
+    compiler::BcModule mod;
+    std::string err;
+    assert(compiler::decodeBytecodeModule(bc, mod, err));
+    assert(compiler::verifyBytecodeModule(mod, err));
+    assert(compiler::encodeBytecodeModule(mod) == bc);
+    compiler::VmInstance vm(mod);
+    const std::vector<compiler::HostValue> args { compiler::makeHostInt(xVal), compiler::makeHostInt(yVal) };
+    const compiler::VmOutcome res { vm.invoke("entry", args) };
+    assert(std::get<0>(res.result) || !std::get<1>(res.result).empty());
+    if (!bc.empty()) {
+        std::string mutated { bc };
+        const std::size_t pos { static_cast<std::size_t>(data[0U]) % mutated.size() };
+        const uint8_t delta { (size > 2U) ? data[2U] : static_cast<uint8_t>(1U) };
+        const unsigned int orig { static_cast<unsigned int>(static_cast<uint8_t>(mutated[pos])) };
+        mutated[pos] = static_cast<char>(orig ^ static_cast<unsigned int>(delta));
+        compiler::BcModule mMod;
+        std::string mErr;
+        if (compiler::decodeBytecodeModule(mutated, mMod, mErr)
+            && compiler::verifyBytecodeModule(mMod, mErr)) {
+            assert(compiler::encodeBytecodeModule(mMod) == mutated);
+        }
+    }
+}
+
 /// @par Satisfies
 /// REQ-WS-001-020 REQ-WS-001-108 REQ-WS-001-091 REQ-WS-001-033
 /// REQ-WS-001-116 REQ-WS-001-117 REQ-WS-001-118 REQ-WS-001-119
@@ -100,6 +136,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
         return 0;
     }
     checkStringOrdering();
+    checkBytecodeAndVm(data, size);
     const std::string input(data, data + size);
     assert(translate(input) == translate(input));
     compiler::BcModule rawMod;

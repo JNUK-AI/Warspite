@@ -343,7 +343,7 @@ inline void stepFlowInstruction(const BcModule& mod, std::size_t fnIdx,
 /// Interpret every reachable instruction and reject invalid or dead flow.
 /// @par Satisfies REQ-WS-001-119
 inline bool verifyReachAndRefinement(const BcModule& mod, std::size_t fnIdx,
-    std::string& err)
+    std::string& err, std::uint32_t* peakStack = nullptr)
 {
     using Fn = std::tuple<std::string, std::uint32_t, std::uint32_t,
         std::vector<std::pair<std::uint32_t, std::uint8_t>>, std::vector<std::uint32_t>, std::vector<std::uint32_t>, std::vector<BcInstr>>;
@@ -353,10 +353,9 @@ inline bool verifyReachAndRefinement(const BcModule& mod, std::size_t fnIdx,
     std::vector<FlowState> states(instrs.size());
     std::vector<bool> reach(instrs.size(), false);
     std::vector<std::size_t> work { 0U };
-    for (std::size_t i { 0U }; i < std::get<3>(fn).size(); ++i) {
+    for (std::size_t i { 0U }; i < std::get<3>(fn).size(); ++i)
         if (std::get<3>(fn)[i].second == 0U)
             std::get<1>(states[0]).insert(static_cast<std::uint32_t>(i));
-    }
     reach[0U] = true;
     while (!work.empty()) {
         const std::size_t pc { work.back() };
@@ -367,8 +366,11 @@ inline bool verifyReachAndRefinement(const BcModule& mod, std::size_t fnIdx,
             return fail(std::get<1>(stepped));
         for (std::pair<std::size_t, FlowState>& edge : std::get<0>(stepped)) {
             const std::size_t target { edge.first };
-            if (((target >= instrs.size()) + (std::get<0>(edge.second).size() > std::get<2>(fn))) != 0)
+            const std::size_t depth { std::get<0>(edge.second).size() };
+            if ((static_cast<int>(target >= instrs.size()) + (static_cast<int>(peakStack == nullptr) * static_cast<int>(depth > std::get<2>(fn)))) != 0)
                 return fail("invalid target or maxStack exceeded");
+            if (peakStack != nullptr)
+                *peakStack = std::max(*peakStack, static_cast<std::uint32_t>(depth));
             if (!reach[target]) {
                 states[target] = std::move(edge.second);
                 reach[target] = true;
@@ -382,15 +384,13 @@ inline bool verifyReachAndRefinement(const BcModule& mod, std::size_t fnIdx,
             std::set_intersection(std::get<1>(states[target]).begin(), std::get<1>(states[target]).end(), std::get<1>(edge.second).begin(), std::get<1>(edge.second).end(), std::inserter(std::get<1>(merged), std::get<1>(merged).end()));
             std::get<2>(merged).clear();
             std::set_intersection(std::get<2>(states[target]).begin(), std::get<2>(states[target]).end(), std::get<2>(edge.second).begin(), std::get<2>(edge.second).end(), std::inserter(std::get<2>(merged), std::get<2>(merged).end()), std::less<std::pair<const std::uint32_t, std::uint32_t>> { });
-            const bool changed { merged != states[target] };
-            states[target] = std::move(merged);
-            if (changed)
+            if (merged != states[target]) {
+                states[target] = std::move(merged);
                 work.push_back(target);
+            }
         }
     }
-    if (std::find(reach.begin(), reach.end(), false) != reach.end())
-        return fail("unreachable instruction detected");
-    return true;
+    return (std::find(reach.begin(), reach.end(), false) == reach.end()) ? true : fail("unreachable instruction detected");
 }
 
 /// Verify declarations, function headers, calls, and typed control flow.

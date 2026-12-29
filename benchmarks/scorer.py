@@ -4,8 +4,9 @@ import re
 
 from benchmarks.corpus import assert_no_hidden_leak
 
-_TOKEN_RE = re.compile(r'"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|::|==|!=|<=|>=|->|\S')
+_TOKEN_RE = re.compile(r'"(?:\\.|[^"\\])*"|\d+i64|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|::|==|!=|<=|>=|&&|\|\||->|\S')
 _COMMENT_RE = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/')
+_LINE_COMMENT_RE = re.compile(r'//[^\n]*')
 
 
 def should_stop_retry(compile_ok, public_ok, attempt, max_attempts=3):
@@ -118,8 +119,16 @@ def count_lexer_tokens(lang, source):
 
     @satisfies REQ-WS-002-010
     """
-    cleaned = source if lang == 'ws' else _COMMENT_RE.sub(' ', source)
+    cleaned = _LINE_COMMENT_RE.sub(' ', source) if lang == 'ws' else _COMMENT_RE.sub(' ', source)
     return len(_TOKEN_RE.findall(cleaned))
+
+
+def _ratio(num, den):
+    """Return exact floating ratio or 0.0 when denominator is zero.
+
+    @satisfies REQ-WS-002-010
+    """
+    return 0.0 if den == 0 else num / den
 
 
 def aggregate_metrics(records, task_count):
@@ -131,30 +140,30 @@ def aggregate_metrics(records, task_count):
     for rec in records:
         grouped.setdefault((rec['task_id'], rec.get('target', 'ws')), []).append(rec)
     p1 = pk = swa1 = gated = swa_post = 0
-    rep_lex, rep_comp, comp_missing = [], [], False
+    rep_lex, rep_comp = [], []
     for items in grouped.values():
         items.sort(key=lambda r: r['attempt'])
         first, last = items[0], items[-1]
         p1 += int(first['outcome'] == 'PASS_ALL')
         swa1 += int(first['outcome'] == 'SILENT_WRONG_ANSWER')
-        if last['compile_ok'] and last['public_ok']:
-            gated += 1
-            swa_post += int(last['outcome'] == 'SILENT_WRONG_ANSWER')
+        is_gated = last['compile_ok'] and last['public_ok']
+        gated += int(is_gated)
+        swa_post += int(is_gated and last['outcome'] == 'SILENT_WRONG_ANSWER')
         if last['outcome'] == 'PASS_ALL':
             pk += 1
             rep_lex.append(sum(r['lexer_tokens'] for r in items[1:]))
-            if any(r.get('completion_tokens') is None for r in items[1:]):
-                comp_missing = True
-            else:
-                rep_comp.append(sum(r['completion_tokens'] for r in items[1:]))
+            rep_comp.extend(r.get('completion_tokens') for r in items[1:])
     lex_sorted = sorted(rep_lex)
     med = None if not lex_sorted else lex_sorted[(len(lex_sorted) - 1) // 2]
+    comp_total = None if any(v is None for v in rep_comp) else sum(rep_comp)
     return {
         'tasks': task_count, 'pass_at_1_num': p1, 'pass_at_k_num': pk, 'swa_at_1_num': swa1,
+        'pass_at_1': _ratio(p1, task_count), 'pass_at_k': _ratio(pk, task_count),
+        'swa_at_1': _ratio(swa1, task_count),
         'post_gate_swa_num': swa_post, 'post_gate_swa_den': gated,
         'post_gate_swa_ratio': None if gated == 0 else swa_post / gated,
         'repair_lexer_tokens_to_pass': sum(rep_lex), 'median_repair_lexer_tokens': med,
-        'repair_completion_tokens_to_pass': None if comp_missing else sum(rep_comp),
+        'repair_completion_tokens_to_pass': comp_total,
     }
 
 

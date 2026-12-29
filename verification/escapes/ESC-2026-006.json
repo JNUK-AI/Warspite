@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2026-006",
+  "project": "Warspite",
+  "observed_revision": "413a49a5308738766114914b8df1494b7954fbd6",
+  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "environment": "Linux x86-64, Python 3.13.5, syster 0.5.1-alpha",
+  "expected_behaviour": "Application profiles match their SysML requirement identifiers and exact bold shall sentences verbatim, and examples/history-json.cpp uses braced control flow.",
+  "actual_behaviour": "verification/scene-profile.md omitted requirement IDs and shall sentences, verification/history-profile.md omitted requirement IDs, standard.py did not check profile files, and history-json.cpp had unbraced if/for statements.",
+  "reproduction": "Inspect verification/scene-profile.md against models/sysml/scene_requirements.sysml and run verification.standard.audit.",
+  "severity": "medium",
+  "violated_obligation": "REQ-WS-000-162",
+  "primary_cause": "ESC-SPEC",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "Added Issue/Draft headers, REQ-SCENE/REQ-HIST IDs, and exact bold shall sentences to both profiles, added check_profile_models in verification/standard.py with a negative test, and braced control flow in examples/history-json.cpp.",
+  "correction_ref": "verification/scene-profile.md",
+  "verification_link": "verification/test_standard.py",
+  "evidence_refs": ["verification/scene-profile.md", "verification/history-profile.md", "verification/standard.py", "examples/history-json.cpp"]
+}

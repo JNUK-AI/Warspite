@@ -56,6 +56,12 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(verb=verb), self.assertRaisesRegex(ValueError, 'wrong reference verb'):
                 model.write_text(original.replace('compiler shall', 'compiler ' + verb, 1))
                 audit(self.root)
+        scene = self.root / 'verification/scene-profile.md'
+        scene_orig = scene.read_text()
+        scene.write_text(scene_orig.replace('explicit selection grant', 'implicit selection grant'))
+        with self.subTest(profile='scene'), self.assertRaisesRegex(ValueError, 'profile mismatch'):
+            audit(self.root)
+        scene.write_text(scene_orig)
 
     def test_uncovered_clause(self):
         spec = self.root / 'WS-001.md'
@@ -176,3 +182,9 @@ class EvidenceTests(unittest.TestCase):
         reg_path.write_text(json.dumps(reg))
         with self.assertRaisesRegex(ValueError, 'coordinated verb'):
             audit(self.root)
+        smt_count = len(list((self.root / 'verification/smt').glob('*.py')))
+        readme_text = (self.root / 'README.md').read_text()
+        self.assertIn(f'The `{smt_count}` scripts in [verification/smt]', readme_text)
+        ws001_rec = (self.root / 'verification/WS-001.md').read_text()
+        for token in ('`132`', '`133`', '4aaa70e59005e1c3584669ef3e1dd5796cb43840'):
+            self.assertIn(token, ws001_rec)

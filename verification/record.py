@@ -425,12 +425,17 @@ SUCCESS = {
 }
 
 
-def valid_coverage(output):
+COVERAGE_BASELINES = {
+    'ci-clang22': ((4979, 90), (314, 95), (11681, 30)),
+}
+
+
+def valid_coverage(output, profile='ci-clang22'):
     """REQ-WS-000-189. Check each denominator and the displayed percentage."""
-    if not re.fullmatch(SUCCESS['coverage'],output):
+    if not re.fullmatch(SUCCESS['coverage'],output) or profile not in COVERAGE_BASELINES:
         return False
     totals=re.findall(rb'(\d+)/(\d+) \(([\d.]+)%\)',output)
-    for (actual,total,percent),(size,limit) in zip(totals,[(4979,90),(314,95),(11681,30)],strict=True):
+    for (actual,total,percent),(size,limit) in zip(totals,COVERAGE_BASELINES[profile],strict=True):
         if int(total)!=size or not size*limit<=int(actual)*100<=size*100:
             return False
         if percent!=f'{int(actual)*100/size:.1f}'.encode():

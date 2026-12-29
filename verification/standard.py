@@ -372,7 +372,26 @@ def check_warspite_traces(root, refs, traces):
     return check_traces(root, refs, traces, 'src/compiler/', ('.cpp', '.hpp', '.h'))
 
 
+def check_profile_models(root):
+    """Verify application profile Markdown files match their SysML requirement sentences."""
+    pat = re.compile(
+        r"requirement def <'(REQ-(?:HIST|SCENE)-\d+)'>\s+\w+\s*\{\s*doc /\* ([^*]+) \*/"
+        r"\s*@NormativeRef\s*\{([^}]*)\}", re.S)
+    for model_name in ('history_requirements.sysml', 'scene_requirements.sysml'):
+        model_path = root / 'models/sysml' / model_name
+        if not model_path.is_file():
+            continue
+        for req_id, doc_text, ref_block in pat.findall(model_path.read_text(encoding='utf-8')):
+            meta = fields(ref_block)
+            uri = meta.get('uri', '')
+            require(bool(uri) and (root / uri).is_file(), f'missing profile URI for {req_id}')
+            profile_text = (root / uri).read_text(encoding='utf-8')
+            expected = f'`{req_id}`\n\n**{doc_text.strip()}**'
+            require(expected in profile_text, f'profile mismatch for {req_id} in {uri}')
+
+
 def audit(root):
+    check_profile_models(root)
     models = root / 'models/sysml'
     clauses, refs = read_contract(root, (root / 'WS-001.md').read_bytes(),
                                   (models / 'warspite_requirements.sysml').read_text(),
