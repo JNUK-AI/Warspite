@@ -252,6 +252,15 @@ inline bool readBcInstrs(ByteReader& r, std::vector<BcInstr>& instrs,
             err = "malformed instruction";
             return false;
         }
+        static constexpr std::uint8_t kOpUnused[35] { 2U, 2U, 2U, 3U, 3U, 2U, 2U, 2U, 3U, 2U, 3U, 2U, 2U, 2U, 2U, 2U, 2U, 2U, 2U, 2U, 2U, 2U, 0U, 2U, 2U, 2U, 2U, 0U, 0U, 0U, 0U, 0U, 4U, 0U, 0U };
+        const std::uint8_t rule { kOpUnused[op] };
+        const int badA { static_cast<int>((rule & 1U) != 0U) * static_cast<int>(a != 0ULL) };
+        const int mono { static_cast<int>((rule & 4U) != 0U) * static_cast<int>(a >= 1ULL) * static_cast<int>(a <= 33ULL) };
+        const int badB { (static_cast<int>((rule & 2U) != 0U) + mono) * static_cast<int>(b != 0ULL) };
+        if ((badA + badB) != 0) {
+            err = "malformed instruction";
+            return false;
+        }
         instrs.push_back(BcInstr { static_cast<std::uint8_t>(op), static_cast<std::uint32_t>(a), static_cast<std::uint32_t>(b) });
     }
     return true;
@@ -584,12 +593,11 @@ inline bool verifyCallTarget(const BcModule& mod, std::size_t fnIdx,
     const std::vector<std::uint32_t>& capArgs { std::get<5>(mod.funcs[fnIdx]) };
     try {
         if (ins.op == 33U) {
-            if (ins.a >= fnIdx)
-                return fail("CALL_FN target must precede caller");
+            if ((static_cast<int>(ins.a >= fnIdx) + static_cast<int>(ins.b > capArgs.size())) != 0)
+                return fail("CALL_FN target or capability offset invalid");
             const Fn& callee { mod.funcs.at(ins.a) };
             const std::vector<Param>& cp { std::get<3>(callee) };
-            const bool calleeCap { std::any_of(cp.begin(), cp.end(), [](const Param& p) { return p.second != 0U; }) };
-            if ((static_cast<int>(std::none_of(params.begin(), params.end(), [](const Param& p) { return p.second != 0U; })) * static_cast<int>(calleeCap)) != 0)
+            if ((static_cast<int>(std::none_of(params.begin(), params.end(), [](const Param& p) { return p.second != 0U; })) * static_cast<int>(std::any_of(cp.begin(), cp.end(), [](const Param& p) { return p.second != 0U; }))) != 0)
                 return fail("zero-capability function calls a capability function");
             std::size_t off { ins.b };
             for (const Param& p : cp) {

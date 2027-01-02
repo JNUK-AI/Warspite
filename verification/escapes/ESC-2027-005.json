@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2027-005",
+  "project": "Warspite",
+  "observed_revision": "ae84f45624e8d98b79db36c5c2a57114ac877969",
+  "vanguard_revision": "b74df424fbfbc5738a26674a6ea37353bf3b341d",
+  "environment": "Linux x86-64, Clang 19.1.7, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "Malformed scripted capability steps, invalid return hex, and wrong-typed envelope keys fail with exit status 1.",
+  "actual_behaviour": "buildScriptedCap masked malformed steps and decode errors as capability_trap, and runner omitted scalar type checks on source, t, tag, fields, and fn.",
+  "reproduction": "Run checkBoundaryAndProtocolAdverse in tests/host/vm_verifier.hpp with non-string source, malformed step objects, bad hex returns, and non-string record keys.",
+  "severity": "medium",
+  "violated_obligation": "REQ-WS-001-131",
+  "primary_cause": "ESC-TEST",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "buildScriptedCap flags protocol errors through vmState.second while accepting boolean true and non-empty string trap markers; runner checks all scalar envelope and tag types.",
+  "correction_ref": "src/compiler/vm_stdio.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/vm_stdio.hpp", "src/compiler/main.cpp", "tests/host/vm_verifier.hpp"]
+}

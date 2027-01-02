@@ -230,7 +230,8 @@ inline bool flowLocal(const BcModule& mod, std::size_t fnIdx,
         return (static_cast<int>(ins.b == 0U) * static_cast<int>(applyFlowTypes(state, { }, type, err))) != 0;
     }
     Info info { 0U, "", nullptr };
-    if (!bcCompositeInfo(mod, type, ins.b, info)) {
+    const int badTag { static_cast<int>(!bcCompositeInfo(mod, type, ins.b, info)) + static_cast<int>(std::get<0>(info) != 4U) };
+    if (badTag != 0) {
         err = "tag operation has an invalid variant";
         return false;
     }
@@ -278,12 +279,13 @@ inline void flowControl(const BcModule& mod, std::size_t fnIdx,
     }
     successors.emplace_back(ins.a, next);
     successors.emplace_back(pc + 1U, next);
-    if (pc > 0U) {
-        if (instrs[pc - 1U].op == 30U) {
-            const std::size_t edge { static_cast<std::size_t>(ins.op == 6U) };
-            std::map<std::uint32_t, std::uint32_t>& facts { std::get<2>(successors[edge].second) };
-            facts[instrs[pc - 1U].a] = instrs[pc - 1U].b;
-        }
+    const bool joined { std::any_of(instrs.begin(), instrs.end(), [pc](const BcInstr& j) {
+        return (j.op >= 5U) && (j.op <= 7U) && (j.a == pc);
+    }) };
+    if ((pc > 0U) && !joined && (instrs[pc - 1U].op == 30U)) {
+        const std::size_t edge { static_cast<std::size_t>(ins.op == 6U) };
+        std::map<std::uint32_t, std::uint32_t>& facts { std::get<2>(successors[edge].second) };
+        facts[instrs[pc - 1U].a] = instrs[pc - 1U].b;
     }
 }
 

@@ -721,7 +721,7 @@ assert.throws(() => m.id_bytes(sabSpoof), TypeError);
 for (const sz of [0, 4]) {
   const ab = new ArrayBuffer(sz);
   const det = new Uint8Array(ab);
-  ab.transfer();
+  if (ab.transfer) ab.transfer(); else structuredClone(ab, { transfer: [ab] });
   assert.throws(() => m.id_bytes(det), TypeError);
 }
 assert.throws(() => m.id_bytes(Buffer.from([1, 2])), TypeError);

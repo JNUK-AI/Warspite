@@ -218,6 +218,7 @@ inline VmValue vmBytesFromUtf8(std::int64_t& budgetLeft, const VmValue& s)
         throw std::runtime_error("budget_exhausted");
     }
     std::vector<std::uint8_t> out;
+    out.reserve(n);
     for (std::size_t i { 0U }; i < n; ++i) {
         const std::uint32_t u { static_cast<std::uint16_t>(std::get<3>(s.storage())[i]) };
         if ((u >= 0xDC00U) && (u <= 0xDFFFU)) {
@@ -292,6 +293,7 @@ inline VmValue vmBytesToUtf8(std::int64_t& budgetLeft, const VmValue& bs)
     }
     vmChargeN(budgetLeft, static_cast<std::uint64_t>(n));
     std::u16string out;
+    out.reserve(n);
     std::size_t i { 0U };
     while (i < n) {
         std::uint32_t cp { 0U };
@@ -544,6 +546,7 @@ inline VmValue vmMapOp(std::int64_t& budgetLeft, std::uint32_t id,
         VmStorage storage { 6, 0, 0.0, { }, { }, { } };
         if (len > 0U) {
             vmChargeN(budgetLeft, static_cast<std::uint64_t>(len));
+            std::get<5>(storage).reserve(len);
             for (std::size_t i { 0U }; i < len; ++i) {
                 std::get<5>(storage).push_back(std::get<5>(m.storage())[(i * 2U) + (id - 46U)]);
             }

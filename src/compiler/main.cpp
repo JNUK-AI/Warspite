@@ -745,7 +745,7 @@ inline std::string runCliMode(const std::string& mode, const std::string& inputA
     const bool isEnv { (static_cast<int>(isStdin) * static_cast<int>(!isRunBc)) != 0 };
     if (isEnv) {
         const StringMap<JsonValue>& rfs { root.children.second };
-        const int bad { static_cast<int>(std::get<0>(root.scalar) != 6) + static_cast<int>(!rfs.contains("source")) + static_cast<int>(!rfs.contains("calls")) };
+        const int bad { static_cast<int>(std::get<0>(root.scalar) != 6) + static_cast<int>(!rfs.contains("source") || (std::get<0>(rfs.at("source").scalar) != 4)) + static_cast<int>(!rfs.contains("calls")) };
         if (bad != 0) {
             throw std::runtime_error("missing source or calls");
         }

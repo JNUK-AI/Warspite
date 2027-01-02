@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2027-003",
+  "project": "Warspite",
+  "observed_revision": "ae84f45624e8d98b79db36c5c2a57114ac877969",
+  "vanguard_revision": "b74df424fbfbc5738a26674a6ea37353bf3b341d",
+  "environment": "Linux x86-64, Clang 19.1.7, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "Binary decoding rejects non-zero unused operands and CALL_FN verification bounds capArgOffset for zero-capability callees.",
+  "actual_behaviour": "readBcInstrs accepted non-zero unused operands and verifyCallTarget omitted capArgs.size() bounds checks on zero-capability callees.",
+  "reproduction": "Run checkVerifierSumAndJoinAdverse in tests/host/vm_verifier.hpp with a mutated CHARGE_ONE operand and CALL_FN offset 99.",
+  "severity": "medium",
+  "violated_obligation": "REQ-WS-001-117",
+  "primary_cause": "ESC-TEST",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "readBcInstrs now enforces unused operand zeroes via kOpUnused, and verifyCallTarget enforces ins.b <= capArgs.size(), backed by bc_unused_operands_zero and host regressions.",
+  "correction_ref": "src/compiler/bc_verify.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/bc_verify.hpp", "verification/smt/bytecode_verifier.py", "tests/host/vm_verifier.hpp"]
+}

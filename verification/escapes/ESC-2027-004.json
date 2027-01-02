@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2027-004",
+  "project": "Warspite",
+  "observed_revision": "ae84f45624e8d98b79db36c5c2a57114ac877969",
+  "vanguard_revision": "b74df424fbfbc5738a26674a6ea37353bf3b341d",
+  "environment": "Linux x86-64, Clang 19.1.7, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "Virtual machine rejects non-finite f64 inputs as range_error, rejects non-JSON float strings as invalid_data, and parses decimals independently of locale.",
+  "actual_behaviour": "checkHostScalar sliced range_error and accepted NaN/Infinity; decodeJsonNumTag accepted hex/whitespace/lowercase non-finite strings via std::strtod.",
+  "reproduction": "Run checkNonFiniteFloatAdverse in tests/host/vm_verifier.hpp with NaN, Infinity, 1e400, \"nan\", \"0x10\", and \" 1.0\".",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-001-126",
+  "primary_cause": "ESC-BOUND",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "checkHostScalar throws std::range_error unsliced and enforces std::isfinite; decodeJsonNumTag validates JSON number grammar and finiteness with locale decimal normalisation.",
+  "correction_ref": "src/compiler/vm_exec.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/vm_exec.hpp", "src/compiler/vm_stdio.hpp", "src/compiler/vm_json_parse.hpp", "src/compiler/lexer.hpp", "tests/host/vm_verifier.hpp"]
+}

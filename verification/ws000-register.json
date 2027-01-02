@@ -16695,7 +16695,7 @@
     }
   },
   "compatibility": "Incompatible",
-  "vanguard_revision": "4aaa70e59005e1c3584669ef3e1dd5796cb43840",
+  "vanguard_revision": "cfc7e56b6f378ab51d4478bdc4996069cebc5b77",
   "comparisons": {
     "test_05_r01_range": [
       {
@@ -21339,14 +21339,14 @@
     "test_02_runtime_types": "21a766f8a17f21753465b99b30a59df330fb6e870f9b2965e256f6869af51f63",
     "test_03_runtime_capabilities": "5798718826b14b93d90e363995eded8401402bd8d41023beb7dcc2c3f2a5d14b",
     "test_04_runtime_collections": "5d0e5452fe3da67e3338043fd94a3d5bdb610da0464adffdfb63c385ca33786c",
-    "test_05_runtime_bytes_maps": "1ad507f7bb3f1fcd06bc693618964bbf3938d58abed4e581edfb7718bb8ae59e",
+    "test_05_runtime_bytes_maps": "92436557da06d7feb787a887dd9d1d468cee44303ebe4549ac01e4e9acc5201d",
     "test_module": "c7a8cab820c8a40e53f1689679dd75f2e787ea4afa98f9ed24f6469403da2aef",
     "test_authority": "2d930e79ead6bc9c030b23e4fb01dc9df7fa97b06cc48d8782383b090b69893c",
     "test_budget": "bd8075682a8c0eb7b6fbf9faa90e5798e0b64febad0a616929b2bf0f86a19676",
     "test_repeatability": "9e054802f38e8d0b6b1561fa9ebb7d65d2f02b53e87873b8169b093efb979442",
     "test_storage": "dbcf3d7bf884724b648ef86adf5ce963dce1485cc48347b413e5737af09693ec",
     "test_06_bytecode_vm": "6d167a23983074d1ae2deddd2ddcd828f8c8e551013a519649d85b6c02040c93",
-    "test_07_four_target_benchmarks": "3bf5f4d2a24af58f0816fa44b9e8545550f8049eee53acdd8011c37bd782eaf8"
+    "test_07_four_target_benchmarks": "29870f1e0ca2c9403670b2a76dddf396e32a9449ad98c202e2b2cffdba02deda"
   },
   "replacement_plan": [
     {

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2027-001",
+  "project": "Warspite",
+  "observed_revision": "ae84f45624e8d98b79db36c5c2a57114ac877969",
+  "vanguard_revision": "b74df424fbfbc5738a26674a6ea37353bf3b341d",
+  "environment": "Linux x86-64, Clang 19.1.7, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "Bytecode flow verification rejects TEST_TAG and UNWRAP_PAYLOAD on list, map, and record slots.",
+  "actual_behaviour": "flowLocal called bcCompositeInfo without checking kind == 4, allowing TEST_TAG and static UNWRAP_PAYLOAD typing on non-sum containers.",
+  "reproduction": "Run checkVerifierSumAndJoinAdverse in tests/host/vm_verifier.hpp with TEST_TAG on [int], Map<int, int>, and record slots.",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-001-119",
+  "primary_cause": "ESC-PROOF",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "flowLocal now requires sum type kind 4U for tag and unwrap opcodes, backed by the bc_tag_requires_sum_kind Z3 proof and adverse host verifier tests.",
+  "correction_ref": "src/compiler/bc_flow.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/bc_flow.hpp", "verification/smt/bytecode_verifier.py", "tests/host/vm_verifier.hpp"]
+}

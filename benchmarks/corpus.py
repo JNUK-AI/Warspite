@@ -131,6 +131,9 @@ def resolve_tools_dir():
     local = Path('.cache/verify-tools')
     if local.exists():
         return local
+    submod = Path('tools/vanguard/.cache/verify-tools')
+    if submod.exists():
+        return submod
     return Path('../Vanguard/.cache/verify-tools')
 
 

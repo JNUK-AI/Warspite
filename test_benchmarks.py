@@ -92,6 +92,9 @@ class BenchmarkTests(unittest.TestCase):
             assert_no_hidden_leak(prompt + ' ' + t09.hidden.digest, t09.hidden)
         t01 = next(t for t in corpus.tasks if t.public.task_id == 'T01')
         assert_no_hidden_leak(build_task_prompt(t01.public, primer), t01.hidden)
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('VANGUARD_TOOLS_DIR', None)
+            self.assertEqual(resolve_tools_dir(), Path('tools/vanguard/.cache/verify-tools'))
 
     def test_03_outcome_taxonomy(self):
         """REQ-WS-002-009"""
@@ -143,13 +146,19 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual((zero['pass_at_1'], zero['pass_at_k'], zero['swa_at_1']), (0.0, 0.0, 0.0))
 
     def _check_wsbc_parity_helper(self):
-        from benchmarks.runtime import _check_wsbc_outcome
+        from benchmarks.runtime import _canon_tagged, _check_wsbc_outcome, _decode_tagged
         self.assertFalse(_check_wsbc_outcome(
             {'kind': 'value', 'value': {'t': 'int', 'v': 1}},
             {'status': 'ok', 'value': {'t': 'int', 'v': 2}, 'transcript': []}))
         self.assertTrue(_check_wsbc_outcome(
             {'kind': 'value', 'value': {'t': 'text', 'v': 'hi'}},
             {'status': 'ok', 'value': {'t': 'text', 'u16': [104, 105]}, 'transcript': []}))
+        self.assertEqual(_canon_tagged({'t': 'text', 'v': '😀'}), [0xD83D, 0xDE00])
+        self.assertEqual(_decode_tagged({'t': 'text', 'u16': [0xD83D, 0xDE00]}), '😀')
+        self.assertEqual(_canon_tagged({'t': 'map', 'entries': [
+            [{'t': 'int', 'v': 2}, {'t': 'int', 'v': 20}],
+            [{'t': 'int', 'v': 1}, {'t': 'int', 'v': 10}],
+        ]}), [(1, 10), (2, 20)])
 
     def _check_cli_extra_controls(self, tmp, fixtures, out_buf, err_buf):
         from benchmarks.runner import format_trial_record, run_cli_mode, validate_transcript_file, validate_transcript_line
@@ -168,7 +177,56 @@ class BenchmarkTests(unittest.TestCase):
         mock_ad.complete.return_value = {'text': 'fn f() -> int { return 0; }', 'prompt_tokens': 2, 'completion_tokens': 3}
         with mock.patch('benchmarks.runner.ModelAdapter', return_value=mock_ad):
             self.assertEqual(run_cli_mode(['--mode', 'live-run', '--model', 'mock-v1', '--endpoint', 'https://example.invalid/v1', '--out', str(live_out)], out_buf, err_buf), 0)
-        self.assertEqual(len(validate_transcript_file(live_out)), 108)
+        live_recs = validate_transcript_file(live_out)
+        self.assertEqual(len(live_recs), 108)
+        self.assertNotEqual(live_recs[0]['prompt_sha256'], live_recs[1]['prompt_sha256'])
+
+    def _check_sandbox_hardening(self, run_sandboxed_candidate):
+        captured = []
+
+        def fake_sbx(cmd, **kwargs):
+            captured.append((cmd, kwargs['input']))
+            return subprocess.CompletedProcess(cmd, 0, stdout='{"kind":"value","value":0,"ambient":false}\n', stderr='')
+
+        with mock.patch('benchmarks.runtime.subprocess.run', side_effect=fake_sbx):
+            self.assertEqual(run_sandboxed_candidate('export const f = (x) => x;', 'f', [{'t': 'text', 'v': "a' + process.exit(9) + '"}], 200)['kind'], 'value')
+            with self.assertRaises(ValueError):
+                run_sandboxed_candidate('export function f() {}', 'f());process.exit(9);//', [], 200)
+        sbx_cmd, sbx_src = captured[0]
+        self.assertIn('--allow-fs-read=', ' '.join(sbx_cmd))
+        self.assertNotIn('RangeError, TypeError, Error, Object, Array', sbx_src)
+        self.assertIn('Object.create(null)', sbx_src)
+
+    def _check_tar_slip_guard(self, tmp, provision_typescript):
+        bad_tgz = Path(tmp) / 'bad.tgz'
+        with tarfile.open(bad_tgz, 'w:gz'):
+            pass
+        evil_tgz = Path(tmp) / 'evil.tgz'
+        with tarfile.open(evil_tgz, 'w:gz') as tf:
+            ti = tarfile.TarInfo('package/lib/../../evil.js')
+            data = b'boom'
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+        with mock.patch('benchmarks.runner.urllib.request.urlopen', side_effect=lambda u, timeout=30: io.BytesIO(bad_tgz.read_bytes())), \
+                mock.patch.dict(os.environ, {'VANGUARD_TOOLS_DIR': str(Path(tmp) / 'tools')}):
+            with self.assertRaises(RuntimeError):
+                provision_typescript()
+        evil_sha = hashlib.sha256(evil_tgz.read_bytes()).hexdigest()
+        evil_lock = Path(tmp) / 'lock.json'
+        lock_data = json.loads(Path('verification/toolchain.lock').read_text(encoding='utf-8'))
+        lock_data['tools']['typescript']['tarball_sha256'] = evil_sha
+        evil_lock.write_text(json.dumps(lock_data), encoding='utf-8')
+        orig_read = Path.read_text
+
+        def read_evil_lock(self_p, *a, **kw):
+            return orig_read(evil_lock, *a, **kw) if self_p == Path('verification/toolchain.lock') else orig_read(self_p, *a, **kw)
+
+        with mock.patch('benchmarks.runner.urllib.request.urlopen', side_effect=lambda u, timeout=30: io.BytesIO(evil_tgz.read_bytes())), \
+                mock.patch.object(Path, 'read_text', read_evil_lock), \
+                mock.patch.dict(os.environ, {'VANGUARD_TOOLS_DIR': str(Path(tmp) / 'tools2')}):
+            with self.assertRaisesRegex(RuntimeError, 'traversal'):
+                provision_typescript()
+        self.assertFalse((Path(tmp) / 'tools2' / 'evil.js').exists())
 
     def test_04_retry_and_metrics(self):
         """REQ-WS-002-008 REQ-WS-002-010"""
@@ -272,6 +330,7 @@ class BenchmarkTests(unittest.TestCase):
         with _profile_stack():
             smoke = measure_warm_profile('ci-smoke')
             self.assertEqual((smoke['profile'], len(smoke['records'])), ('ci-smoke', 8))
+        self._check_sandbox_hardening(run_sandboxed_candidate)
         self._check_wsbc_parity_helper()
 
     def test_06_cli_and_transcripts(self):
@@ -317,13 +376,7 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(adapter.complete('hi')['text'], 'ok')
             with self.assertRaises(ValueError):
                 ModelAdapter('ht' + 'tp://insecure.invalid', 'mock-v1')
-            bad_tgz = Path(tmp) / 'bad.tgz'
-            with tarfile.open(bad_tgz, 'w:gz'):
-                pass
-            with mock.patch('benchmarks.runner.urllib.request.urlretrieve', side_effect=lambda u, dst: Path(dst).write_bytes(bad_tgz.read_bytes())), \
-                    mock.patch.dict(os.environ, {'VANGUARD_TOOLS_DIR': str(Path(tmp) / 'tools')}):
-                with self.assertRaises(RuntimeError):
-                    provision_typescript()
+            self._check_tar_slip_guard(tmp, provision_typescript)
         self.assertEqual((parse_cli_args(['--mode', 'runtime', '--profile', 'ci-smoke'])['mode'], len(load_corpus().tasks)), ('runtime', 12))
         self.assertTrue(len(load_preamble('ts').split()) <= 1200)
 

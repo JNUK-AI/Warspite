@@ -226,16 +226,28 @@ def provision_typescript():
     dest = base / 'typescript' / 'lib'
     dest.mkdir(parents=True, exist_ok=True)
     tgz = base / 'typescript-5.8.3.tgz'
-    urllib.request.urlretrieve('https://registry.npmjs.org/typescript/-/typescript-5.8.3.tgz', tgz)
+    with urllib.request.urlopen('https://registry.npmjs.org/typescript/-/typescript-5.8.3.tgz', timeout=30) as resp:
+        tgz.write_bytes(resp.read())
     if hashlib.sha256(tgz.read_bytes()).hexdigest() != lock['tarball_sha256']:
         tgz.unlink(missing_ok=True)
         raise RuntimeError('TypeScript tarball digest mismatch')
+    dest_root = dest.resolve()
     with tarfile.open(tgz, 'r:gz') as tf:
         for member in tf.getmembers():
-            if member.isfile() and member.name.startswith('package/lib/'):
-                out = dest / member.name[12:]
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(tf.extractfile(member).read())
+            if not member.name.startswith('package/lib/'):
+                continue
+            if not member.isfile():
+                tgz.unlink(missing_ok=True)
+                raise RuntimeError('unsafe tar entry in TypeScript archive')
+            rel_name = member.name[12:]
+            if not rel_name:
+                continue
+            out = (dest_root / rel_name).resolve()
+            if not out.is_relative_to(dest_root):
+                tgz.unlink(missing_ok=True)
+                raise RuntimeError('path traversal in TypeScript archive')
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(tf.extractfile(member).read())
     tgz.unlink(missing_ok=True)
     return verify_typescript_toolchain(base)
 
@@ -279,12 +291,13 @@ def _run_live_trials(adapter, out_path):
             resp_box = []
 
             def _gen(attempt, cur_prompt):
-                resp = adapter.complete(prompt if attempt == 1 else cur_prompt)
-                resp_box.append(resp)
+                used = prompt if attempt == 1 else cur_prompt
+                resp = adapter.complete(used)
+                resp_box.append((used, resp))
                 return str(resp.get('text', ''))
 
             history = run_retry_loop(task, target, _gen, lambda _a, _c: (False, False, 'ungraded live response'))
-            for step, resp in zip(history, resp_box):
+            for step, (used_prompt, resp) in zip(history, resp_box):
                 code = step['code']
                 lines.append(format_trial_record({
                     'attempt': step['attempt'], 'code_sha256': hashlib.sha256(code.encode('utf-8')).hexdigest(),
@@ -293,7 +306,7 @@ def _run_live_trials(adapter, out_path):
                     'hidden_suite_sha256': task.hidden.digest, 'lexer_tokens': count_lexer_tokens(target, code),
                     'model_id': adapter.model_id, 'outcome': 'COMPILE_REJECT',
                     'preamble_sha256': hashlib.sha256(primer.encode('utf-8')).hexdigest(),
-                    'prompt_sha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
+                    'prompt_sha256': hashlib.sha256(used_prompt.encode('utf-8')).hexdigest(),
                     'prompt_tokens': resp.get('prompt_tokens'), 'public_ok': step['public_ok'],
                     'schema_version': 1, 'swa_subkind': None, 'target': target, 'task_id': task.public.task_id,
                     'temperature_milli': 0, 'unicode_scalars': len(code),

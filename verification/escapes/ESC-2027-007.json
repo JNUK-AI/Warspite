@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2027-007",
+  "project": "Warspite",
+  "observed_revision": "ae84f45624e8d98b79db36c5c2a57114ac877969",
+  "vanguard_revision": "b74df424fbfbc5738a26674a6ea37353bf3b341d",
+  "environment": "Linux x86-64, Clang 19.1.7, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "TypeScript provisioning rejects path-traversal tar entries with bounded network timeouts, live trials hash actual repair prompts, and resolve_tools_dir finds submodule tools.",
+  "actual_behaviour": "provision_typescript extracted package/lib/ members without is_relative_to checks or timeout, _run_live_trials hashed attempt 1 prompt on retries, and resolve_tools_dir missed tools/vanguard/.cache/verify-tools.",
+  "reproduction": "Run test_02_prompt_isolation_and_toolchain and test_06_cli_and_transcripts in test_benchmarks.py with the tar-slip fixture and retry prompt check.",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-002-016",
+  "primary_cause": "ESC-TEST",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "provision_typescript uses urlopen with a 30 s timeout and verifies resolved archive paths stay within dest_root; _run_live_trials hashes used_prompt; resolve_tools_dir checks tools/vanguard/.cache/verify-tools.",
+  "correction_ref": "benchmarks/runner.py",
+  "verification_link": "test_benchmarks.py",
+  "evidence_refs": ["benchmarks/runner.py", "benchmarks/corpus.py", "test_benchmarks.py"]
+}

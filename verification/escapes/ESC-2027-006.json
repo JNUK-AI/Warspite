@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2027-006",
+  "project": "Warspite",
+  "observed_revision": "ae84f45624e8d98b79db36c5c2a57114ac877969",
+  "vanguard_revision": "b74df424fbfbc5738a26674a6ea37353bf3b341d",
+  "environment": "Linux x86-64, Clang 19.1.7, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "Sandboxed candidate evaluation prevents code injection and outer-realm escape while encoding BigInt, Uint8Array, Map, -0.0, and supplementary UTF-16 text losslessly.",
+  "actual_behaviour": "run_sandboxed_candidate interpolated entry and args into JS source, passed outer constructors into vm.createContext, and used JSON.stringify directly.",
+  "reproduction": "Run test_05_runtime_statistics_and_sandbox in test_benchmarks.py covering entry validation, quoted args, realm isolation, and supplementary emoji UTF-16 coding.",
+  "severity": "high",
+  "violated_obligation": "REQ-WS-002-011",
+  "primary_cause": "ESC-TCB",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "run_sandboxed_candidate validates entry identifiers, passes args as JSON into an empty vm context with inner ambient traps, strips ES exports, chunks u16, fixes Map key sorting, and encodes BigInt/Uint8Array/Map/-0.0.",
+  "correction_ref": "benchmarks/runtime.py",
+  "verification_link": "test_benchmarks.py",
+  "evidence_refs": ["benchmarks/runtime.py", "test_benchmarks.py"]
+}

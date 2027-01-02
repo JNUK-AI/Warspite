@@ -887,7 +887,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyBytecodeBinaryDecoding {
-        doc /* This trace links the requirement for bytecode binary decoding to the compiler and test. */
+        doc /* This trace links bytecode binary decoding to the compiler, unused-operand proof, and adverse decoder tests. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-117";
             subsystem = "Core";
@@ -921,7 +921,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyBytecodeFlowVerification {
-        doc /* This trace links the requirement for bytecode flow verification to the compiler, adverse stack test, and proof. */
+        doc /* This trace links bytecode flow verification to the compiler, join-refinement proof, and adverse verifier tests. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-119";
             subsystem = "Core";
@@ -1040,7 +1040,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyVmInputBoundaryValidation {
-        doc /* This trace links the requirement for virtual machine input boundary validation to the compiler, composite reconstruction test, and proof. */
+        doc /* This trace links virtual machine input boundary validation to the compiler, finite float checks, and proof. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-126";
             subsystem = "Core";
@@ -1057,7 +1057,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyVmOutputBoundaryCloning {
-        doc /* This trace links the requirement for virtual machine output boundary cloning to the compiler and test. */
+        doc /* This trace links virtual machine output boundary cloning to the cached type-flag implementation and test. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-127";
             subsystem = "Core";
@@ -1125,7 +1125,7 @@ package WarspiteVerification {
     }
 
     verification def VerifyVmStdioRunner {
-        doc /* This trace links the requirement for standard-input bytecode runner to the compiler and test. */
+        doc /* This trace links the standard-input bytecode runner to protocol error checks and scripted capability tests. */
         @VerificationTrace {
             requirementId = "REQ-WS-001-131";
             subsystem = "Core";

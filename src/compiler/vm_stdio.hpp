@@ -27,6 +27,7 @@ inline bool decodeHex(const std::string& hex, std::vector<std::uint8_t>& out)
         return false;
     }
     out.clear();
+    out.reserve(hex.size() / 2U);
     for (std::size_t i { 0U }; i < hex.size(); i += 2U) {
         std::uint32_t hi { 0U };
         std::uint32_t lo { 0U };
@@ -110,13 +111,25 @@ inline HostValue decodeJsonNumTag(const std::string& tag, const JsonValue& j)
     }
     if (k == 4) {
         const std::string& s { std::get<3>(v.scalar) };
+        std::size_t pos { 0U };
+        std::string numErr;
+        const bool isGram { (static_cast<int>(!s.empty()) * static_cast<int>(scanJsonNumber(s, pos, numErr)) * static_cast<int>(pos == s.size())) != 0 };
+        std::string locS { s };
+        const char decPt { std::localeconv()->decimal_point[0U] };
+        std::replace(locS.begin(), locS.end(), '.', decPt);
         char* endP { nullptr };
-        const double dv { std::strtod(s.c_str(), &endP) };
-        const int idx { static_cast<int>(kNonFin.contains(s)) + (2 * static_cast<int>(!s.empty()) * static_cast<int>(*endP == '\0')) };
-        const HostValue outTab[4] { bad, HostValue { VmStorage { -1, 2, 0.0, { }, { }, { } } }, HostValue { VmStorage { 2, 0, dv, { }, { }, { } } }, HostValue { VmStorage { -1, 2, 0.0, { }, { }, { } } } };
-        return outTab[idx];
+        const double dv { isGram ? std::strtod(locS.c_str(), &endP) : 0.0 };
+        const int fin { static_cast<int>(isGram) * static_cast<int>(std::isfinite(dv)) };
+        const double dPair[2] { 0.0, dv };
+        const int sel { static_cast<int>(kNonFin.contains(s)) + (2 * static_cast<int>(isGram) * (1 + fin)) };
+        const HostValue outTab[5] { bad, HostValue { VmStorage { -1, 2, 0.0, { }, { }, { } } }, HostValue { VmStorage { -1, 2, 0.0, { }, { }, { } } }, bad, HostValue { VmStorage { 2, 0, vmCanonF64(dPair[fin]), { }, { }, { } } } };
+        return outTab[sel];
     }
-    return ((static_cast<int>(k == 2) + static_cast<int>(k == 3)) != 0) ? HostValue { VmStorage { 2, 0, vmCanonF64(std::get<2>(v.scalar)), { }, { }, { } } } : bad;
+    const int numFin { static_cast<int>(std::isfinite(std::get<2>(v.scalar))) };
+    const double nPair[2] { 0.0, std::get<2>(v.scalar) };
+    const int numIdx { (static_cast<int>(k == 2) + static_cast<int>(k == 3)) * (1 + numFin) };
+    const HostValue numTab[3] { bad, HostValue { VmStorage { -1, 2, 0.0, { }, { }, { } } }, HostValue { VmStorage { 2, 0, vmCanonF64(nPair[numFin]), { }, { }, { } } } };
+    return numTab[numIdx];
 }
 
 /// Push one list or map `JSON` object onto the iterative decoder worklist.
@@ -153,8 +166,8 @@ inline bool pushJsonRecord(const BcModule& mod, const std::pair<const JsonValue*
 {
     const StringMap<JsonValue>& fs { node.first->children.second };
     StringMap<const JsonValue*> written;
-    for (const JsonValue& f : (fs.contains("fields") ? fs.at("fields").children.first : throw std::runtime_error("invalid_data"))) {
-        if ((std::get<0>(f.scalar) != 5) || (f.children.first.size() != 2U)) {
+    for (const JsonValue& f : ((fs.contains("fields") && (std::get<0>(fs.at("fields").scalar) == 5)) ? fs.at("fields").children.first : throw std::runtime_error("invalid_data"))) {
+        if ((std::get<0>(f.scalar) != 5) || (f.children.first.size() != 2U) || (std::get<0>(f.children.first[0U].scalar) != 4)) {
             protoErr = "malformed record field pair";
             return false;
         }
@@ -197,7 +210,7 @@ inline bool pushJsonRecordOrUnion(const BcModule& mod, const std::pair<const Jso
         vals.push_back(HostValue { VmStorage { 10, 0, 0.0, std::u16string(id.begin(), id.end()), { }, { } } });
         return true;
     }
-    const std::string& vt { ((tag == "union") && fs.contains("tag")) ? std::get<3>(fs.at("tag").scalar) : throw std::runtime_error("invalid_data") };
+    const std::string& vt { ((tag == "union") && fs.contains("tag") && (std::get<0>(fs.at("tag").scalar) == 4)) ? std::get<3>(fs.at("tag").scalar) : throw std::runtime_error("invalid_data") };
     const std::u16string vtu(vt.begin(), vt.end());
     if (!fs.contains("value")) {
         vals.push_back(HostValue { VmStorage { 8, 0, 0.0, vtu, { }, { } } });
@@ -259,7 +272,10 @@ inline bool decodeHostJson(const JsonValue& root, const BcModule& mod, const std
         const std::size_t mark { work.size() };
         try {
             const JsonValue& j { (std::get<0>(std::get<0>(item)->scalar) == 6) ? *std::get<0>(item) : throw std::runtime_error("invalid_data") };
-            const std::string& tag { std::get<3>(j.children.second.at("t").scalar) };
+            static const std::string kNoTag;
+            const JsonValue& tObj { j.children.second.at("t") };
+            const std::string* const tagP[2] { &kNoTag, &std::get<3>(tObj.scalar) };
+            const std::string& tag { *tagP[static_cast<int>(std::get<0>(tObj.scalar) == 4)] };
             HostValue leaf;
             if (kNumTags.contains(tag)) {
                 vals.push_back(decodeJsonNumTag(tag, j));
@@ -353,39 +369,48 @@ inline bool buildScriptedCap(const std::pair<const JsonValue&, std::uint32_t>& c
     std::vector<std::tuple<std::string, bool, bool>> ops;
     StringMap<std::deque<JsonValue>> queues;
     StringMap<std::string> retTypes;
-    const std::size_t capLimit { (capSpec.second < mod.schema.second.size()) ? mod.schema.second[capSpec.second].second.size() : 0U };
-    for (std::size_t i { 0U }; i < capLimit; ++i) {
-        const std::tuple<std::string, std::vector<std::uint32_t>, std::uint32_t>& od { mod.schema.second[capSpec.second].second[i] };
-        retTypes[std::get<0>(od)] = mod.types[std::get<2>(od)].first;
-    }
+    for (std::size_t i { 0U }; i < ((capSpec.second < mod.schema.second.size()) ? mod.schema.second[capSpec.second].second.size() : 0U); ++i)
+        retTypes[std::get<0>(mod.schema.second[capSpec.second].second[i])] = mod.types[std::get<2>(mod.schema.second[capSpec.second].second[i])].first;
     for (const std::pair<const std::string, JsonValue>& ent : capSpec.first.children.second.at("ops").children.second) {
-        if (std::get<0>(ent.second.scalar) != 5) { err = "scripted op queue must be an array"; return false; }
+        if (std::get<0>(ent.second.scalar) != 5) {
+            err = "scripted op queue must be an array";
+            return false;
+        }
         ops.emplace_back(ent.first, true, true);
         queues[ent.first].assign(ent.second.children.first.begin(), ent.second.children.first.end());
     }
-    std::shared_ptr<StringMap<std::deque<JsonValue>>> sharedQ { std::make_shared<StringMap<std::deque<JsonValue>>>(std::move(queues)) };
-    std::shared_ptr<StringMap<std::string>> sharedRt { std::make_shared<StringMap<std::string>>(std::move(retTypes)) };
+    std::shared_ptr<std::pair<StringMap<std::deque<JsonValue>>, StringMap<std::string>>> shared { std::make_shared<std::pair<StringMap<std::deque<JsonValue>>, StringMap<std::string>>>(std::move(queues), std::move(retTypes)) };
     capOut.meta = { std::get<3>(capSpec.first.children.second.at("id").scalar), true, std::move(ops) };
-    capOut.cb = [sharedQ, sharedRt, vmState, &mod](const std::string& opName, const std::vector<HostValue>&) -> HostValue {
-        std::deque<JsonValue>& q { (*sharedQ)[opName] };
-        if (q.empty()) { *vmState.second = true; throw std::runtime_error("queue_exhausted"); }
+    capOut.cb = [shared, vmState, &mod](const std::string& opName, const std::vector<HostValue>&) -> HostValue {
+        *vmState.second = true;
+        std::deque<JsonValue>& q { shared->first[opName] };
+        if (q.empty())
+            throw std::runtime_error("queue_exhausted");
         const JsonValue step { q.front() };
         q.pop_front();
         const StringMap<JsonValue>& sfs { step.children.second };
-        if (sfs.contains("trap")) { throw std::runtime_error("trap"); }
-        const std::string& expRet { (*sharedRt)[opName] };
-        const JsonValue* src { &step };
-        const char* valKey { "ok" };
-        if (sfs.contains("reenter")) {
-            src = &sfs.at("reenter");
-            valKey = "fallback";
-            (void)vmState.first->invoke(std::get<3>(src->children.second.at("fn").scalar), { });
-            if (std::get<1>(src->children.second.at("swallow").scalar) == 0) { throw std::runtime_error("reenter"); }
+        const int isObj { static_cast<int>(std::get<0>(step.scalar) == 6) };
+        if (sfs.contains("trap")) {
+            const JsonValue& tv { sfs.at("trap") };
+            *vmState.second = (isObj * ((static_cast<int>(std::get<0>(tv.scalar) == 1) * static_cast<int>(std::get<1>(tv.scalar) != 0)) + (static_cast<int>(std::get<0>(tv.scalar) == 4) * static_cast<int>(!std::get<3>(tv.scalar).empty())))) == 0;
+            throw std::runtime_error("trap");
         }
+        const JsonValue* src { sfs.contains("reenter") ? &sfs.at("reenter") : &step };
+        if (src != &step) {
+            const StringMap<JsonValue>& rfs { src->children.second };
+            if ((static_cast<int>(isObj == 0) + static_cast<int>(std::get<0>(src->scalar) != 6) + static_cast<int>(std::get<0>(rfs.at("fn").scalar) != 4) + static_cast<int>(std::get<0>(rfs.at("swallow").scalar) != 1)) != 0)
+                throw std::runtime_error("bad_script");
+            *vmState.second = false;
+            const VmOutcome reOut { vmState.first->invoke(std::get<3>(rfs.at("fn").scalar), { }) };
+            if ((static_cast<int>(std::get<1>(rfs.at("swallow").scalar) == 0) + static_cast<int>(std::get<3>(reOut.result) < 0)) != 0)
+                throw std::runtime_error("reenter");
+        }
+        *vmState.second = true;
         HostValue res;
         std::string pe;
-        if (!decodeHostJson(src->children.second.at(valKey), mod, expRet, res, pe)) { throw std::runtime_error("bad_script"); }
-        return res;
+        const char* const kKeys[2] { "ok", "fallback" };
+        *vmState.second = (isObj * static_cast<int>(decodeHostJson(src->children.second.at(kKeys[src != &step]), mod, shared->second[opName], res, pe))) == 0;
+        return *vmState.second ? throw std::runtime_error("bad_script") : res;
     };
     return true;
 }
@@ -423,6 +448,10 @@ inline bool decodeJsonCallArgs(const BcModule& mod, std::pair<std::size_t, const
 /// REQ-WS-001-131
 inline const std::string* findJsonFunction(const BcModule& mod, const StringMap<JsonValue>& cfs, std::size_t& fnIdx, std::string& err)
 {
+    if (std::get<0>(cfs.at("fn").scalar) != 4) {
+        err = "malformed call envelope";
+        return nullptr;
+    }
     const std::string& fnName { std::get<3>(cfs.at("fn").scalar) };
     fnIdx = 0U;
     while ((fnIdx < mod.funcs.size()) && (std::get<0>(mod.funcs[fnIdx]) != fnName)) {

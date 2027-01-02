@@ -430,12 +430,99 @@ inline bool checkAuditStackAndArity()
         && !std::get<0>(arity.result) && (std::get<1>(arity.result) == "argument_count") && (std::get<3>(arity.result) == 0);
 }
 
+/// Check non-sum tag rejection, jump-join refinement, unused operands, and CALL_FN offset bounds.
+/// @par Satisfies
+/// REQ-WS-001-117 REQ-WS-001-118 REQ-WS-001-119
+inline bool checkVerifierSumAndJoinAdverse()
+{
+    std::string err;
+    const auto rejTag = [&err](const std::string& src, const std::vector<BcInstr>& ops) {
+        BcModule m;
+        if (!decodeBytecodeModule(Compiler { }.compileBytecode(src), m, err)) {
+            return false;
+        }
+        std::get<6>(m.funcs[0U]) = ops;
+        return !verifyBytecodeModule(m, err);
+    };
+    const bool badSum { (rejTag("fn f(xs: [int]) -> bool { return true; }", { { 30U, 0U, 0U }, { 8U, 0U, 0U } }))
+        && (rejTag("fn f(m: Map<int, int>) -> bool { return true; }", { { 30U, 0U, 0U }, { 8U, 0U, 0U } }))
+        && (rejTag("record R { a: int }\nfn f(r: R) -> bool { return true; }", { { 30U, 0U, 0U }, { 8U, 0U, 0U } })) };
+    const bool badJoin { rejTag("fn f(o: Option<int>, b: bool) -> int { return 0; }",
+        { { 1U, 1U, 0U }, { 1U, 1U, 0U }, { 7U, 5U, 0U }, { 3U, 0U, 0U }, { 30U, 0U, 1U },
+            { 7U, 8U, 0U }, { 0U, 0U, 0U }, { 8U, 0U, 0U }, { 31U, 0U, 1U }, { 8U, 0U, 0U } }) };
+    std::string raw { Compiler { }.compileBytecode("fn f() -> int { return 1; }") };
+    if (raw.size() < 26U) {
+        return false;
+    }
+    raw[raw.size() - 26U] = '\x01';
+    BcModule badDec;
+    const bool badOp { !decodeBytecodeModule(raw, badDec, err) };
+    BcModule offMod;
+    if (!decodeBytecodeModule(Compiler { }.compileBytecode("fn g() -> int { return 1; }\nfn h() -> int { return g(); }\n"), offMod, err)) {
+        return false;
+    }
+    std::get<6>(offMod.funcs[1U])[1U].b = 99U;
+    return badSum && badJoin && badOp && !verifyBytecodeModule(offMod, err);
+}
+
+/// Check non-finite f64 inputs and JSON float token validation.
+/// @par Satisfies
+/// REQ-WS-001-126 REQ-WS-001-130
+inline bool checkNonFiniteFloatAdverse()
+{
+    BcModule fMod;
+    std::string err;
+    if (!decodeBytecodeModule(Compiler { }.compileBytecode("fn idf(x: f64) -> f64 { return x; }"), fMod, err) || !verifyBytecodeModule(fMod, err)) {
+        return false;
+    }
+    VmInstance fVm(fMod);
+    const VmOutcome nanOut { fVm.invoke("idf", std::array<compiler::HostValue, 1> { compiler::HostValue { compiler::VmStorage { 2, 0, std::numeric_limits<double>::quiet_NaN(), { }, { }, { } } } }) };
+    const VmOutcome infOut { fVm.invoke("idf", std::array<compiler::HostValue, 1> { compiler::HostValue { compiler::VmStorage { 2, 0, std::numeric_limits<double>::infinity(), { }, { }, { } } } }) };
+    const std::string fRes { compiler::runCliMode("run", "-", "{\"source\":\"fn idf(x: f64) -> f64 { return x; }\",\"calls\":[{\"fn\":\"idf\",\"args\":[{\"t\":\"f64\",\"v\":1e400}]},{\"fn\":\"idf\",\"args\":[{\"t\":\"f64\",\"v\":\"1e400\"}]},{\"fn\":\"idf\",\"args\":[{\"t\":\"f64\",\"v\":\"nan\"}]},{\"fn\":\"idf\",\"args\":[{\"t\":\"f64\",\"v\":\"0x10\"}]},{\"fn\":\"idf\",\"args\":[{\"t\":\"f64\",\"v\":\" 1.0\"}]}]}") };
+    const bool nanOk { (!std::get<0>(nanOut.result)) && (std::get<1>(nanOut.result) == "range_error") };
+    const bool infOk { (!std::get<0>(infOut.result)) && (std::get<1>(infOut.result) == "range_error") };
+    return nanOk && infOk && fRes.contains("\"category\":\"range_error\"") && fRes.contains("\"category\":\"invalid_data\"") && !fRes.contains("\"status\":\"ok\"");
+}
+
+/// Check protocol errors and large [bytes] output cloning.
+/// @par Satisfies
+/// REQ-WS-001-110 REQ-WS-001-127 REQ-WS-001-130 REQ-WS-001-131
+inline bool checkBoundaryAndProtocolAdverse()
+{
+    const auto throwsRun = [](const std::string& req) {
+        try {
+            const std::string res { compiler::runCliMode("run", "-", req) };
+            return res.empty();
+        } catch (const std::exception&) {
+            return true;
+        }
+    };
+    const std::string capSrc { compiler::formatJsonStr("capability Source { fn get() -> int; }\nfn go(s: Source) -> int { return s.get(); }\n") };
+    const std::string recSrc { compiler::formatJsonStr("record Pair { a: int, b: int }\nfn gp(p: Pair) -> int { return p.a; }\n") };
+    const int okCnt { static_cast<int>(throwsRun("{\"source\":123,\"calls\":[]}"))
+        + static_cast<int>(throwsRun("{\"source\":" + capSrc + ",\"calls\":[{\"fn\":\"go\",\"args\":[{\"t\":\"cap\",\"id\":\"s\",\"ops\":{\"get\":[{\"bad\":1}]}}]}]}"))
+        + static_cast<int>(throwsRun("{\"source\":" + capSrc + ",\"calls\":[{\"fn\":\"go\",\"args\":[{\"t\":\"cap\",\"id\":\"s\",\"ops\":{\"get\":[{\"ok\":{\"t\":\"bytes\",\"hex\":\"zz\"}}]}}]}]}"))
+        + static_cast<int>(throwsRun("{\"source\":" + recSrc + ",\"calls\":[{\"fn\":\"gp\",\"args\":[{\"t\":\"record\",\"fields\":[[1,{\"t\":\"int\",\"v\":1}]]}]}]}")) };
+    const bool protoOk { okCnt == 4 };
+    const std::string recBad { compiler::runCliMode("run", "-", "{\"source\":" + recSrc + ",\"calls\":[{\"fn\":\"gp\",\"args\":[{\"t\":\"record\",\"fields\":123}]}]}") };
+    BcModule cloneMod;
+    std::string err;
+    const bool decOk { decodeBytecodeModule(Compiler { }.compileBytecode("fn many() -> [bytes] { var xs = List<bytes>::empty(); for i in [1,2,3,4,5,6,7,8] { xs = List::push(xs, Bytes::empty()); } return xs; }"), cloneMod, err) };
+    if ((!decOk) || (!verifyBytecodeModule(cloneMod, err))) {
+        return false;
+    }
+    VmInstance cloneVm(cloneMod);
+    const VmOutcome cloneOut { cloneVm.invoke("many", { }) };
+    const bool outOk { (std::get<0>(cloneOut.result)) && (std::get<5>(std::get<2>(cloneOut.result).storage()).size() == 8U) };
+    return (checkNonFiniteFloatAdverse()) && protoOk && (recBad.contains("\"category\":\"invalid_data\"")) && outOk;
+}
+
 /// Check host regressions for maxStack > 256, capability returns, and entry order.
 /// @par Satisfies
 /// REQ-WS-001-106 REQ-WS-001-109 REQ-WS-001-115 REQ-WS-001-126 REQ-WS-001-131
 inline bool checkAuditRegressions()
 {
-    if (!checkAuditStackAndArity()) {
+    if (!checkAuditStackAndArity() || !checkVerifierSumAndJoinAdverse() || !checkBoundaryAndProtocolAdverse()) {
         return false;
     }
     const std::string capSrc { "record Pair { a: int, b: int }\ncapability Source { fn get() -> Pair; fn num() -> f64; }\nfn gp(s: Source) -> Pair { return s.get(); }\nfn gn(s: Source) -> f64 { return s.num(); }\n" };

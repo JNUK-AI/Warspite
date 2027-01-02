@@ -126,14 +126,18 @@ inline VmValue checkHostScalar(const std::string& tn, const HostValue& val)
     const int vt { std::get<0>(val.storage()) };
     const int want { kTag.at(tn) };
     if (vt == -1) {
-        throw (std::get<1>(val.storage()) == want) ? static_cast<std::runtime_error>(std::range_error("range_error")) : std::runtime_error("invalid_data");
+        if (std::get<1>(val.storage()) == want) {
+            throw std::range_error("range_error");
+        }
+        throw std::runtime_error("invalid_data");
     }
     if (vt != want) {
         throw std::runtime_error("invalid_data");
     }
     const bool badInt { (static_cast<int>(want == 0) * (static_cast<int>(std::get<1>(val.storage()) < -2147483648LL) + static_cast<int>(std::get<1>(val.storage()) > 2147483647LL))) != 0 };
     const bool badTxt { (static_cast<int>(want == 4) * static_cast<int>(std::get<3>(val.storage()).size() > 2147483647U)) != 0 };
-    if ((static_cast<int>(badInt) + static_cast<int>(badTxt)) != 0) {
+    const bool badF64 { (static_cast<int>(want == 2) * static_cast<int>(!std::isfinite(std::get<2>(val.storage())))) != 0 };
+    if ((static_cast<int>(badInt) + static_cast<int>(badTxt) + static_cast<int>(badF64)) != 0) {
         throw std::range_error("range_error");
     }
     return (want == 2) ? VmValue { VmStorage { 2, 0, vmCanonF64(std::get<2>(val.storage())), { }, { }, { } } } : val;
@@ -381,7 +385,15 @@ inline void vmPushCloneWork(
 inline HostValue cloneHostOutput(const BcModule& mod, std::int64_t& budgetLeft,
     const std::string& typeName, const VmValue& root)
 {
-    if (!needsVmClone(mod, typeName)) {
+    StringMap<bool> cloneCache;
+    for (const std::pair<std::string, std::uint8_t>& t : mod.types) {
+        cloneCache.emplace(t.first, (t.second & 2U) != 0U);
+    }
+    const auto cachedClone = [&mod, &cloneCache](const std::string& t) {
+        const StringMap<bool>::const_iterator it { cloneCache.find(t) };
+        return (it != cloneCache.end()) ? it->second : cloneCache.emplace(t, needsVmClone(mod, t)).first->second;
+    };
+    if (!cachedClone(typeName)) {
         return root;
     }
     std::vector<std::tuple<std::string, const VmValue*, int>> work { { typeName, &root, 0 } };
@@ -402,7 +414,7 @@ inline HostValue cloneHostOutput(const BcModule& mod, std::int64_t& budgetLeft,
         if (std::get<2>(item) == 2) {
             vmCharge(budgetLeft);
         }
-        if (!needsVmClone(mod, tn)) {
+        if (!cachedClone(tn)) {
             out.push_back(v);
         } else if (tn == "bytes") {
             vmChargeN(budgetLeft, static_cast<std::uint64_t>(std::get<4>(v.storage()).size()));
@@ -606,15 +618,11 @@ inline VmValue vmDispatchCap(
 /// REQ-WS-001-128
 inline void vmStepCallOrIntr(
     const BcModule& mod,
-    std::tuple<const BcModule*, bool, bool, std::int64_t,
-        std::vector<std::tuple<std::string, std::string,
-            std::vector<HostValue>, std::string, HostValue>>>& state,
+    std::tuple<const BcModule*, bool, bool, std::int64_t, std::vector<std::tuple<std::string, std::string, std::vector<HostValue>, std::string, HostValue>>>& state,
     const BcInstr& ins,
-    std::vector<std::tuple<std::size_t, std::size_t, std::vector<VmValue>,
-        std::vector<HostCap>, std::vector<VmValue>>>& frames)
+    std::vector<std::tuple<std::size_t, std::size_t, std::vector<VmValue>, std::vector<HostCap>, std::vector<VmValue>>>& frames)
 {
-    std::tuple<std::size_t, std::size_t, std::vector<VmValue>,
-        std::vector<HostCap>, std::vector<VmValue>>& fr { frames.back() };
+    std::tuple<std::size_t, std::size_t, std::vector<VmValue>, std::vector<HostCap>, std::vector<VmValue>>& fr { frames.back() };
     std::vector<VmValue>& stack { std::get<4>(fr) };
     if (ins.op == 32U) {
         static const std::uint8_t kArity[48] { 0U, 1U, 3U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 2U, 2U, 2U, 2U, 2U, 3U, 0U, 1U, 1U, 2U, 2U, 1U, 1U, 2U, 3U, 1U, 1U, 1U, 1U, 2U, 2U, 2U, 3U, 1U, 1U, 2U, 2U, 3U, 2U, 1U, 1U };
@@ -625,7 +633,9 @@ inline void vmStepCallOrIntr(
             stack.pop_back();
         }
         std::int64_t& left { std::get<3>(state) };
-        stack.push_back((ins.a <= 14U) ? vmNumericIntrinsic(ins.a, args) : ((ins.a <= 22U) ? vmTextOp(left, ins.a, args) : ((ins.a <= 33U) ? vmBytesOp(left, ins.a, args) : ((ins.a <= 39U) ? vmListOp(left, ins.a, args) : vmMapOp(left, ins.a, args)))));
+        static constexpr VmValue (*kOps[4])(std::int64_t&, std::uint32_t, const std::vector<VmValue>&) { vmTextOp, vmBytesOp, vmListOp, vmMapOp };
+        const std::size_t grp { static_cast<std::size_t>(ins.a > 22U) + static_cast<std::size_t>(ins.a > 33U) + static_cast<std::size_t>(ins.a > 39U) };
+        stack.push_back((ins.a <= 14U) ? vmNumericIntrinsic(ins.a, args) : kOps[grp](left, ins.a, args));
         return;
     }
     if (ins.op == 34U) {
@@ -634,7 +644,7 @@ inline void vmStepCallOrIntr(
     }
     const std::vector<std::pair<std::uint32_t, std::uint8_t>>& cp { std::get<3>(mod.funcs[ins.a]) };
     std::vector<VmValue> nLoc(cp.size() + std::get<4>(mod.funcs[ins.a]).size());
-    std::vector<HostCap> nCap(cp.size());
+    std::vector<HostCap> nCap;
     std::size_t off { ins.b };
     for (std::size_t i { cp.size() }; i > 0U; --i) {
         if (cp[i - 1U].second == 0U) {
@@ -644,11 +654,14 @@ inline void vmStepCallOrIntr(
     }
     for (std::size_t i { 0U }; i < cp.size(); ++i) {
         if (cp[i].second != 0U) {
+            nCap.resize(cp.size());
             nCap[i] = std::get<3>(fr)[std::get<5>(mod.funcs[std::get<0>(fr)])[off]];
             off += 1U;
         }
     }
-    frames.emplace_back(ins.a, 0U, std::move(nLoc), std::move(nCap), std::vector<VmValue> { });
+    std::vector<VmValue> nStk;
+    nStk.reserve(std::min<std::size_t>(std::get<2>(mod.funcs[ins.a]), 64U));
+    frames.emplace_back(ins.a, 0U, std::move(nLoc), std::move(nCap), std::move(nStk));
 }
 
 /// Execute verified bytecode frames iteratively on a heap call stack.

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "escape_id": "ESC-2027-008",
+  "project": "Warspite",
+  "observed_revision": "ae84f45624e8d98b79db36c5c2a57114ac877969",
+  "vanguard_revision": "b74df424fbfbc5738a26674a6ea37353bf3b341d",
+  "environment": "Linux x86-64, Clang 19.1.7, Python 3.13.5, Node.js 20.19.2",
+  "expected_behaviour": "Boundary cloning avoids repeated type-graph walks, pure calls skip HostCap vector allocation, buffers pre-reserve, and Node 20 runs detached-buffer tests cleanly.",
+  "actual_behaviour": "cloneHostOutput recomputed needsVmClone per element, pure CALL_FN allocated HostCap vectors, conversion helpers grew vectors without reserve, and ab.transfer crashed on Node 20.",
+  "reproduction": "Run checkBoundaryAndProtocolAdverse in tests/host/vm_verifier.hpp and test_05_runtime_bytes_maps in test_warspite.py on Node 20.19.2.",
+  "severity": "medium",
+  "violated_obligation": "REQ-WS-001-127",
+  "primary_cause": "ESC-EXEC",
+  "secondary_causes": [],
+  "exposure_class": "pre_release",
+  "state": "validated",
+  "disposition": "fixed",
+  "disposition_rationale": "cloneHostOutput memoises TypeTable boundaryClone bits, vmStepCallOrIntr skips HostCap allocation for pure calls and reserves stacks, conversion helpers reserve buffers, and RUNTIME_05_CHECKS uses structuredClone fallback on Node 20.",
+  "correction_ref": "src/compiler/vm_exec.hpp",
+  "verification_link": "tests/host/vm_verifier.hpp",
+  "evidence_refs": ["src/compiler/vm_exec.hpp", "src/compiler/vm_ops.hpp", "test_warspite.py", "tests/host/vm_verifier.hpp"]
+}

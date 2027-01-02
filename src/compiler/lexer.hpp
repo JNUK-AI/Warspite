@@ -3,10 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cerrno>
 #include <charconv>
+#include <clocale>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -283,6 +286,7 @@ inline bool allDigits(const std::string& tok, std::size_t begin,
 inline bool fitsBinary64(const std::string& tok, std::size_t dot,
     std::size_t expPos)
 {
+#if defined(__cpp_lib_to_chars) && (__cpp_lib_to_chars >= 201611L)
     double val = 0.0;
     const std::from_chars_result res = std::from_chars(tok.data(), tok.data() + tok.size(), val);
     if (res.ptr != tok.data() + tok.size()) {
@@ -292,6 +296,20 @@ inline bool fitsBinary64(const std::string& tok, std::size_t dot,
         return !isFloatOverflow(tok, dot, expPos);
     }
     return (res.ec == std::errc { }) && std::isfinite(val);
+#else
+    std::string loc { tok };
+    std::replace(loc.begin(), loc.end(), '.', std::localeconv()->decimal_point[0U]);
+    errno = 0;
+    char* endP { nullptr };
+    const double val { std::strtod(loc.c_str(), &endP) };
+    if (endP != (loc.c_str() + loc.size())) {
+        return false;
+    }
+    if (errno == ERANGE) {
+        return !isFloatOverflow(tok, dot, expPos);
+    }
+    return std::isfinite(val);
+#endif
 }
 
 /// Validate a floating-point literal matching the exact syntax and binary64

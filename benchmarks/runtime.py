@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,14 +20,26 @@ function dec(v) {
   if (v.t === 'i64') return BigInt(v.v);
   if (v.t === 'f64') return v.v === 'NaN' ? NaN : (v.v === 'Infinity' ? Infinity : Number(v.v));
   if (v.t === 'bool') return v.v;
-  if (v.t === 'text') return v.u16 ? String.fromCharCode(...v.u16) : v.v;
+  if (v.t === 'text') {
+    if (!v.u16) return v.v;
+    let s = '';
+    for (let i = 0; i < v.u16.length; i += 2048) s += String.fromCharCode(...v.u16.slice(i, i + 2048));
+    return s;
+  }
   if (v.t === 'bytes') return new Uint8Array((v.hex.match(/.{2}/g) || []).map((h) => parseInt(h, 16)));
   if (v.t === 'list') return v.v.map(dec);
   if (v.t === 'record') { const o = {}; for (const [k, fv] of v.fields) o[k] = dec(fv); return o; }
   if (v.t === 'union') return v.value === undefined ? { tag: v.tag } : { tag: v.tag, value: dec(v.value) };
   if (v.t === 'map') {
     const ents = v.entries.map(([k, val]) => [dec(k), dec(val)]);
-    ents.sort((a, b) => { const x = a[0], y = b[0]; for (let i = 0; i < Math.min(x.length, y.length); i += 1) { if (x[i] !== y[i]) return x[i] - y[i]; } return x.length - y.length; });
+    const cmpK = (x, y) => {
+      if (x instanceof Uint8Array) {
+        for (let i = 0; i < Math.min(x.length, y.length); i += 1) { if (x[i] !== y[i]) return x[i] - y[i]; }
+        return x.length - y.length;
+      }
+      return x < y ? -1 : (x > y ? 1 : 0);
+    };
+    ents.sort((a, b) => cmpK(a[0], b[0]));
     return new Map(ents);
   }
   if (v.t === 'cap') {
@@ -312,7 +325,11 @@ def _canon_tagged(val):
         'bool': lambda v: v['v'],
         'i64': lambda v: int(v['v']),
         'f64': lambda v: float(v['v']),
-        'text': lambda v: list(v['u16']) if 'u16' in v else [ord(ch) for ch in v['v']],
+        'text': lambda v: list(v['u16']) if 'u16' in v else [
+            int.from_bytes(raw[i:i + 2], 'little')
+            for raw in (v['v'].encode('utf-16-le'),)
+            for i in range(0, len(raw), 2)
+        ],
         'bytes': lambda v: bytes.fromhex(v['hex']),
         'list': lambda v: [_canon_tagged(item) for item in v['v']],
         'record': lambda v: {k: _canon_tagged(fv) for k, fv in v['fields']},
@@ -369,27 +386,41 @@ def run_sandboxed_candidate(source, entry, args, timeout_ms):
 
     @satisfies REQ-WS-002-011
     """
+    if not re.fullmatch(r'[A-Za-z_$][A-Za-z0-9_$]*', str(entry)):
+        raise ValueError('invalid entry identifier')
+    cleaned = re.sub(r'(?m)^\s*export\s+(?=(?:async\s+)?function\b|const\b|let\b|var\b|class\b)', '', source)
     with tempfile.TemporaryDirectory() as tmp:
         eval_dir = Path(tmp).resolve()
         mod_file = eval_dir / 'cand.mjs'
-        mod_file.write_text(source.replace('export function', 'function'), encoding='utf-8')
+        mod_file.write_text(cleaned, encoding='utf-8')
+        enc_js = (
+            "function __enc(v){"
+            "if(typeof v==='bigint')return{__t:'i64',v:String(v)};"
+            "if(typeof v==='number')return Object.is(v,-0)?{__t:'neg0'}:(Number.isNaN(v)?{__t:'f64',v:'NaN'}:(Number.isFinite(v)?v:{__t:'f64',v:String(v)}));"
+            "if(v instanceof Uint8Array)return{__t:'bytes',hex:Array.from(v,b=>b.toString(16).padStart(2,'0')).join('')};"
+            "if(v instanceof Map)return{__t:'map',entries:[...v.entries()].map(([k,x])=>[__enc(k),__enc(x)])};"
+            "if(Array.isArray(v))return v.map(__enc);"
+            "if(v&&typeof v==='object'){const o={};for(const k of Object.keys(v))o[k]=__enc(v[k]);return o;}"
+            "return v;}"
+        )
         runner = (
             "import fs from 'node:fs'; import vm from 'node:vm';\n"
             f"const code = fs.readFileSync({json.dumps(str(mod_file))}, 'utf8');\n"
-            "let ambient = false;\n"
-            "const trap = () => { ambient = true; return 0; };\n"
-            "const ctx = vm.createContext({ Math: Object.assign(Object.create(null), { abs: Math.abs, floor: Math.floor, random: trap }), "
-            "Date: Object.assign(function() { ambient = true; return {}; }, { now: trap }), "
-            "performance: { now: trap }, Buffer: undefined, TextEncoder: undefined, TextDecoder: undefined, "
-            "Uint8Array, Map, BigInt, Number, String, RangeError, TypeError, Error, Object, Array });\n"
-            f"const body = {json.dumps(_VALUE_CODEC_JS)} + '\\n' + code + "
-            f"'\\ntry {{ const __v = {entry}(...{json.dumps(args)}.map(dec)); globalThis.__out = {{ kind: \"value\", value: __v }}; }} "
-            "catch (e) { let c = \"uncategorised_throw\"; "
-            "if (e instanceof RangeError) c = e.message === \"budget exhausted\" ? \"budget_exhausted\" : \"range_error\"; "
-            "else if (e instanceof TypeError) c = ({ \"reentrant call\": \"reentrant_call\", \"argument count\": \"argument_count\", \"capability trap\": \"capability_trap\" })[e.message] || \"invalid_data\"; "
-            "globalThis.__out = { kind: \"trap\", category: c }; }';\n"
-            f"vm.runInContext(body, ctx, {{ timeout: {int(timeout_ms)} }});\n"
-            "console.log(JSON.stringify(Object.assign({}, ctx.__out, { ambient })));\n"
+            "const ctx = vm.createContext(Object.create(null));\n"
+            f"ctx.__argsJson = {json.dumps(json.dumps(args))};\n"
+            "const setup = \"let __amb=false;const __tr=()=>{__amb=true;return 0;};"
+            "const __M=Math;globalThis.Math=Object.assign(Object.create(null),{abs:__M.abs,floor:__M.floor,random:__tr});"
+            "const __D=Date;globalThis.Date=Object.assign(function(){__amb=true;return{};},{now:__tr});"
+            "globalThis.performance={now:__tr};globalThis.Buffer=undefined;"
+            "globalThis.TextEncoder=undefined;globalThis.TextDecoder=undefined;\";\n"
+            f"vm.runInContext(setup + '\\n' + {json.dumps(_VALUE_CODEC_JS)} + '\\n' + {json.dumps(enc_js)} + '\\n' + code + "
+            f"'\\ntry{{const __v={entry}(...JSON.parse(__argsJson).map(dec));globalThis.__outJson=JSON.stringify({{kind:\"value\",value:__enc(__v),ambient:__amb}});}}"
+            "catch(e){let c=\"uncategorised_throw\";"
+            "if(e instanceof RangeError)c=e.message===\"budget exhausted\"?\"budget_exhausted\":\"range_error\";"
+            "else if(e instanceof TypeError)c=({\"reentrant call\":\"reentrant_call\",\"argument count\":\"argument_count\",\"capability trap\":\"capability_trap\"})[e.message]||\"invalid_data\";"
+            "globalThis.__outJson=JSON.stringify({kind:\"trap\",category:c,ambient:__amb});}', ctx, "
+            f"{{ timeout: {int(timeout_ms)} }});\n"
+            "console.log(ctx.__outJson);\n"
         )
         cmd = ['node', '--permission', f'--allow-fs-read={eval_dir}', '--input-type=module']
         try:
@@ -543,7 +574,9 @@ def _decode_tagged(tagged):
     if tag == 'bool':
         return bool(tagged['v'])
     if tag == 'text':
-        return ''.join(chr(c) for c in tagged['u16']) if 'u16' in tagged else str(tagged['v'])
+        if 'u16' in tagged:
+            return ''.join(chr(c) for c in tagged['u16']).encode('utf-16-le', 'surrogatepass').decode('utf-16-le', 'surrogatepass')
+        return str(tagged['v'])
     if tag == 'bytes':
         return bytes.fromhex(tagged['hex'])
     if tag in ('list', 'record', 'union', 'map'):
@@ -564,7 +597,7 @@ def _decode_composite(tag, tagged):
         if 'value' in tagged:
             return {'tag': tagged['tag'], 'value': _decode_tagged(tagged['value'])}
         return {'tag': tagged['tag']}
-    entries = sorted(tagged['entries'], key=lambda e: json.dumps(e[0], sort_keys=True))
+    entries = sorted(tagged['entries'], key=lambda e: _canon_tagged(e[0]))
     return [[_decode_tagged(k), _decode_tagged(v)] for k, v in entries]
 
 

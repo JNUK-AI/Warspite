@@ -173,7 +173,7 @@ package BenchmarkVerification {
     }
 
     verification def VerifyReferenceVerifier {
-        doc /* This trace links four-target reference verification to code, proof, and tests. */
+        doc /* This trace links four-target reference verification and sandboxed candidate isolation to code, proof, and tests. */
         @VerificationTrace {
             requirementId = "REQ-WS-002-011";
             subsystem = "Benchmarks";
@@ -258,7 +258,7 @@ package BenchmarkVerification {
     }
 
     verification def VerifyBenchmarkCli {
-        doc /* This trace links benchmark command line modes to code and tests. */
+        doc /* This trace links benchmark command line modes and bounded archive provisioning to code and tests. */
         @VerificationTrace {
             requirementId = "REQ-WS-002-016";
             subsystem = "Benchmarks";

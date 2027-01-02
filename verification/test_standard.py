@@ -186,5 +186,5 @@ class EvidenceTests(unittest.TestCase):
         readme_text = (self.root / 'README.md').read_text()
         self.assertIn(f'The `{smt_count}` scripts in [verification/smt]', readme_text)
         ws001_rec = (self.root / 'verification/WS-001.md').read_text()
-        for token in ('`132`', '`133`', '4aaa70e59005e1c3584669ef3e1dd5796cb43840'):
+        for token in ('`132`', '`133`', 'cfc7e56b6f378ab51d4478bdc4996069cebc5b77'):
             self.assertIn(token, ws001_rec)

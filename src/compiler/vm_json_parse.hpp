@@ -2,6 +2,7 @@
 
 #include "lexer.hpp"
 #include "vm_ops.hpp"
+#include <clocale>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -240,9 +241,16 @@ inline bool parseJsonNumber(const std::string& src, std::size_t& pos, JsonValue&
         return false;
     }
     std::string tok { src.substr(start, pos - start) };
+    std::string parseTok { tok };
+    const char decPt { std::localeconv()->decimal_point[0U] };
+    if (decPt != '.') {
+        for (char& ch : parseTok) {
+            ch = (ch == '.') ? decPt : ch;
+        }
+    }
     char* endPtr { nullptr };
-    const double dv { std::strtod(tok.c_str(), &endPtr) };
-    if (endPtr != (tok.c_str() + tok.size())) {
+    const double dv { std::strtod(parseTok.c_str(), &endPtr) };
+    if (endPtr != (parseTok.c_str() + parseTok.size())) {
         err = "invalid JSON number";
         return false;
     }

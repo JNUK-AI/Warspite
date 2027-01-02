@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from verification.driver import compiler_path
-from z3 import And, BitVecs, BitVecVal, Bool, Bools, If, Ints, Not, Or, Solver, ULE, ZeroExt, sat, unsat
+from z3 import And, BitVecs, BitVecVal, Bool, Bools, If, Implies, Int, Ints, Not, Or, Solver, ULE, ZeroExt, sat, unsat
 
 
 def prove(label, counterexample, witness, mutant):
@@ -80,6 +80,18 @@ def prove_framing_and_f64_rejection():
           And(accepted, Or(bits == neg_zero, (bits & exp_mask) == exp_mask)),
           And(bits == BitVecVal(0, 64), accepted),
           And(bits == neg_zero, (bits & exp_mask) != exp_mask))
+    op_code, op_a, op_b = Ints('op_code op_a op_b')
+    op_dom = And(op_code >= 0, op_code <= 34, op_a >= 0, op_b >= 0)
+    a_unused = Or(op_code == 3, op_code == 4, op_code == 8, op_code == 10)
+    b_unused = Or(And(op_code >= 0, op_code <= 21),
+                  And(op_code >= 23, op_code <= 26),
+                  And(op_code == 32, op_a >= 1, op_a <= 33))
+    canon_ops = And(Implies(a_unused, op_a == 0), Implies(b_unused, op_b == 0))
+    mutant_ops = op_code <= 34
+    prove('bc_unused_operands_zero',
+          And(op_dom, canon_ops, a_unused, op_a > 0),
+          And(op_dom, op_code == 3, op_a == 0, op_b == 0, canon_ops),
+          And(op_dom, op_code == 3, op_a == 7, op_b == 0, mutant_ops))
 
 
 def prove_cap_args_and_acyclicity():
@@ -132,6 +144,26 @@ def prove_refinement_and_reachability():
           And(stack_dom, peak_stack > max_stack),
           And(stack_dom, elem_count == 257, peak_stack <= max_stack),
           And(stack_dom, elem_count == 257, peak_stack > mutant_max))
+    # TEST_TAG and UNWRAP_PAYLOAD require sum type kind 4 (union, Option, or Result).
+    type_kind = Int('type_kind')
+    kind_dom = And(type_kind >= 1, type_kind <= 4)
+    tag_kind_ok = type_kind == 4
+    mutant_kind_ok = type_kind >= 1
+    prove('bc_tag_requires_sum_kind',
+          And(kind_dom, tag_kind_ok, type_kind != 4),
+          And(kind_dom, type_kind == 4, tag_kind_ok),
+          And(kind_dom, type_kind == 1, mutant_kind_ok))
+    # Conditional jump at pc cannot refine TEST_TAG from pc - 1 across a jump join target.
+    actual_tag = Int('actual_tag')
+    pc_is_jump_target, top_bool = Bools('pc_is_jump_target top_bool')
+    join_dom = And(Or(actual_tag == 0, actual_tag == 1),
+                   Implies(Not(pc_is_jump_target), top_bool == (actual_tag == 1)))
+    sound_refine = And(Not(pc_is_jump_target), top_bool)
+    mutant_refine = top_bool
+    prove('bc_no_refinement_across_jump_join',
+          And(join_dom, sound_refine, actual_tag != 1),
+          And(join_dom, Not(pc_is_jump_target), actual_tag == 1, top_bool, sound_refine),
+          And(join_dom, pc_is_jump_target, actual_tag == 0, top_bool, mutant_refine))
 
 
 def prove_relational_and_purity():
